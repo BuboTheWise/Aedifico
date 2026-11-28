@@ -1,7 +1,7 @@
 ---
 name: memchorus-pr-collab
 description: 'General-purpose work intake and PR responsiveness workflow — detect bugs, file issues, track via kanban, handle PRs professionally.'
-version: 1.0.0
+version: 1.0.1
 author: BuboTheWise
 license: MIT
 platforms: [linux, macos, windows]
@@ -54,8 +54,7 @@ List of external/internal repos whose open PRs we monitor and need to respond to
     "BuboTheWise/Aedifico"
   ],
   "external": [
-    "ollama/ollama",
-    "huggingface/transformers"
+    "ollama/ollama"
   ]
 }
 ```
@@ -223,3 +222,24 @@ prompt: |
 3. **No blind merges under any circumstances.** Verification gate (tests + diff review) required before suggesting a merge. The previous cron violated this and would squash-merge unreviewed PRs into main repos.
 4. **Collision lock covers investigation depth, not just execution time.** A 12h window allows for deep bug investigation spanning dev cycles, not just a quick scan.
 5. **This skill is project-agnostic.** The config files define what to monitor and scan — the script logic stays the same regardless of which repos are listed.
+
+
+## Pitfalls
+
+### Kanban Completion Pitfall (stale run context)
+
+When completing a `RUN`/`FIX` card whose run context was started before a deploy, always re-verify the current disk state first. A stale kanban worker can resume a context that predates a deploy, produce a false "still on the old version" claim, and then fail `kanban_complete` because it never actually performed the work. The failure is a stale-context problem, not a wrong-work problem.
+
+**Guard:** `kanban_complete` is a gate, not a side effect. The worker must have actually performed the work and read back the current state (version on disk, tests green) before calling it. If the run context predates a deploy, run the verify-first sequence:
+
+1. `pip show <pkg>` — confirm installed version
+2. `pip install --force-reinstall <source>@<commit>` if needed
+3. Run the package's doctor / self-check — confirm the runtime works
+4. Re-read the source being fixed — confirm the edit is present
+5. Only then `kanban_complete`
+
+### Live-Verification Pitfall (stale runtime)
+
+A `kanban_complete` that cites a test result the worker never ran against the current runtime is a false claim. This happens when a worker resumes a context that predates a deploy, runs the battery against the stale runtime (the installed copy, not the working tree), and completes the card as "PASSED" — but the runtime still has the old code. The source may be correct while the runtime is stale.
+
+**Guard:** after any deploy that changes the active environment, the next worker run must force-reinstall before claiming test results. The working tree and the installed copy are different surfaces — a test run is only valid against the runtime that is actually installed. A card whose runtime is stale is a FINDING ("runtime is on a stale commit; force-reinstall required"), not a PASSED.

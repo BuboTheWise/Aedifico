@@ -4,7 +4,7 @@
 **Date:** 2026-11-16
 **Author:** BuboTheWise
 **Standard (how to build):** `development-process` v0.2.2
-**Gates (what this spec is the definition for):** the later, **separate** atomic task that implements the mentorship `SKILL.md` in the public Toolbox repo (`stable/mentorship/`), with its **own** separate QA card.
+**Gates (what this spec is the definition for):** the later, **separate** atomic task that implements the mentorship `SKILL.md` in the public Aedifico repo (`stable/mentorship/`), with its **own** separate QA card.
 **Related invariants:** per-profile memory isolation (MemChorus) — cross-profile interaction is talk-only.
 
 > Scope fence: this document is **documentation only**. It changes no code and makes no
@@ -58,7 +58,7 @@ bidirectional teaching between heterogeneous local models (the strong distills l
 weak pulls them) under a **hard per-profile isolation invariant**, where **all cross-profile
 interaction is talk** (Kanban tasks and message channels) and no profile reads another
 profile's memory directly. The spec must be directly implementable as a standalone
-`SKILL.md` in the public Toolbox repo under the **BuboTheWise** identity, with a direct
+`SKILL.md` in the public Aedifico repo under the **BuboTheWise** identity, with a direct
 requirement on MemChorus for local per-profile storage and recall. Every lesson must be
 **atomic** (`development-process` shape) and **enforceable** (a mechanical guard, not prose).
 Overhead on stronger models is **strictly controlled** (distillation is on-demand only).
@@ -101,7 +101,7 @@ Overhead on stronger models is **strictly controlled** (distillation is on-deman
    filesystem paths, no machine/hostnames. References to the dev standard use the canonical
    name `development-process` (not any alternate spelling). Any reference to an
    internal-only store or tool is replaced with the public equivalent — or dropped —
-   before promotion to the public Toolbox.
+   before promotion to the public Aedifico.
 
 ## 5. Core — the negotiation protocol (determining "stronger")
 
@@ -185,7 +185,7 @@ enforceable requirement.
 - The spec is **portable**: zero local filesystem paths, zero personal names, BuboTheWise
   identity only, no internal-only store references.
 - The spec states that (a) the `SKILL.md` implementation is a **separate later atomic task**
-  with its **own separate QA card**, and (b) promotion into the public Toolbox
+  with its **own separate QA card**, and (b) promotion into the public Aedifico
   (`stable/mentorship/`) is a **separate git-process step**, not part of this card.
 - The spec is consistent with the `development-process` standard (how) and the MemChorus
   per-profile-isolation invariant (talk-only).
@@ -218,7 +218,7 @@ enforceable requirement.
   with a **separate** QA card, and that promotion to `stable/mentorship/` is a separate
   git-process step.
 - **V5.** Confirm the spec is consistent with the `development-process` SKILL.md in the
-  public Toolbox repo (talk-only, isolation).
+  public Aedifico repo (talk-only, isolation).
 - **V6.** Confirm the spec is consistent with the MemChorus per-profile-isolation invariant
   (no profile reads another's memory directly).
 - **V7.** Confirm no code was changed and no MemChorus-core edit was made (documentation-only
@@ -249,8 +249,8 @@ enforceable requirement.
 ## 15. Handoff
 
 - This spec **gates** the later atomic task: implement the mentorship `SKILL.md` in the
-  public Toolbox repo (`stable/mentorship/`), then run a **separate** QA card on it.
-- Promotion of this document (or a distilled version) into the public Toolbox is a **separate
+  public Aedifico repo (`stable/mentorship/`), then run a **separate** QA card on it.
+- Promotion of this document (or a distilled version) into the public Aedifico is a **separate
   git-process step** (branch → PR → merge → install-from-remote), owned by the repository
   operator — not part of this card.
 - This card closes with the spec document in place, the four pinned decisions recorded, and

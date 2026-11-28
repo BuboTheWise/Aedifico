@@ -20,7 +20,7 @@ LOCK_FILE = Path(__file__).parent / "workflow.lock"
 
 # Configuration
 MEMCHORUS_GIT_URL = "github.com/BuboTheWise/MemChorus"
-MONITORED_PR_REPOS = ["ollama/ollama", "huggingface/transformers"]
+MONITORED_PR_REPOS = ["ollama/ollama"]
 TARGET_AGENTS = ["bubo", "cthugha"]
 
 class StateManager:
@@ -194,7 +194,7 @@ def check_open_issues(label):
     results = {}
     now = datetime.now(timezone.utc)
     
-    for repo in ["ollama/ollama", "huggingface/transformers", "BuboTheWise/MemPalace"]:
+    for repo in ["ollama/ollama", "BuboTheWise/MemPalace"]:
         try:
             # Use gh issue list with label filter; only return issues < 7 days old
             cmd = [

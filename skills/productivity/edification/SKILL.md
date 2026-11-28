@@ -121,11 +121,11 @@ Collaborative mode runs in **two ticks, +24h apart** — not in one long session
 
 (Exact schedule is per-deployment; the constraint is the +24h separation, not the clock times.)
 
-## Toolbox Guard (hash parity)
+## Aedifico Guard (hash parity)
 
 Before any `skill_manage` on a skill: check whether the skill also exists in the team's shared stable tree (`~/.hermes/skills/stable/`).
 
-- **Found in stable/** → Toolbox-owned: do not edit the local copy. Create an issue/PR brief (with the sha256 diff between the local and stable copies) against the stable repo instead, and let the stable owner review.
+- **Found in stable/** → Aedifico-owned: do not edit the local copy. Create an issue/PR brief (with the sha256 diff between the local and stable copies) against the stable repo instead, and let the stable owner review.
 - **Not found** → community-maintained: proceed with the local edit.
 
 Why: a stable copy is byte-identical by contract — a silent local drift breaks parity across every profile that links it.
@@ -157,7 +157,7 @@ Copy the skill into the profile's skills tree (one copy per profile) — the rep
 - [ ] All artifacts were read back after writing.
 - [ ] Net-change line present (skills ±, memory ±, kg superseded).
 - [ ] Collaborative: questions were lane-scoped; two-tick separation observed; team artifacts have shared-space handles.
-- [ ] Toolbox Guard ran before any `skill_manage` on a shared skill.
+- [ ] Aedifico Guard ran before any `skill_manage` on a shared skill.
 
 ## Files
 

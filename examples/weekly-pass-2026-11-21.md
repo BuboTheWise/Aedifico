@@ -28,7 +28,7 @@
 |---|---|---|---|---|---|---|
 | 1 | weekly | 3 sessions (`<session-a>`, `<session-b>`, `<session-c>`) each re-derived the same heredoc-quoting workaround in `terminal`; identical 2-retry failure pattern in each | skill | patch `terminal` skill §quoting — pre-check the heredoc delimiter | `<sha>` | applied |
 | 2 | weekly | memory entry "`<profile-a>`'s box runs Ollama" contradicted by newer evidence (server stopped 2026-11-16; work offloaded) | memory | patch entry → "Ollama server on `<profile-a>`'s box stopped under load since 2026-11-16; offload heavy work to `<profile-b>`/`<profile-c>`" | `<memory-entry>` | applied |
-| 3 | weekly | skill `<skill-x>` exists in `~/.hermes/skills/stable/` (Toolbox-owned) — local copy had drifted 2 lines | no-action (local) | issue brief with sha256 diff filed against the stable repo (Toolbox Guard) | `<issue id>` | routed |
+| 3 | weekly | skill `<skill-x>` exists in `~/.hermes/skills/stable/` (Aedifico-owned) — local copy had drifted 2 lines | no-action (local) | issue brief with sha256 diff filed against the stable repo (Aedifico Guard) | `<issue id>` | routed |
 | 4 | weekly | 4 manual T7 syncs in 10 days, all ad-hoc, all the same 3 steps | cron | new job `sync-<t7>` every Fri 18:00 | `<cron id>` | applied |
 | 5 | weekly | hunch: two drawer batches on the same topic never merged | no-action | — | — | reason: hunch only, no anchor — flagged for next pass |
 

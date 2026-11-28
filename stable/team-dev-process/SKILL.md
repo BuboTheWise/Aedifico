@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.9
+version: 0.1.12
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -16,6 +16,29 @@ metadata:
 Canonical process for development work across Hermes profiles (Cthugha, Bubo; Nyarlathotep on standby). Applies to every project, no special paths. Where a project spec says otherwise on *what* to build, the spec wins; this process governs *how* work gets assigned, done, reviewed, and merged.
 
 **Canonical shared copy:** the Aedifico repo, `stable/development-process/SKILL.md` (repo is the governing copy; vault docs are historical source). Project-specific gates (e.g. Polygraph's full-battery-green requirement) live in the project's spec, not in the shared standard — a shared standard with project special cases is a pitfall, not a rule.
+
+**Installation / update mechanism:** Every profile that uses this skill **MUST** keep its copy in sync with the Aedifico repo. To update:
+```bash
+# $AED = local clone of the Aedifico repo (the canonical source)
+# 1. Copy the canonical file
+cp $AED/stable/team-dev-process/SKILL.md ~/.hermes/profiles/<PROFILE>/skills/team-dev-process/SKILL.md
+
+# 2. Verify parity (hashes must match exactly)
+sha256sum $AED/stable/team-dev-process/SKILL.md \
+  ~/.hermes/profiles/<PROFILE>/skills/team-dev-process/SKILL.md
+```
+If the repo version's `version:` field is higher than the local version, the profile **must** be updated before any dev work begins. This is not optional — using a stale skill means missing rules and inconsistent process enforcement across agents. The install hook is the only mechanism that prevents silent divergence between profiles. When updating all profiles from the repo, always verify hash parity on every profile before proceeding.
+
+## External-State Mutation Gate
+
+A card whose completion **mutates external GitHub state** — closing or opening an issue, merging or commenting on a PR, force-pushing — is a **review-gated outcome, never a self-certified inline step.** This is the gate that keeps "the issue is closed on the repo" a reviewer-verified fact with an audit trail, rather than an assumption produced by a card's own step list.
+
+- **No inline mutation.** The mutation must not be a bare, unreviewed step inside a `RUN`/`FIX` card. It is the gated *consequence* of a passed review, not part of the card's free execution.
+- **Reach review with evidence.** Before the card may be considered done, the worker must bring it to the `review` column via `kanban_request_review`, attaching the audit package that proves the mutation is safe and correct: the origin SHA, the rule/feature-line grep hits, the canonical↔profile hash parity (e.g. 6/6 `sha256` identical), and the post-mutation `gh issue view --json state` readback.
+- **Reviewer ratifies the mutation.** Only a reviewer in a separate context (QA is task-separated, per Roles) may approve the closure/merge — via a follow-up card or an explicit gate-pass note naming the exact mutation (issue/PR number) and the evidence it relied on. The card is `done` only after that ratification; the readback is pasted on the card as the final artifact.
+- **Non-local completion contract.** Every card that mutates external GitHub state must set its `completion_contract` to a **non-local** value — `"OWNER/REPO"` or an explicit PR/issue URL — so completion is verified against GitHub. A `local-only` contract on an externally-mutating card is a process violation.
+
+**Why:** a `RUN` or `FIX` card that closes an issue inline on a `local-only` contract self-certifies its own externally-visible outcome. The gate moves that certification to a reviewer with the readback in hand, so "closed on the repo" is always a verified fact, never a side effect.
 
 ## Roles & Priority (user-directed)
 
@@ -50,12 +73,25 @@ Canonical process for development work across Hermes profiles (Cthugha, Bubo; Ny
 
 **Stop-and-report:** unexpected outcome, or a fix outside the card's named scope → STOP and file it as a finding. The fix becomes a NEW card (usually `FIX`, sometimes `spec:`) — it is never a side quest inside the current card.
 
+**Automated / Cron Decomposition Rule:** automated or cron-driven work gets the same decomposition standard. A recurring job is still decomposed into atomic cards — automation must not be an excuse to skip the atomicity test. Recurring work is split into per-repo (or per-unit) cards, never one mega-card.
+
 ## Branch Hygiene
 
 - Every card ends in exactly one of: **merged to main**, or **parked as a named, tracked open PR**.
 - No uncommitted working-tree changes at end of a session; no orphaned local branches that exist in no issue or PR.
 - Commit + push as work progresses on a feature branch (`feature/<task>` / `fix/<issue>-<desc>`); delete the branch after merge — never before review.
 - Public artifacts carry team identity only: no personal names, no hostnames, no absolute home paths.
+- **A single sensitive string implies a relationship.** A repo name in a watched/monitored list, or a contributor reference, suggests we contribute to or depend on it. Remove entries that don't hold — a curated list is a claim, not a scratchpad.
+
+## Canonical Repo Migration & Skill Sync
+
+When the shared-skill source repo is renamed or superseded by a new canonical repo, migrate all consumers (the canonical repo + every profile's skill copies) per the standing procedure in [`references/canonical-repo-migration.md`](references/canonical-repo-migration.md). The core rules:
+
+- **Canonical must be the true superset before any resync.** Where a profile copy carries a rule the canonical lacks (unique-line diff, not eyeballing), fold that rule into canonical first. Resyncing a divergent copy before its unique content is merged is a clobber, not a sync.
+- **Sweep, then classify, then fix.** Case-insensitive sweep for the old repo name across the canonical repo, every profile's `skills/`, and the `.hub/` cache. Classify every hit (live pointer / auto-generated cache / changelog provenance / valid rename record / substring false-positive / dated history) before editing. Batch-replace only the "fix" class.
+- **Verify with a hash-parity table.** Per profile × per skill, compare sha256 of the profile's `SKILL.md` to canonical's, with three states: `=canonical`, `preserved-divergent (reason)`, `missing (not installed)`. Re-verify AFTER all text edits — an earlier-pass "OK" can be stale.
+- **Report the residual list explicitly.** Which references were kept and why (provenance, rename record, false positive), and which profile copies are preserved and what unique content each holds.
+- **Generalize synced paths.** Any local absolute path in synced content becomes a placeholder (`$AED`, `<PROFILE>`) before it enters the public repo.
 
 ## Templates
 
