@@ -54,8 +54,7 @@ List of external/internal repos whose open PRs we monitor and need to respond to
     "BuboTheWise/Aedifico"
   ],
   "external": [
-    "ollama/ollama",
-    "huggingface/transformers"
+    "ollama/ollama"
   ]
 }
 ```

@@ -16,7 +16,7 @@ Scan third-party open PRs for review comments needing a professional reply from 
 
 ## Problem Statement
 
-We contribute to third-party open-source repos (mainly `ollama/ollama`, `huggingface/transformers`). Open PRs accumulate review comments that need our responses. Without monitoring, slow replies risk PR churn or stale conversations.
+We contribute to third-party open-source repos (mainly `ollama/ollama`). Open PRs accumulate review comments that need our responses. Without monitoring, slow replies risk PR churn or stale conversations.
 
 ## Scope
 
@@ -46,7 +46,7 @@ User-defined array of repos to monitor. Added/removed without code changes.
 
 ```json
 {
-  "repos": ["ollama/ollama", "huggingface/transformers"]
+  "repos": ["ollama/ollama"]
 }
 ```
 

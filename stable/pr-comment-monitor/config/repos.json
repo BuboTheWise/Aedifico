@@ -1,7 +1,6 @@
 {
   "repos": [
     "ollama/ollama",
-    "huggingface/transformers",
     "MemPalace/mempalace"
   ],
   "skip_authors": [

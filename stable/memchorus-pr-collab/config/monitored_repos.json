@@ -4,7 +4,6 @@
     "BuboTheWise/MemPalace"
   ],
   "external": [
-    "ollama/ollama",
-    "huggingface/transformers"
+    "ollama/ollama"
   ]
 }
