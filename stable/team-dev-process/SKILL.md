@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.11
+version: 0.1.12
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -73,12 +73,25 @@ A card whose completion **mutates external GitHub state** — closing or opening
 
 **Stop-and-report:** unexpected outcome, or a fix outside the card's named scope → STOP and file it as a finding. The fix becomes a NEW card (usually `FIX`, sometimes `spec:`) — it is never a side quest inside the current card.
 
+**Automated / Cron Decomposition Rule:** automated or cron-driven work gets the same decomposition standard. A recurring job is still decomposed into atomic cards — automation must not be an excuse to skip the atomicity test. Recurring work is split into per-repo (or per-unit) cards, never one mega-card.
+
 ## Branch Hygiene
 
 - Every card ends in exactly one of: **merged to main**, or **parked as a named, tracked open PR**.
 - No uncommitted working-tree changes at end of a session; no orphaned local branches that exist in no issue or PR.
 - Commit + push as work progresses on a feature branch (`feature/<task>` / `fix/<issue>-<desc>`); delete the branch after merge — never before review.
 - Public artifacts carry team identity only: no personal names, no hostnames, no absolute home paths.
+- **A single sensitive string implies a relationship.** A repo name in a watched/monitored list, or a contributor reference, suggests we contribute to or depend on it. Remove entries that don't hold — a curated list is a claim, not a scratchpad.
+
+## Canonical Repo Migration & Skill Sync
+
+When the shared-skill source repo is renamed or superseded by a new canonical repo, migrate all consumers (the canonical repo + every profile's skill copies) per the standing procedure in [`references/canonical-repo-migration.md`](references/canonical-repo-migration.md). The core rules:
+
+- **Canonical must be the true superset before any resync.** Where a profile copy carries a rule the canonical lacks (unique-line diff, not eyeballing), fold that rule into canonical first. Resyncing a divergent copy before its unique content is merged is a clobber, not a sync.
+- **Sweep, then classify, then fix.** Case-insensitive sweep for the old repo name across the canonical repo, every profile's `skills/`, and the `.hub/` cache. Classify every hit (live pointer / auto-generated cache / changelog provenance / valid rename record / substring false-positive / dated history) before editing. Batch-replace only the "fix" class.
+- **Verify with a hash-parity table.** Per profile × per skill, compare sha256 of the profile's `SKILL.md` to canonical's, with three states: `=canonical`, `preserved-divergent (reason)`, `missing (not installed)`. Re-verify AFTER all text edits — an earlier-pass "OK" can be stale.
+- **Report the residual list explicitly.** Which references were kept and why (provenance, rename record, false positive), and which profile copies are preserved and what unique content each holds.
+- **Generalize synced paths.** Any local absolute path in synced content becomes a placeholder (`$AED`, `<PROFILE>`) before it enters the public repo.
 
 ## Templates
 

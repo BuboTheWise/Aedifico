@@ -26,7 +26,7 @@
       "gguf2modelfile #1": "--json flag addition with Python module support; no CI checks",
       "gguf2modelfile #2": "--env flag addition; duplicates core logic in PR #1 -- verify intent"
     },
-    "external_prs": "none from BuboTheWise in ollama/ollama or huggingface/transformers",
+    "external_prs": "none from BuboTheWise in ollama/ollama",
     "mempalace_issues": 0,
     "aedifico_open_issues": 2,
     "flagged_items": [
