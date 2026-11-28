@@ -14,7 +14,7 @@
 | 2 | weekly | … (session `<id>`: "…verbatim…") | memory | op add `<target>` | `<entry>` | applied |
 | 3 | weekly | … | no-action | — | — | reason: … |
 | 4 | weekly | hunch: … | cron | new job `<name>` | `<cron id>` | deferred: reason |
-| 5 | weekly | `<skill>` found in `~/.hermes/skills/stable/` (Toolbox-owned) → issue/PR brief with sha256 diff instead of local edit | no-action (local) | `<issue id>` | reason: hash-parity guard | routed |
+| 5 | weekly | `<skill>` found in `~/.hermes/skills/stable/` (Aedifico-owned) → issue/PR brief with sha256 diff instead of local edit | no-action (local) | `<issue id>` | reason: hash-parity guard | routed |
 
 ## Net-change summary (required)
 

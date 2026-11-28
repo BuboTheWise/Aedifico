@@ -1,0 +1,37 @@
+{
+  "current_phase": "pr_monitor",
+  "last_run": "2026-11-27T16:53:37Z",
+  "issues": [],
+  "qa_passes": [
+    {
+      "timestamp": "2026-11-28T06:34:55.637335+00:00",
+      "version": "2.0.80",
+      "installed_commit": "00ee36c90100b948f94887835be511e9b7742e6c",
+      "head_commit": "9f038e8",
+      "outcome_harness": "5/5 passed",
+      "core_tests": "84+ passed, 0 failures",
+      "bugs_found": "none (new commit only touches CI config)",
+      "deployable_differs_from_head": true,
+      "dedup_skip_reason": "t_4000418c already completed this same divergence"
+    }
+  ],
+  "broadcast_sent": false,
+  "lock_until": null,
+  "phase": "pr_monitor",
+  "status_summary": {
+    "phase_1_qa": "282 tests passed (wing isolation, hooks, install doctor, KG traversal, relevance scoring, orchestrator), 0 failures",
+    "open_prs_internal": {
+      "Aedifico #2": "docs-only; no CI checks; safe to review but not merge-ready (no CI)",
+      "MemPalace #1": "MISMATCH: title says 'fix/kg-zero-byte-init' but diff contains only plugin config additions \u2014 flag for author",
+      "gguf2modelfile #1": "--json flag addition with Python module support; no CI checks",
+      "gguf2modelfile #2": "--env flag addition; duplicates core logic in PR #1 -- verify intent"
+    },
+    "external_prs": "none from BuboTheWise in ollama/ollama or huggingface/transformers",
+    "mempalace_issues": 0,
+    "aedifico_open_issues": 2,
+    "flagged_items": [
+      "MemPalace PR #1: branch/title 'fix/kg-zero-byte-init' doesn't match diff content (all plugin files) \u2014 recommend title/branch rename or separate KG fix PR",
+      "gguf2modelfile PRs #1 and #2 may be duplicates \u2014 verify if both needed or one should be closed"
+    ]
+  }
+}
