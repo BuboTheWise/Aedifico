@@ -124,6 +124,10 @@ def handle_memchorus_qa(state):
     print("   - Relevant cross-session context regarding our project architecture.")
     print("   - If these items are NOT in your active memory, FAIL the test and file an issue.")
 
+    # --- Step 4: Bug Triage — scan MemChorus GitHub issues and decompose actionable ones ---
+    print("\n>> STEP 4: MEMCHORUS ISSUE TRIAGE")
+    triage_memchorus_issues()
+    
     # --- Step 5: Update State ---
     print("\n>> STATE UPDATE:")
     print("   If QA passed and Memory Check passed:")
@@ -171,6 +175,10 @@ def handle_mempalace_triage(state):
     print("\n>> ACTION REQUIRED: Analyze open MemPalace issues.")
     print("   - Filter for issues affecting our architecture (Wings, Rooms, Tunnels, etc.).")
     print("   - Prioritize blocking bugs or architectural misalignments.")
+    
+    # Also triage MemChorus issues in this phase as per cron prompt Phase 3 requirement
+    print("\n>> MEMCHORUS ISSUE TRIAGE (Phase 3):")
+    triage_memchorus_issues()
 
     # --- Step 2: Select and Decompose ---
     print("\n>> ACTION REQUIRED:")
@@ -182,6 +190,53 @@ def handle_mempalace_triage(state):
     print("\n>> FINALIZE:")
     print("   If a task is created: Set broadcast_sent=false and save state. Next run resumes here to check dev progress.")
     print("   If NO MemPalace issues affect us: Reset cycle (memchorus_qa) and handle broadcasts.")
+
+def triage_memchorus_issues():
+    """Scan open MemChorus GitHub issues and output kanban task creation instructions.
+    
+    Called from Phase 1 Step 4 and Phase 3 to decompose actionable issues
+    into Kanban tasks. Must be called by the cron agent, not executed directly.
+    """
+    import urllib.request
+    
+    print("\n>> MEMCHORUS ISSUE TRIAGE:")
+    try:
+        url = "https://api.github.com/repos/BuboTheWise/MemChorus/issues?state=open&per_page=100"
+        req = urllib.request.Request(url, headers={"Accept": "application/vnd.github.v3+json"})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            issues = json.loads(resp.read().decode())
+        
+        if not issues:
+            print("   No open MemChorus issues found.")
+            return
+    
+        actionable = 0
+        for issue in issues:
+            body_preview = (issue.get("body") or "")[:250].replace("\n", " ").strip()
+            labels = [l["name"] for l in issue.get("labels", [])]
+            is_actionable = any(
+                t in body_preview.lower() or t in " ".join(labels).lower()
+                for t in ["bug", "critical", "data", "install", "deploy", "config", "failure", "leak", "gap"]
+            )
+            # Also flag as actionable if it has 'bug' label
+            if "bug" in labels:
+                is_actionable = True
+            
+            print(f"\n   Issue #{issue['number']} [{issue['created_at'][:10]}] {'ACTIONABLE' if is_actionable else 'SKIP'} {issue['title'][:80]}")
+            
+            if is_actionable:
+                actionable += 1
+                print(f"     >> Create Kanban task: \"Fix #{issue['number']}: {issue['title']}\", assignee=bubo, body=See GH issue #{issue['number']} on BuboTheWise/MemChorus")
+        
+        if actionable == 0:
+            print("   No actionable MemChorus issues found — cycle can proceed.")
+        else:
+            print(f"\n   >> ACTION REQUIRED: Create Kanban tasks for the {actionable} actionable issue(s) listed above, then verify dev progress before proceeding.")
+            
+    except Exception as e:
+        print(f"  Warning: MemChorus issue triage failed: {e}")
+        print("  Continue with other phases — triage will be retried next cycle.")
+
 
 def check_open_issues(label):
     """Check if any open issues exist with the given label in monitored repos.
