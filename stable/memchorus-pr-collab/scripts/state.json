@@ -1,10 +1,35 @@
 {
-  "current_phase": "memchorus_qa",
+  "current_phase": "mempalace_triage",
   "last_run": "2026-11-29T07:09:06.915715+00:00",
   "issues": [],
   "qa_passes": [],
   "broadcast_sent": false,
   "lock_until": null,
-  "phase": "memchorus_qa",
-  "status_summary": {}
+  "phase": "mempalace_triage",
+  "status_summary": {},
+  "triage_results": {
+    "timestamp": "2026-11-30T23:12:00+00:00",
+    "total_open": 8,
+    "actionable": [
+      352,
+      351,
+      350,
+      349,
+      342,
+      340,
+      338
+    ],
+    "skipped": [
+      348
+    ],
+    "kanban_created": [
+      "t_b7f034c5",
+      "t_fbe018bd",
+      "t_74744e48",
+      "t_a3ac0297",
+      "t_df10d749",
+      "t_b9c08f37",
+      "t_4ad9de3e"
+    ]
+  }
 }
