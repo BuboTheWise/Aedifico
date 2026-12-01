@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.13
+version: 0.1.14
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -56,6 +56,17 @@ A card whose completion **mutates external GitHub state** — closing or opening
 - **Claim protocol:** a card enters `in-progress` only when an agent acks it (acknowledgment of understanding, before implementation). One owner at a time; named owner always.
 - Flow: creator writes the card → executor implements → creator (or partner) reviews → proof pasted → merge. This is what makes "load a bunch of work and collaborate independently" safe.
 - **Merge approval (autonomous):** a PR that has passed its QA gate — a higher-tier QA card returned an **APPROVED** verdict with the evidence pasted on the card — is **implicitly approved to merge**. The repo operator merges to main and deletes the branch; no further user sign-off. The process *is* the trust. A **QA RETURN continues the development cycle**: rework card → re-QA → re-merge — failed work goes back to dev, it never parks on a human approval. A parked open PR is for work that is deliberately incomplete, not work awaiting a signature. The one merge-adjacent operation that still needs an explicit user decision is a **force-push rewriting history** (presented with evidence + backup bundle, one decision per repo) — merging itself is not on that list.
+
+## Task Routing Discipline
+
+**Kanban-first routing — no side-channel task dispatch.** Task completion notes and unblock events MUST propagate through the kanban board only, never via `message_agent`, DM, or other cross-profile messaging. The kanban dependency graph is the single source of truth; children become available to their assignees automatically when parents complete and the dispatcher promotes them from `todo` → `ready`.
+
+- **Epic completion:** When a parent epic/task transitions to `done`, its children are promoted to `ready` by the dispatcher based on dependency resolution. No manual routing, no completion notes sent via DM.
+- **Auto-dispatch on unblock:** The dispatcher MUST automatically promote ready children and make them visible in their assignee queues immediately — not wait for a cron cycle or manual inspection. This is the mechanism that replaces `message_agent` for task dispatch.
+- **Agent-to-agent talk preserved, repurposed.** Agents may still communicate with each other about shared problems, design questions, discoveries, and collaboration on work currently in progress — just not as the primary channel for routing new tasks. Communication should follow the board: "I picked up your card on X" instead of a DM announcing completion.
+- **No duplicate routing.** If work is visible on the kanban board with an assignee, that IS the task dispatch. Sending a separate `message_agent` note to the same assignee is noise that creates a second, potentially divergent workflow surface.
+
+**Why:** Side-channel routing (`message_agent`) has proven unreliable — it leaves tasks sitting in `ready` column ignored while the agent processes queued notes, and creates conflicting information surfaces (board vs DM). Kanban-first ensures every task change is visible in one place with auditable state transitions. The dispatcher's dependency resolution replaces manual announcement as the mechanism for making work discoverable to assignees.
 
 ## Card Discipline
 
