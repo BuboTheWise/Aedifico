@@ -3,7 +3,5 @@
     "BuboTheWise/MemChorus",
     "BuboTheWise/MemPalace"
   ],
-  "external": [
-    "ollama/ollama"
-  ]
+  "external": []
 }

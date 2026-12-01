@@ -18,7 +18,7 @@ from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 CONFIG_PATH = SKILL_DIR / "config" / "repos.json"
-DEFAULT_REPOS = ["ollama/ollama"]
+DEFAULT_REPOS = []
 
 
 def load_repos():
