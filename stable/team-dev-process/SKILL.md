@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.12
+version: 0.1.13
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
