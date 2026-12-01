@@ -77,7 +77,7 @@ A card whose completion **mutates external GitHub state** — closing or opening
 
 ## Branch Hygiene
 
-- Every card ends in exactly one of: **merged to main**, or **parked as a named, tracked open PR**.
+- Every card ends in exactly one of: **merged to main**, or **parked as a named, tracked open PR**. For an **upstream third-party repo** (one we do not control), a **complete open PR with green CI is the card's done state** — we do **not** wait for the maintainer to merge and never block the card on "awaiting merge" (see [development-process](../../development-process/SKILL.md) v0.5.3, *Upstream PR submission is complete*).
 - No uncommitted working-tree changes at end of a session; no orphaned local branches that exist in no issue or PR.
 - Commit + push as work progresses on a feature branch (`feature/<task>` / `fix/<issue>-<desc>`); delete the branch after merge — never before review.
 - Public artifacts carry team identity only: no personal names, no hostnames, no absolute home paths.
