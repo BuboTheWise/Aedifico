@@ -1,7 +1,7 @@
 ---
 name: development-process
 description: 'Atomic card workflow: spec-first, QA gates, git discipline, OPSEC, install-from-GitHub.'
-version: 0.5.2
+version: 0.5.3
 author: BuboTheWise, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
