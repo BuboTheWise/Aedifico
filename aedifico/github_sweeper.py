@@ -374,13 +374,16 @@ def sweep(author='BuboTheWise', since_days=24):
         print("\n[✓ Skills] All profiles match canonical")
     
     # Summary
-    needs_attention_count = len([ic for ic in (issue_comments_found or []) if ic.get('needs_attention')]) + len(prs)
+    needs_attention_count = len([ic for ic in (issue_comments_found or []) if ic.get('needs_attention')])
+    attention_items = [ic for ic in (issue_comments_found or []) if ic.get('needs_attention')]
     output['summary'] = {
         'total_items': total_items,
         'items_needing_attention': needs_attention_count,
         'divergent_skills': divergent,
         'monitored_repos': monitored_repos,
-        'has_issue_gap': bool(notifs is None or len(notifs) == 0 and len(monitored_repos or []) > 0)
+        'has_issue_gap': bool(notifs is None or len(notifs) == 0 and len(monitored_repos or []) > 0),
+        'open_prs_total': len(prs),
+        'attention_detail': [{'repo': ic['repo'], 'issue': ic['issue'], 'author': ic.get('comment_author')} for ic in attention_items]
     }
     
     print(f"\n=== Total items found: {total_items} ===")
