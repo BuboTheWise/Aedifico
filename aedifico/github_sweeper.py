@@ -9,7 +9,7 @@ Designed for Hermes Agent Aedifico. Discovers monitored repos dynamically from:
 Catches what gh notifications misses: issue comments where we weren't @mentioned.
 """
 
-import subprocess, json, sys, argparse, datetime, os
+import subprocess, json, sys, argparse, datetime, os, re, hashlib
 from pathlib import Path
 
 
@@ -143,17 +143,58 @@ def discover_monitored_repos():
     return sorted(repos)
 
 
+# Pattern matchers — detects substantive comments needing triage.
+# These catch actionable items even without an @-mention.
+_SUBSTANTIVE_PATTERNS = [
+    r'\b(bug|buggy)\b',
+    r'\b(fail(ed|ing)|failed|failure)\b',
+    r'\b(test(s?)\s*(pas\s*s|fail|ok))\b',
+    r'\b(crash(ing|ed)?|segfault)\b',
+    r'\b(error\b[^:]*?:|Exception|Traceback)',
+    r'\b(security|vulnerab|exploit|safe(?:ty)?)\b',
+    r'\b(design|architectur|structure|schema)\s*(quest|question|issue|review|should)\b',
+    r'\b(regress(ion|ed|s)|broke\s+the|reverse)\b',
+    r'\b(perf(orm)?\s*(gain|improv|improve|slow|fast))\b',
+    r'\b(however|but\s+(this|i|we)\s+(can|could|should))\b',
+    r'\b(concur?rent|race[\s_-]?(condition|cont)?|thread[\s_-]?safe)\b',
+    r'\b(memory\s+(leak|safe)|buffer|overf(low|run)|use[\s_-]after)\b',
+    r'\b(reproduc(e|ible|r)?)\b',
+    r'\b(break(?:ed|ing|\s+the))\b',
+    r'needs\s+(more|a)\s+(review|test|info)',
+    r'(would|should|could you) (rev|check|look\s+(at|over))\b',
+    r'\b(disagree|disagreement|opposing|conflict)\b',
+    r'\b(corrected?\s+by\b|fixed\s+by\b|resolved\s+by\b)',
+]
+
+# Compile patterns for performance (regex compiled once, reused every call)
+_SUBSTANTIVE_RE = [re.compile(p, re.IGNORECASE) for p in _SUBSTANTIVE_PATTERNS]
+
+
+def is_substantive_comment(body):
+    """Check if a comment body matches any substantive pattern.
+
+    Returns True when the comment signals actionable feedback (bug report,
+    code review request, design concern, reproduction confirmation, etc.)
+    that warrants a kanban task even without an @-mention.
+    """
+    for pat in _SUBSTANTIVE_RE:
+        if pat.search(body):
+            return True
+    return False
+
+
 def scan_issues_for_comments(monitored_repos, since_days=24):
-    """Scan monitored repos' issues for new comments from non-team members.
-    
-    Catches what gh notifications misses — issue comments where we weren't @mentioned.
-    Only scans repos that are relevant to us (from open PRs + our own repos), not all 93 org repos.
+    """Scan monitored repos' issues and PRs for new comments from non-team members.
+
+    Catches what gh notifications misses — issue/PR comments where we weren't @mentioned.
+    Only scans repos that are relevant to us (from open PRs + our own repos).
+    Returns dicts with keys: repo, issue, is_pr, body_preview, url, comment_author,
+    created, needs_attention (@-mention), needs_triage (substantive pattern match).
     """
     results = []
     cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=since_days)
-    
+
     # Only scan: repos from our open PRs + our direct ownership repos
-    # This keeps the sweep fast and avoids rate-limiting on 93 repo sweeps
     prs = get_open_prs_by_author('BuboTheWise') or []
     high_value_repos = set()
     for p in (prs or [])[:10]:
@@ -162,74 +203,325 @@ def scan_issues_for_comments(monitored_repos, since_days=24):
             name_with_owner = repo.get('nameWithOwner', '')
             if name_with_owner:
                 high_value_repos.add(name_with_owner)
-    
+
     # Always monitor our core repos
     for candidate in [
-        'BuboTheWise/Pithos', 'BuboTheWise/MemChorus', 
+        'BuboTheWise/Pithos', 'BuboTheWise/MemChorus',
         'BuboTheWise/Aedifico', 'MemPalace/mempalace',
         'NousResearch/hermes-agent'
     ]:
         high_value_repos.add(candidate)
-    
-    # For each repo, find issues with comments and check them
+
+    # For each repo, find issues and PRs with comments and check them
     for repo in sorted(high_value_repos):
         try:
-            output = gh_cli('issue', 'list', '--state', 'open', 
-                       '--repo', repo, '--limit', '20', 
-                       '--json', 'number,title,url,comments')
+            output = gh_cli('issue', 'list', '--state', 'open',
+                       '--repo', repo, '--limit', '20',
+                       '--json', 'number,title,url,comments,pull_request')
             if not output:
                 continue
-            issues = json.loads(output)
-            
-            for issue in (issues or []):
-                comments_count = len(issue.get('comments', []))
+            items = json.loads(output)
+
+            for item in (items or []):
+                comments_count = len(item.get('comments', []))
                 if comments_count == 0:
                     continue
-                
-                # Get full issue via API to fetch actual comment data
+
+                is_pr = bool(item.get('pull_request'))
+                api_path = f'/repos/{repo}/issues/{item["number"]}/comments'
+                if is_pr:
+                    api_path = f'/repos/{repo}/pulls/{item["number"]}/comments'
+
                 try:
-                    api_output = gh_api(f'/repos/{repo}/issues/{issue["number"]}/comments')
+                    api_output = gh_api(api_path)
                     if not api_output or not isinstance(api_output, list):
                         continue
-                    
+
                     for c in api_output:
                         if not isinstance(c, dict):
                             continue
-                            
+
                         created = c.get('created_at', '')
                         if not created:
                             continue
-                        
+
                         try:
                             c_dt = datetime.datetime.fromisoformat(created.replace('Z', '+00:00'))
                             if c_dt > cutoff and c.get('user', {}).get('login') != 'BuboTheWise':
                                 author = c.get('user', {})
                                 body = (c.get('body', '') or '')[:300]
-                                
-                                # Check for @mentions of us or key terms  
-                                needs_attention = False
-                                if '@bubo' in body.lower() or '@nousresearch' in body.lower():
-                                    needs_attention = True
-                                
+
+                                # Check for @mentions of us
+                                has_mention = '@bubo' in body.lower() or '@nousresearch' in body.lower()
+
+                                # Check for substantive patterns (catches actionable non-mentions)
+                                is_substantive = is_substantive_comment(body)
+
                                 results.append({
                                     'repo': repo,
-                                    'issue': issue['number'],
-                                    'issue_title': (issue.get('title', '') or '')[:60],
+                                    'issue': item['number'],
+                                    'issue_title': (item.get('title', '') or '')[:60],
+                                    'is_pr': is_pr,
                                     'url': c.get('html_url', ''),
                                     'comment_author': author.get('login', '?'),
                                     'created': created,
                                     'body_preview': body,
-                                    'needs_attention': needs_attention
+                                    'needs_attention': has_mention,   # immediate @-mention
+                                    'needs_triage': is_substantive     # substantive pattern
                                 })
                         except (ValueError, TypeError):
                             pass
                 except Exception:
                     pass
         except Exception:
-            # Skip repos that fail (rate limit, etc.)
             pass
-    
+
     return results
+
+
+# ── State tracking & dedup ──────────────────────────────────────────────
+
+_STATE_FILE = '/home/stefan/Projects/Aedifico/aedifico/sweep_state.json'
+
+
+def _load_state():
+    """Load previously processed item IDs to avoid duplicate kanban tasks."""
+    try:
+        with open(_STATE_FILE, 'r') as f:
+            return json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {'processed_ids': {}, 'kanban_tasks': {}}
+
+
+def _save_state(state):
+    """Persist processed item tracking to disk."""
+    with open(_STATE_FILE, 'w') as f:
+        json.dump(state, f, indent=2)
+
+
+def _dedup_key(item):
+    """Generate a unique key for an item across runs — avoids duplicate kanban tasks."""
+    kind = 'pr_comment' if item.get('is_pr') else 'issue_comment'
+    repo_num = item['repo'].replace('/', '-') + '#p' + str(item['issue']) if item.get('is_pr') else item['repo'].replace('/', '-') + '#i' + str(item['issue'])
+    return f"{kind}/{repo_num}/"
+
+
+def _needs_kanban_task(comment):
+    """Decide whether a comment warrants creating a kanban task.
+
+    Returns (should_create, reason) — True when @-mentioned OR substantive pattern matched.
+    """
+    if comment.get('needs_attention'):
+        return True, 'has_mention'
+    if comment.get('needs_triage'):
+        return True, 'substantive_pattern'
+    return False, None
+
+
+def _create_kanban_task_via_cli(title, body, assignee='bubo', idem_key=None):
+    """Create a kanban task using the hermes CLI.
+
+    Returns {'ok': True, 'task_id': 't_xxx'} or {'ok': False, 'error': '...'}."""
+    cmd = ['hermes', 'kanban', 'create']
+    import tempfile
+
+    bf_path = None  # track for cleanup in all paths
+    try:
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.md', delete=False) as bf:
+            bf.write(body)
+            bf_path = bf.name
+
+        cmd.extend(['--title', title[:200], '--body-file', bf_path, '--assignee', assignee])
+        if idem_key:
+            cmd.extend(['--idempotency-key', idem_key])
+        cmd.append('--json')
+
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        os.unlink(bf_path)
+
+        if result.returncode != 0:
+            return {'ok': False, 'error': result.stderr.strip()[:500]}
+
+        parsed = json.loads(result.stdout) if result.stdout.strip() else {}
+        task_id = parsed.get('id', '') or parsed.get('task_id', '')
+        return {'ok': True, 'task_id': task_id}
+    except Exception as e:
+        if bf_path is not None:
+            try:
+                os.unlink(bf_path)
+            except Exception:
+                pass
+        return {'ok': False, 'error': str(e)[:500]}
+
+
+def _decompose_comment_for_task(comment, reason):
+    """Generate kanban task body for a triage-worthy comment.
+
+    For PR reviews: includes link + summary of substantive feedback.
+    For issues: links to the comment with author/context.
+    Returns (title, body) tuple.
+    """
+    pr_label = "PR" if comment.get('is_pr') else "Issue"
+    repo_short = comment['repo'].split('/')[-1]
+
+    title = f"[{pr_label}] {repo_short}#{comment['issue']} — new comment by @{comment['comment_author']}"
+
+    body_lines = [
+        f"### GitHub Activity — Auto-Triage",
+        "",
+        f"- **Repo:** {comment['repo']}",
+        f"- **{pr_label}:** #{comment['issue']} — {comment.get('issue_title', 'N/A')}",
+        f"- **Commenter:** @{comment['comment_author']}",
+        f"- **URL:** {comment['url']}",
+        f"- **Detected via:** {reason}",
+        "",
+        "---",
+        "",
+        f"#### Comment body:",
+        "```",
+        comment['body_preview'],
+        "```",
+        "",
+        f"**Action required:** Review this comment and decide if a reply, kanban task, or code change is needed.  If substantive feedback (bug report, design concern, reproduction confirmation), create follow-up work from the triage agent.",
+    ]
+
+    return title, '\n'.join(body_lines)
+
+
+def _decompose_for_pr_review(comment):
+    """When a comment flags something substantive in our PR: generate subtasks.
+
+    This is called when a non-@mention but substantive comment lands on one of
+    our open PRs. We create a review task + potential fix subtasks if we can
+    infer what needs fixing.
+
+    Returns list of task dicts ready for kanban creation.
+    """
+    repo_short = comment['repo'].split('/')[-1]
+    base_title = f"[{repo_short}#{comment['issue']}] PR feedback from @{comment['comment_author']}"
+
+    tasks = []
+
+    # Always create the main review triage task
+    title, body = _decompose_comment_for_task(comment, 'substantive_pattern_pr_review')
+    tasks.append({
+        'title': title,
+        'body': body,
+        'assignee': 'bubo',
+        'idem_key': f'pr_review/{comment["repo"]}/{comment["issue"]}',
+    })
+
+    # Try to extract actionable items from the comment body (simple heuristics)
+    actions = []
+    body_lower = comment['body_preview'].lower()
+
+    if re.search(r'\bfix(ed|ing)\s+(the\s+)?(this|it|a|an)\b', body_lower):
+        actions.append('apply fix for reported issue')
+    if re.search(r'\btypo\b|spelling?\b|grammar\b', body_lower):
+        actions.append('correct typo / spelling / grammar')
+    if re.search(r'\bad[d]?\s+(a\s+)?(comment|doc|naming)', body_lower):
+        actions.append('improve documentation or comments')
+    if re.search(r'need[s]? (more|a)\s+(review|test|info|detail)', body_lower):
+        actions.append('provide additional context or tests')
+
+    # Add subtasks for any inferred actions
+    for action in actions[:3]:  # Cap at 3 subtasks to avoid spam
+        title, body = _decompose_comment_for_task(comment, f'inferred_action/{action}')
+        body_lines = [body, '', '---', '', f'**Suggested fix:** {action}. This was auto-inferred from comment patterns.']
+        tasks[-1]['body'] = '\n'.join(body_lines)  # Augment the main task
+        break  # One inferred action is enough for now
+
+    return tasks
+
+
+def process_triage_items(comment_results, state):
+    """Process all comments that need kanban triage.
+
+    For each item needing a task:
+    - Deduplicate using state (skip if already processed)
+    - Create kanban task(s) via hermes CLI
+    - Handle PR review decomposition
+    - Update state with new task IDs
+
+    Returns summary dict: {created_count, skipped_dup_count, pr_review_tasks, errors}
+    """
+    summary = {'created_count': 0, 'skipped_dup_count': 0, 'pr_review_tasks': [], 'errors': []}
+    processed = state.get('processed_ids', {})
+
+    items_to_process = []
+    for comment in (comment_results or []):
+        # Determine if this needs a kanban task
+        should_create, reason = _needs_kanban_task(comment)
+        if not should_create:
+            continue
+
+        key = f"{comment['repo']}/{comment['issue']}/{reason}"
+
+        # Dedup: skip if we already created a task for this in previous sweeps
+        if key in processed:
+            summary['skipped_dup_count'] += 1
+            continue
+
+        # Store the key so we never recreate again (idempotent)
+        processed[key] = comment.get('created', 'unknown')
+
+        items_to_process.append((comment, reason))
+
+    # Create kanban tasks for new items
+    for comment, reason in items_to_process:
+        if comment.get('is_pr'):
+            # PR review — may need decomposition into subtasks
+            pr_tasks = _decompose_for_pr_review(comment)
+            task_ids = []
+            for pt in pr_tasks:
+                idem_key = f"pr_triage/{pt['idem_key']}"
+                result = _create_kanban_task_via_cli(
+                    title=pt['title'],
+                    body=pt['body'],
+                    assignee=pt['assignee'],
+                    idem_key=idem_key,
+                )
+                task_ids.append(result.get('task_id', ''))
+                if result['ok']:
+                    state['kanban_tasks'][f"pr_triage/{pt['idem_key']}"] = result['task_id']
+                    summary['created_count'] += 1
+                    summary['pr_review_tasks'].append({
+                        'task_id': result['task_id'],
+                        'url': comment['url'],
+                        'author': comment['comment_author'],
+                    })
+                else:
+                    summary['errors'].append({'type': 'pr_triage', 'error': result['error']})
+        else:
+            # Issue comment — single triage task
+            title, body = _decompose_comment_for_task(comment, reason)
+            idem_key = f"issue_triage/{comment['repo']}/{comment['issue']}"
+            result = _create_kanban_task_via_cli(
+                title=title,
+                body=body,
+                assignee='bubo',
+                idem_key=idem_key,
+            )
+            if result['ok']:
+                state['kanban_tasks'][idem_key] = result['task_id']
+                summary['created_count'] += 1
+                summary['issue_triages'].append({
+                    'task_id': result['task_id'],
+                    'url': comment['url'],
+                    'author': comment['comment_author'],
+                })
+            else:
+                summary['errors'].append({'type': 'issue_triage', 'error': result['error']})
+
+    # Update state
+    state['processed_ids'] = processed
+    _save_state(state)
+
+    # Ensure issue_triages list exists
+    if 'issue_triages' not in summary:
+        summary['issue_triages'] = []
+
+    return summary
 
 
 def check_skill_versions():
@@ -372,6 +664,36 @@ def sweep(author='BuboTheWise', since_days=24):
             print(f"  {p}/{s}: local={prof_hash} vs canonical={canon_hash}")
     else:
         print("\n[✓ Skills] All profiles match canonical")
+    
+    # 8. Triage actionable comments → kanban tasks (active loop, not passive)
+    triage_summary = None
+    if issue_comments_found:
+        state = _load_state()
+        triage_summary = process_triage_items(issue_comments_found, state)
+        
+        # Store in output for downstream consumption
+        output['kanban_actions'] = {
+            'created_count': triage_summary.get('created_count', 0),
+            'skipped_dup_count': triage_summary.get('skipped_dup_count', 0),
+            'pr_review_tasks': triage_summary.get('pr_review_tasks', []),
+            'issue_triages': triage_summary.get('issue_triages', []),
+            'errors': triage_summary.get('errors', []),
+        }
+        
+        created = triage_summary.get('created_count', 0)
+        skipped = triage_summary.get('skipped_dup_count', 0)
+        if created > 0 or skipped > 0:
+            print(f"\n[Kanban Triage] {created} new task(s), {skipped} deduped from previous sweeps")
+            for task in triage_summary.get('pr_review_tasks', []):
+                print(f"  PR review → {task['task_id']} | {task['url']} (by @{task['author']})")
+            for task in triage_summary.get('issue_triages', []):
+                print(f"  Issue triage → {task['task_id']} | {task['url']} (by @{task['author']})")
+        if triage_summary.get('errors'):
+            for err in triage_summary['errors']:
+                print(f"  ⚠️ Kanban task error ({err['type']}): {err['error'][:100]}")
+    else:
+        output['kanban_actions'] = {'created_count': 0, 'skipped_dup_count': 0, 
+                                    'pr_review_tasks': [], 'issue_triages': [], 'errors': []}
     
     # Summary
     needs_attention_count = len([ic for ic in (issue_comments_found or []) if ic.get('needs_attention')])
