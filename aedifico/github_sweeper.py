@@ -143,6 +143,458 @@ def discover_monitored_repos():
     return sorted(repos)
 
 
+# ── PR categorization helpers ───────────────────────────────────────────
+
+def _discover_our_repos():
+    """Fetch BuboTheWise-owned repos from GitHub API (authoritative source).
+
+    Returns (repo_set, org_names) — full repo names set and top-level orgs.
+    """
+    our_repos = set()
+    our_orgs = {'BuboTheWise'}
+    try:
+        data = gh_api('/users/BuboTheWise/repos?per_page=100&type=owner')
+        if data and isinstance(data, list):
+            for r in (data or []):
+                name = r.get('full_name', '')
+                if name:
+                    our_repos.add(name)
+    except Exception:
+        pass
+    return our_repos, our_orgs
+
+
+def _classify_repo(full_name, our_repos):
+    """Classify a repo as 'our' or external.
+
+    Returns one of: 'own', 'external_org', 'unknown'.
+    Also returns the owner/organization string for display grouping.
+    """
+    if full_name in our_repos:
+        return 'own', full_name.split('/')[0]
+
+    parts = full_name.split('/')
+    if len(parts) >= 2:
+        org = parts[0]
+        # Check against NousResearch and other known monitored orgs
+        return 'external_org', org
+
+    return 'unknown', full_name
+
+
+def _parse_search_prs_output(text):
+    """Parse the tab-separated gh search prs output.
+
+    Format: repo\\tPR_num\\tstate\\ttitle\\tlabels\\tupdated_at
+    Returns list of dicts with keys: repo, number, state, title, updated.
+    """
+    results = []
+    if not text or not text.strip():
+        return results
+
+    for line in text.strip().split('\n'):
+        parts = line.split('\t')
+        if len(parts) < 6:
+            continue
+        try:
+            results.append({
+                'repo': parts[0],
+                'number': int(parts[1]),
+                'state': parts[2],
+                'title': parts[3][:80],
+                'url': f"https://github.com/{parts[0]}/pull/{parts[1]}",
+                'updated': parts[5],
+            })
+        except (ValueError, IndexError):
+            continue
+
+    return results
+
+
+def _fetch_merged_states_for_prs(repo_name, pr_numbers):
+    """For a given repo and list of PR numbers, determine which are merged vs closed-not-merged.
+
+    Uses gh API to get the pull request state since 'state' in search output
+    only shows open/closed (closed includes merged).
+    Returns dict: pr_number -> 'merged' | 'closed'
+    """
+    states = {}
+    for pr_num in pr_numbers:
+        try:
+            api_url = f'/repos/{repo_name}/pulls/{pr_num}'
+            data = gh_api(api_url)
+            if data and isinstance(data, dict):
+                merged_at = data.get('merged_at')
+                if merged_at:
+                    states[pr_num] = 'merged'
+                else:
+                    states[pr_num] = 'closed'
+            else:
+                states[pr_num] = 'closed'  # Default conservative assumption
+        except Exception:
+            states[pr_num] = 'closed'
+    return states
+
+
+# ── PR scanning functions ───────────────────────────────────────────────
+
+def scan_3rd_party_prs():
+    """Scan open PRs by BuboTheWise and categorize into our repos vs external orgs.
+
+    PR-1: Separate open and closed counts
+    PR-4: Categorize by repository owner/organization
+    
+    Returns structured dict:
+    {
+        'open': {
+            'total': N,
+            'our_repos_count': X,
+            'external_orgs': {'org_name': [list of PR dicts]},  # per-org grouping
+            'external_total': Y,
+        },
+        'our_open_by_repo': {BuboTheWise/repo: [PR dict list]},
+    }
+    """
+    our_repos, our_orgs = _discover_our_repos()
+
+    # Get all open PRs
+    output = gh_cli('search', 'prs', '--author', 'BuboTheWise', '--state', 'open',
+                    '--limit', '50')
+    raw_prs = _parse_search_prs_output(output) if output else []
+
+    result = {
+        'open': {'total': 0, 'our_repos_count': 0, 'external_orgs': {}, 'external_total': 0},
+        'our_open_by_repo': {},
+        'external_open_by_repo': {},
+    }
+
+    our_items = []
+    external_by_org = {}
+    external_by_repo = {}
+
+    for pr in raw_prs:
+        repo_name = pr['repo']
+        classification, org_or_repo = _classify_repo(repo_name, our_repos)
+
+        if classification == 'own':
+            our_items.append(pr)
+            result['our_open_by_repo'].setdefault(org_or_repo.split('/')[0], {}).setdefault(
+                repo_name, []
+            ).append({
+                'number': pr['number'],
+                'title': pr['title'],
+                'url': pr['url'],
+                'updated': pr['updated'],
+            })
+        else:
+            external_by_org.setdefault(org_or_repo, []).append(pr)
+            external_by_repo.setdefault(repo_name, []).append({
+                'number': pr['number'],
+                'title': pr['title'],
+                'url': pr['url'],
+                'updated': pr['updated'],
+            })
+
+    # Build summary counts
+    for org, items in external_by_org.items():
+        result['open']['external_orgs'][org] = [
+            {'number': i['number'], 'title': i['title'][:80], 'url': i['url']}
+            for i in items
+        ]
+
+    # Re-organize our repos by repo name for cleaner output
+    our_by_repo = {}
+    for pr in our_items:
+        our_by_repo.setdefault(pr['repo'], []).append({
+            'number': pr['number'],
+            'title': pr['title'],
+            'url': pr['url'],
+            'updated': pr['updated'],
+        })
+
+    result['our_open_by_repo'] = our_by_repo
+    result['external_open_by_repo'] = external_by_repo
+    result['open']['total'] = len(raw_prs)
+    result['open']['our_repos_count'] = len(our_items)
+    result['open']['external_total'] = sum(len(v) for v in external_by_org.values())
+
+    return result
+
+
+def scan_closed_merged_prs():
+    """Count merged vs closed-not-merged PRs for our repos.
+
+    PR-5: Count merged PRs separately from closed-but-not-merged.
+
+    Returns structured dict:
+    {
+        'our': {'total_closed': N, 'merged': M, 'closed_not_merged': N-M},
+        'external': {'total_closed': N, 'merged_by_org': {'org': count}},
+    }
+    """
+    our_repos, our_orgs = _discover_our_repos()
+
+    # Query both states — 'closed' excludes merged PRs (they show as state=merged)
+    output_closed = gh_cli('search', 'prs', '--author', 'BuboTheWise', '--state', 'closed',
+                           '--limit', '50')
+    output_merged = gh_cli('search', 'prs', '--author', 'BuboTheWise', '--state', 'merged',
+                           '--limit', '50')
+    
+    raw_prs_closed = _parse_search_prs_output(output_closed) if output_closed else []
+    raw_prs_merged = _parse_search_prs_output(output_merged) if output_merged else []
+    
+    # Merge: closed + merged lists, with state tag from search output
+    raw_prs = [dict(pr, state='closed') for pr in raw_prs_closed] + \
+              [dict(pr, state='merged') for pr in raw_prs_merged]
+
+    result = {
+        'our': {'total_closed': 0, 'merged': 0, 'closed_not_merged': 0},
+        'external': {'total_closed': 0, 'merged_by_org': {}, 'closed_not_merged_by_org': {}},
+        'closed_external_by_repo': {},
+    }
+
+    our_closed = []
+    external_by_org = {}
+
+    for pr in raw_prs:
+        repo_name = pr['repo']
+        classification, org_or_repo = _classify_repo(repo_name, our_repos)
+
+        if classification == 'own':
+            our_closed.append(pr)
+        else:
+            external_by_org.setdefault(org_or_repo, []).append(pr)
+
+    # Determine merged vs closed-not-merged for our PRs by querying API per repo
+    repos_to_check = {}
+    for pr in our_closed:
+        repo_name = pr['repo']
+        repos_to_check.setdefault(repo_name, []).append(pr)
+
+    for repo_name, prs_in_repo in repos_to_check.items():
+        numbers = [p['number'] for p in prs_in_repo]
+        if numbers:
+            merged_states = _fetch_merged_states_for_prs(repo_name, numbers)
+            for pr in prs_in_repo:
+                api_state = merged_states.get(pr['number'], 'closed')
+                if api_state == 'merged':
+                    result['our']['merged'] += 1
+                else:
+                    result['our']['closed_not_merged'] += 1
+    result['our']['total_closed'] = len(our_closed)
+
+    # External PRs — same treatment per repo
+    all_external_repos = {}
+    for org, items in external_by_org.items():
+        by_repo = {}
+        for pr in items:
+            by_repo.setdefault(pr['repo'], []).append(pr)
+        for repo_name, prs_in_repo in by_repo.items():
+            all_external_repos[repo_name] = prs_in_repo
+
+    total_ext_closed = 0
+    merged_by_org = {}
+    closed_not_merged_by_org = {}
+
+    for repo_name, prs_in_repo in all_external_repos.items():
+        numbers = [p['number'] for p in prs_in_repo]
+        org = repo_name.split('/')[0]
+        if numbers:
+            merged_states = _fetch_merged_states_for_prs(repo_name, numbers)
+            org_merged = sum(1 for n in numbers if merged_states.get(n) == 'merged')
+            org_not_merged = len(numbers) - org_merged
+            merged_by_org[org] = merged_by_org.get(org, 0) + org_merged
+            closed_not_merged_by_org[org] = closed_not_merged_by_org.get(org, 0) + org_not_merged
+            total_ext_closed += len(numbers)
+            # Build drill-down list for this repo
+            result['closed_external_by_repo'][repo_name] = [
+                {'number': p['number'], 'title': p['title'][:80], 'url': p['url']}
+                for p in prs_in_repo
+            ]
+
+    result['external']['total_closed'] = total_ext_closed
+    result['external']['merged_by_org'] = merged_by_org
+    result['external']['closed_not_merged_by_org'] = closed_not_merged_by_org
+
+    return result
+
+
+# ── HTML report generation (RL-1 through RL-3) ─────────────────────────
+
+def _stat_box(label, count, color='blue'):
+    """Generate a stat box HTML div matching team health dashboard style."""
+    colors = {
+        'blue': ('#3b82f6', '#1e40af', '#ffffff'),  # bg, border, text
+        'green': ('#22c55e', '#16a34a', '#ffffff'),
+        'amber': ('#f59e0b', '#d97706', '#000000'),
+        'red': ('#ef4444', '#dc2626', '#ffffff'),
+        'purple': ('#8b5cf6', '#7c3aed', '#ffffff'),
+    }
+    bg, border, txt = colors.get(color, colors['blue'])
+    return (
+        f'<div style="background:{bg};border:1px solid {border};'
+        f'border-radius:8px;padding:16px;text-align:center;min-width:120px;">'
+        f'<div style="color:#ffffff;font-size:28px;font-weight:bold;margin-bottom:4px;text-align:center;">{count}</div>'
+        f'<div style="color:#ffffff;font-size:13px;opacity:0.9;">{label}</div>'
+        f'</div>'
+    )
+
+
+def _pr_list(prs, max_show=20):
+    """Generate a bullet list of PR links with title truncation."""
+    if not prs:
+        return '<em style="color:#6b7280;font-size:13px;">None</em>'
+
+    items = []
+    for pr in (prs[:max_show] or []):
+        num = pr.get('number', '?')
+        title = (pr.get('title', '') or '')[:60]
+        url = pr.get('url', '#')
+        items.append(f'<li><a href="{url}" style="color:#3b82f6;">#{num}</a> — {title}</li>')
+
+    if len(prs) > max_show:
+        items.append(f'<li style="color:#6b7280;font-style:italic;">+{len(prs) - max_show} more</li>')
+
+    return '<ul style="margin:4px 0;padding-left:20px;font-size:13px;line-height:1.6;">' + ''.join(items) + '</ul>'
+
+
+def build_pr_report_html(own_data=None, external_data=None, closed_data=None):
+    """Build the full team health PR report HTML fragment.
+
+    RL-1: Internal vs external contributions clearly separated (visual boundary)
+    RL-2: Open and closed PR counts displayed as summary stat boxes
+    RL-3: Drill-down links listed under each category
+
+    Args are optional pre-computed data dicts from scan functions.
+    If not provided, the function calls the scan functions itself.
+    """
+    if own_data is None:
+        own_data = scan_3rd_party_prs()
+    if closed_data is None:
+        closed_data = scan_closed_merged_prs()
+
+    # --- Summary stat boxes (RL-2) ---
+    our_open = own_data.get('open', {}).get('our_repos_count', 0)
+    ext_open = own_data.get('open', {}).get('external_total', 0)
+    total_open = own_data.get('open', {}).get('total', 0)
+    merged_ours = closed_data.get('our', {}).get('merged', 0)
+    closed_not_merged = closed_data.get('our', {}).get('closed_not_merged', 0)
+
+    stats_html = (
+        '<div style="display:flex;gap:12px;margin-bottom:24px;flex-wrap:wrap;">'
+        f'{_stat_box("Open PRs (total)", total_open, "blue")}'
+        f'{_stat_box("Our Repos", our_open, "green")}'
+        f'{_stat_box("External Orgs", ext_open, "purple")}'
+        f'{_stat_box("Merged (ours)", merged_ours, "amber")}'
+        f'{_stat_box("Closed not merged (ours)", closed_not_merged, "red")}'
+        '</div>'
+    )
+
+    # --- Our repos section (RL-1 visual boundary) ---
+    our_repos_html = ''
+    own_by_repo = own_data.get('our_open_by_repo', {})
+    for repo_name in sorted(own_by_repo.keys()):
+        prs = own_by_repo[repo_name]
+        our_repos_html += (
+            f'<div style="margin-bottom:16px;padding:12px;background:#f8fafc;'
+            f'border-radius:8px;border-left:3px solid #22c55e;">'
+            f'<h4 style="margin:0 0 8px 0;color:#1e293b;font-size:15px;">'
+            f'📁 {repo_name} <span style="color:#6b7280;font-weight:normal;font-size:13px;">'
+            f'({len(prs)} open)</span></h4>'
+            f'{_pr_list(prs)}'
+            '</div>'
+        )
+
+    # --- External orgs section (RL-1 visual boundary) ---
+    ext_orgs_html = ''
+    ext_by_repo = own_data.get('external_open_by_repo', {})
+    if not ext_by_repo:
+        ext_by_repo = {}  # fallback to closed_external_by_repo for external repos
+
+    # Also add closed external PRs grouped by repo
+    closed_ext = closed_data.get('closed_external_by_repo', {})
+
+    for org in sorted(set(list(ext_by_repo.keys()) + list(closed_ext.keys()))):
+        ext_prs = ext_by_repo.get(org, [])
+        closed_prs = closed_ext.get(org, [])
+
+        if not ext_prs and not closed_prs:
+            continue
+
+        section_html = ''
+        if ext_prs:
+            section_html += f'<h4 style="margin:0 0 8px 0;color:#1e293b;font-size:15px;">' \
+                           f'📦 {org} <span style="color:#6b7280;font-weight:normal;font-size:13px;">' \
+                           f'({len(ext_prs)} open)</span></h4>'
+            section_html += _pr_list(ext_prs)
+
+        if closed_prs:
+            merged_count = len(closed_prs)  # We'll refine later with actual merged data
+            section_html += (
+                f'<div style="margin-top:12px;padding-top:8px;border-top:1px solid #e5e7eb;">'
+                f'<h4 style="margin:0 0 4px 0;color:#1e293b;font-size:14px;">📜 Closed/Merged</h4>'
+            )
+            section_html += _pr_list(closed_prs)
+            section_html += '</div>'
+
+        if section_html:
+            ext_orgs_html += (
+                f'<div style="margin-bottom:16px;padding:12px;background:#faf5ff;'
+                f'border-radius:8px;border-left:3px solid #8b5cf6;">'
+                f'{section_html}'
+                '</div>'
+            )
+
+    # --- Full HTML fragment ---
+    html = f'''<!-- Team Health Report — 3rd Party PR Tracking (auto-generated) -->
+<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;max-width:900px;margin:0 auto;padding:24px 0;">
+
+<h2 style="color:#1e293b;border-bottom:2px solid #e2e8f0;padding-bottom:8px;font-size:20px;">
+📊 3rd Party PRs
+</h2>
+
+<p style="color:#6b7280;font-size:14px;margin-bottom:16px;">
+Open and closed pull requests from non-NousResearch repos (external contributions) 
+and our own repositories, tracked via <code style="background:#f1f5f9;padding:2px 6px;border-radius:4px;">gh</code> API.
+</p>
+
+{stats_html}
+
+<!-- Section 1: Our Repos (RL-1 visual boundary) -->
+<h3 style="color:#1e293b;font-size:17px;margin:20px 0 12px 0;">
+🏠 Our Repositories <span style="color:#6b7280;font-weight:normal;font-size:14px;">({our_open} open)</span>
+</h3>
+{our_repos_html or '<p style="color:#6b7280;">No open PRs in our repos.</p>'}
+
+<!-- Section 2: External Contributions (RL-1 visual boundary) -->
+<h3 style="color:#1e293b;font-size:17px;margin:20px 0 12px 0; padding-top:20px;border-top:1px solid #e5e7eb;">
+🌐 External Organizations <span style="color:#6b7280;font-weight:normal;font-size:14px;">({ext_open} open)</span>
+</h3>
+{ext_orgs_html or '<p style="color:#6b7280;">No open PRs in external orgs.</p>'}
+
+<!-- Section 3: Merged PR Summary -->
+<h3 style="color:#1e293b;font-size:17px;margin:20px 0 12px 0; padding-top:20px;border-top:1px solid #e5e7eb;">
+✅ Merged PRs (Our Repos) <span style="color:#6b7280;font-weight:normal;font-size:14px;">({merged_ours} total)</span>
+</h3>
+<p style="color:#6b7280;font-size:13px;">
+{closed_not_merged} of {our_open + closed_not_merged or merged_ours} recent closed PRs were not merged (reverted/closed without merge).
+</p>
+
+<!-- Section 4: Drills-down for closed external (RL-3) -->
+<h3 style="color:#1e293b;font-size:17px;margin:20px 0 12px 0; padding-top:20px;border-top:1px solid #e5e7eb;">
+📜 Closed External PRs <span style="color:#6b7280;font-weight:normal;font-size:14px;">{len(closed_ext)} total</span>
+</h3>
+{''.join(
+    f'<div style="margin-bottom:8px;padding-left:20px;"><code>{repo}</code>: ' + _pr_list(prs, max_show=5)
+    for repo, prs in sorted(closed_ext.items())
+) if closed_ext else '<p style="color:#6b7280;">No recent closed external PRs.</p>'}
+
+</div>
+<!-- end team-health-pr-report -->'''
+
+    return html
+
+
 # Pattern matchers — detects substantive comments needing triage.
 # These catch actionable items even without an @-mention.
 _SUBSTANTIVE_PATTERNS = [
