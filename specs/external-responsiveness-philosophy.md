@@ -28,9 +28,8 @@ Every response we make to a third-party project — PR comments, issue replies, 
 
 When external responsiveness work needs execution (reviewing our open PRs on third-party repos, responding to comments on our PRs, filing issues on third-party projects):
 
-1. **Cthugha first** — if available and online
-2. **Nyarlathotep second** — if Cthugha is offline or busy  
-3. **Bubo** — if neither Cthugha nor Ny is available
+1. **Assign by what they actually do, not what category they're labeled.** We cannot know the disposition or capability of any agent upfront — only discover it through their work. If an agent performs well on a task type we assumed was outside their scope, encourage that and expand expectations accordingly.
+2. **Balance distribution so everyone stays sharp.** Avoid defaulting to whichever model is strongest or most convenient; let routing be dynamic based on what each agent demonstrates, not assumptions about what they *should* do.
 
 The assignment mechanism (cron, kanban routing, manual delegation) is an implementation detail. The philosophy applies regardless of how the work reaches whoever handles it. If the cron that auto-dispatches this work breaks, the philosophy does not break with it — someone picks it up because it's *our responsibility*, not because a bot reminded us.
 
