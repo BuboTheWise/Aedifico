@@ -31,6 +31,13 @@ After a system fix, log: what broke → why it wasn't caught → what would catc
 - **Proposal:** Simple template for post-bug review. Without it, "fixing" is just firefighting with no improvement.
 - **Anti-pattern:** Fix the code, close the ticket, never ask how to prevent it from happening again.
 
+### 6. Task Existence Verification (Anti-Loop Guard)
+
+**Pattern observed:** In the sync update session, I called `kanban_list` with identical arguments multiple times getting byte-identical results, then created duplicate tasks anyway without checking whether work already existed for that purpose. The system warned me ("3rd consecutive identical call") but I kept going.
+
+**- **Rule:** Before creating a task that might already exist, run kanban_list with relevant filters (assignee, status, title substring). If the work is already tracked, route to or comment on the existing card — don't create duplicates.**
+- **Anti-pattern:** Creating new tasks because you didn't check whether existing ones cover the same ground. Duplicate tasks create confusion, conflicting instructions, and work that has to be merged later. This pattern itself creates noise that buries legitimate signals.
+
 ## Other Open Items
 
 _To be added as they come up._

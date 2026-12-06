@@ -86,6 +86,12 @@ A card whose completion **mutates external GitHub state** — closing or opening
 
 **Automated / Cron Decomposition Rule:** automated or cron-driven work gets the same decomposition standard. A recurring job is still decomposed into atomic cards — automation must not be an excuse to skip the atomicity test. Recurring work is split into per-repo (or per-unit) cards, never one mega-card.
 
+**Task existence check:** before creating any kanban task that might overlap with existing work, run `kanban_list` with relevant filters (assignee, status, title substring). If the work is already tracked — or covered by a dedup note on an existing card — route to it instead of creating duplicates. Duplicate tasks create confusion and conflicting instructions.
+
+**Loop detection:** if you make 3+ tool calls returning identical results, STOP and reassess. Identical outputs from repeated calls means either: (a) the information doesn't change so keep acting on what you have, or (b) you're chasing a pattern that isn't getting solved by this approach. In either case, continue — do not keep asking the same question expecting different answers.
+
+**No stale kanban_list results:** `kanban_list` returns cached state at call time. If it lists tasks as ready/running and you're about to create new work in that area, re-verify by inspecting the board state inline or the referenced task contents — do not act on a kanban_list result without confirming it covers your intent.
+
 ## Branch Hygiene
 
 - Every card ends in exactly one of: **merged to main**, or **parked as a named, tracked open PR**. For an **upstream third-party repo** (one we do not control), a **complete open PR with green CI is the card's done state** — we do **not** wait for the maintainer to merge and never block the card on "awaiting merge" (see [development-process](../../development-process/SKILL.md) v0.5.3, *Upstream PR submission is complete*).
