@@ -1,0 +1,39 @@
+{
+  "last_run": "2026-12-05T22:01:00+00:00",
+  "completed": false,
+  "status": "blocked",
+  "blocked_phase": "Phase1_QA_Step1_Kanban",
+  "block_reason": "Active MemChorus dev tasks on kanban — 2 RUNNING, 15 READY",
+  "phases_completed": [],
+  "phases_skipped": [
+    "Phase1_QA_Step2_Install",
+    "Phase1_QA_Step3_TestHarness",
+    "Phase1_QA_Step4_BugTriage",
+    "Phase1_QA_Step5_DedupTask",
+    "Phase2_PR_Hygiene",
+    "Phase3_MemPalace_triage"
+  ],
+  "memchorus_installed_version": "2.0.81",
+  "memchorus_head_commits_since_install": 20,
+  "active_tasks_found": [
+    {"id": "t_c245f474", "status": "RUNNING", "assignee": "bubo", "title": "[MemChorus #352] palace path isolation validation"},
+    {"id": "t_348731dc", "status": "RUNNING", "assignee": "glaux", "title": "[MemChorus #356] Create standard wing collections in glaux palace"},
+    {"id": "t_e884054a", "status": "READY", "assignee": "bubo", "title": "[MemChorus #355] MISTAKE/RESULT wings"},
+    {"id": "t_3dec53e7", "status": "READY", "assignee": "bubo", "title": "[MemChorus #351] per-profile filtering to recall path"},
+    {"id": "t_69f4cdf0", "status": "READY", "assignee": "glaux", "title": "[MemChorus #338] ChromaDB multi-embedding storage bug"},
+    {"id": "t_2cd333dc", "status": "READY", "assignee": "glaux", "title": "[MemChorus #349] standardize collection naming conventions"},
+    {"id": "t_6f7b45ab", "status": "READY", "assignee": "bubo", "title": "[MemChorus #354] memchorus-cleanup tool"},
+    {"id": "t_a98a2bc7", "status": "READY", "assignee": "bubo", "title": "[MemChorus #358] Fix installer real SQLite DBs"},
+    {"id": "t_67c18eb8", "status": "READY", "assignee": "cthugha", "title": "bug: hermes_default pointer keys leak"},
+    {"id": "t_1bc31791", "status": "READY", "assignee": "bubo", "title": "[MemChorus] #352 Fix: per-profile palace isolation"},
+    {"id": "t_e6013e6d", "status": "READY", "assignee": "bubo", "title": "[MemChorus] #358 Fix: real SQLite DBs not placeholders"},
+    {"id": "t_3c3dfd6c", "status": "READY", "assignee": "bubo", "title": "[MemChorus] #355 Fix: add missing MISTAKE/RESULT wings"},
+    {"id": "t_dd42ecc3", "status": "READY", "assignee": "glaux", "title": "[MemChorus] #356 Fix: glaux palace collections"},
+    {"id": "t_43a3094a", "status": "READY", "assignee": "glaux", "title": "[MemChorus] #338 Fix: ChromaDB multi-embedding storage"},
+    {"id": "t_5c7c2dd2", "status": "READY", "assignee": "bubo", "title": "[MemChorus] #351 Fix: pointer keys leak"},
+    {"id": "t_a517bf3d", "status": "READY", "assignee": "glaux", "title": "[MemChorus] #349 Fix: collection naming convention"},
+    {"id": "t_b0e2da45", "status": "READY", "assignee": "bubo", "title": "[MemChorus] #354 Fix: remove stale WING_ISOLATION entry"}
+  ],
+  "existing_update_task": "t_a8678333 — [urgent] MemChorus Update + Re-verify QA (v2.0.81) → bubo",
+  "dedup_note": "Task t_a8678333 already covers MemChorus update + QA. No new task needed."
+}
