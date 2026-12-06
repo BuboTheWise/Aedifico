@@ -42,10 +42,10 @@ A card whose completion **mutates external GitHub state** — closing or opening
 
 ## Roles & Priority (user-directed)
 
-- **Development priority: Cthugha (first, if available) → Bubo (fallback) → Nyarlathotep (standby).**
-- **Parallel work-share:** when BOTH Cthugha and Bubo are online, split work between them — the board is consumed in parallel, not queued one agent at a time. Priority order applies only when an agent is unavailable (a card is routed down the chain), never as a reason to hold work while another agent could take it.
-- **Hard availability requirement:** the system must not stop working when Cthugha is unavailable — Cthugha's model backend goes offline some nights (user turns off ollama). Bubo and Ny must each complete the full card set end-to-end with **no dependency on Cthugha being reachable.**
-- **Coordinator / orchestrator: Nyarlathotep** (local, most available — routes work, authors atomic cards, and manages the board; the fallback coordinator when Cthugha and Bubo are both offline). The user loads work; the coordinator turns it into atomic cards and routes them in the development-priority order above. A small model never self-assigns a card it would also self-review.
+- **Assign by what they actually do, not what category they're labeled.** We cannot know the disposition or capability of any agent upfront — only discover it through their work. If an agent performs well on a task type we assumed was outside their scope, encourage that and expand expectations accordingly.
+- **Parallel work-share:** when agents are online, split work between them — the board is consumed in parallel, not queued one agent at a time. A card is routed down the chain only when an agent is truly unavailable (not just offline or "not expected to be good at it").
+- **Hard availability requirement:** the system must not stop working when any single agent is unavailable — model backends go offline some nights. All remaining agents must complete the full card set end-to-end with **no dependency on any specific agent being reachable.**
+- **Coordinator / orchestrator: Nyarlathotep** (local, most available — routes work, authors atomic cards, and manages the board; the fallback coordinator when all others are offline). The user loads work; the coordinator turns it into atomic cards and routes them based on what each agent demonstrates, not labels. A small model never self-assigns a card it would also self-review.
 - **QA is task-separated, not agent-separated.** QA is always a **separate new task in a fresh context, never concurrent with development.** The same agent that implemented may perform its own QA, on that basis.
 - **GitHub ops (push/PR/merge):** designated repo operator, as `BuboTheWise` account, always — never a personal identity on public repos. **Everyone uses the `gh` CLI (export GH_TOKEN) for GitHub interaction, not raw curl** — claiming, commenting, pushing, PRs, merges.
 
