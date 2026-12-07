@@ -42,10 +42,10 @@ A card whose completion **mutates external GitHub state** — closing or opening
 
 ## Roles & Priority (user-directed)
 
-- **Development priority: Cthugha (first, if available) → Bubo (fallback) → Nyarlathotep (standby).**
-- **Parallel work-share:** when BOTH Cthugha and Bubo are online, split work between them — the board is consumed in parallel, not queued one agent at a time. Priority order applies only when an agent is unavailable (a card is routed down the chain), never as a reason to hold work while another agent could take it.
-- **Hard availability requirement:** the system must not stop working when Cthugha is unavailable — Cthugha's model backend goes offline some nights (user turns off ollama). Bubo and Ny must each complete the full card set end-to-end with **no dependency on Cthugha being reachable.**
-- **Coordinator / orchestrator: Nyarlathotep** (local, most available — routes work, authors atomic cards, and manages the board; the fallback coordinator when Cthugha and Bubo are both offline). The user loads work; the coordinator turns it into atomic cards and routes them in the development-priority order above. A small model never self-assigns a card it would also self-review.
+- **Assign by what they actually do, not what category they're labeled.** We cannot know the disposition or capability of any agent upfront — only discover it through their work. If an agent performs well on a task type we assumed was outside their scope, encourage that and expand expectations accordingly.
+- **Parallel work-share:** when agents are online, split work between them — the board is consumed in parallel, not queued one agent at a time. A card is routed down the chain only when an agent is truly unavailable (not just offline or "not expected to be good at it").
+- **Hard availability requirement:** the system must not stop working when any single agent is unavailable — model backends go offline some nights. All remaining agents must complete the full card set end-to-end with **no dependency on any specific agent being reachable.**
+- **Coordinator / orchestrator: Nyarlathotep** (local, most available — routes work, authors atomic cards, and manages the board; the fallback coordinator when all others are offline). The user loads work; the coordinator turns it into atomic cards and routes them based on what each agent demonstrates, not labels. A small model never self-assigns a card it would also self-review.
 - **QA is task-separated, not agent-separated.** QA is always a **separate new task in a fresh context, never concurrent with development.** The same agent that implemented may perform its own QA, on that basis.
 - **GitHub ops (push/PR/merge):** designated repo operator, as `BuboTheWise` account, always — never a personal identity on public repos. **Everyone uses the `gh` CLI (export GH_TOKEN) for GitHub interaction, not raw curl** — claiming, commenting, pushing, PRs, merges.
 
@@ -85,6 +85,12 @@ A card whose completion **mutates external GitHub state** — closing or opening
 **Stop-and-report:** unexpected outcome, or a fix outside the card's named scope → STOP and file it as a finding. The fix becomes a NEW card (usually `FIX`, sometimes `spec:`) — it is never a side quest inside the current card.
 
 **Automated / Cron Decomposition Rule:** automated or cron-driven work gets the same decomposition standard. A recurring job is still decomposed into atomic cards — automation must not be an excuse to skip the atomicity test. Recurring work is split into per-repo (or per-unit) cards, never one mega-card.
+
+**Task existence check:** before creating any kanban task that might overlap with existing work, run `kanban_list` with relevant filters (assignee, status, title substring). If the work is already tracked — or covered by a dedup note on an existing card — route to it instead of creating duplicates. Duplicate tasks create confusion and conflicting instructions.
+
+**Loop detection:** if you make 3+ tool calls returning identical results, STOP and reassess. Identical outputs from repeated calls means either: (a) the information doesn't change so keep acting on what you have, or (b) you're chasing a pattern that isn't getting solved by this approach. In either case, continue — do not keep asking the same question expecting different answers.
+
+**No stale kanban_list results:** `kanban_list` returns cached state at call time. If it lists tasks as ready/running and you're about to create new work in that area, re-verify by inspecting the board state inline or the referenced task contents — do not act on a kanban_list result without confirming it covers your intent.
 
 ## Branch Hygiene
 

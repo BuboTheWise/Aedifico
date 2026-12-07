@@ -1,7 +1,7 @@
 ---
 
 name: mentorship
-version: 1.2
+version: 1.3
 description: >
   Bidirectional teaching protocol between heterogeneous local models under per-profile isolation.
   The weak pulls lessons; the strong distills only on explicit accept. Includes Truth-Enforcer
@@ -75,6 +75,14 @@ Lesson graduates from `hot` to `graduated` only when:
 - learner passes a **separate discrete QA card** on a subsequent real task in domain D
 - graduation block populated with QA card id, domain task, pasted passing output
 - record published to shared board for any-party verification
+
+### Who Executes the Post-Review Steps {#who-executes}
+
+After a CHANGES-REQUESTED verdict, the rework card, the pull, and the graduation must be **produced by the learner** — not completed by the teacher on the learner's behalf. The pull is the learner writing the lesson into the learner's own store, and graduation is the learner passing their own discrete QA card in domain D; both are the learner's store writes and the learner's own passing output, so a stronger teammate finishing the learner's card leaves the learner's store with zero new formal lessons and the learner learns by watching, not by producing.
+
+When the learner's run fails or blocks (infra, crash, capacity), the disposition is to **re-run the SAME card for the SAME learner** — with a provider/model override or a narrower scope — and only if the learner genuinely cannot run is that a scope/override decision recorded on the card. The formal lesson and the graduation must still land as the learner's own store writes and the learner's own passing output.
+
+**Audit signal for loop degradation:** the learner's store growing in informal learning files while the formal schema-lesson count stays at zero, and/or the rework and graduation cards' `task_runs.profile` naming a profile other than the learner. Either signal means the loop closed at 'review' instead of at 'pull → graduate' — reopen it for the learner.
 
 ## Reverse Direction — Teacher's Correction Pull {#reverse-direction}
 
@@ -267,7 +275,7 @@ This spec is done when:
 
 ## Phase-2 Exclusions {#phase-two}
 
-v1.2 — aligned the evidence basis with development-process v0.2.8 (shared per-scope record, shared stage enum, model as prior not determinant). v1.1 — bidirectional honesty, tier-agnostic Truth-Enforcer, shared graduation state.
+v1.3 — who-executes guard: after a CHANGES-REQUESTED verdict the learner owns the rework, pull, and graduation; a teacher-completed rework card is a loop that degraded (see §who-executes). v1.2 — aligned the evidence basis with development-process v0.2.8 (shared per-scope record, shared stage enum, model as prior not determinant). v1.1 — bidirectional honesty, tier-agnostic Truth-Enforcer, shared graduation state.
 
 Multi-teacher lessons; time-based decay as graduation mechanism; adding/removing closed-enum domains
 without spec: card; note: strong-learns-from-weak-failure growth loop promoted into v1 and no longer phase-2.

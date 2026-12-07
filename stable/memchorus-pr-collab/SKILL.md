@@ -243,3 +243,13 @@ When completing a `RUN`/`FIX` card whose run context was started before a deploy
 A `kanban_complete` that cites a test result the worker never ran against the current runtime is a false claim. This happens when a worker resumes a context that predates a deploy, runs the battery against the stale runtime (the installed copy, not the working tree), and completes the card as "PASSED" — but the runtime still has the old code. The source may be correct while the runtime is stale.
 
 **Guard:** after any deploy that changes the active environment, the next worker run must force-reinstall before claiming test results. The working tree and the installed copy are different surfaces — a test run is only valid against the runtime that is actually installed. A card whose runtime is stale is a FINDING ("runtime is on a stale commit; force-reinstall required"), not a PASSED.
+
+### Pre-Existing-Failure Pitfall (attribution without proof)
+
+After a full-suite run post-fix, a remaining failure may be **pre-existing on the base branch**, not caused by your changes. Claiming it is (or is not) yours without evidence mis-scopes the card and can stall a review reply.
+
+**Guard:** isolate it with two runs before attributing:
+1. `git stash` → run the failing test on your branch tip (changes stashed) → if it still fails, it is not from your uncommitted work.
+2. `git worktree add /tmp/base upstream/develop` (or the PR base) → run the same test there with the same venv → if it fails on the base tip too, it is **pre-existing** and out of scope for this PR; say so in the review reply with the base commit hash as evidence.
+
+Only then exclude it from the fix scope (e.g. `--ignore` for the green run), and keep the target-suite evidence separate so the green run is not silently smaller than it looks.
