@@ -32,6 +32,7 @@ hermes skills install https://raw.githubusercontent.com/BuboTheWise/Aedifico/mai
 | `mentorship` | Bidirectional teaching protocol between agents | No |
 | `contrib-staging-repo` | Staging repo workflow for new skills | No |
 | `team-town-hall` | Structured team sync for process improvement | No |
+| **`capability-router`** | Generic self-improving loop components: evidence schema, scoring rules, liveness windows, two-tier in-flight policy | Yes (post-MVP) |
 
 ## Adding a New Skill
 
