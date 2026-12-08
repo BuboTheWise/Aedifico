@@ -197,6 +197,10 @@ prompt: |
 - If `gh auth` status check fails, halt immediately (no silent failure)
 - Collision lock is hard: another cron may be mid-investigation
 
+## Shallow clones break local PR diffing
+
+Local clones of team repos (e.g. Aedifico) may be shallow: `git merge-base` / three-dot diff against a fetched PR branch fails with "no merge base" even when GitHub shows a clean ahead/behind. Use `gh api repos/{owner}/{repo}/compare/{base}...{head} --jq '{ahead_by,behind_by}'` for the real relationship; fetch the PR head into a local branch for content review.
+
 ## Success Criteria
 
 | Criterion | Target |
