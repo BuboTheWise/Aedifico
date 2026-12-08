@@ -147,6 +147,7 @@ Copy the skill into the profile's skills tree (one copy per profile) — the rep
 - **Private memory as team storage.** Shared knowledge → shared space.
 - **Turn-level fix discharging the weekly level.** Horizons are independent.
 - **Unanchored findings** presented at the same confidence as anchored ones.
+- **Memory add does not dedupe.** The memory tool appends even when a semantically identical entry exists. Before adding a standing rule, read the store back and consolidate (patch/remove the stale or duplicate entry in the same batch). (2026-12-08 run: batch added a duplicate KANBAN rule; consolidated same pass.)
 - **OPSEC leak** in any artifact that lands in a public repo.
 
 ## Verification
