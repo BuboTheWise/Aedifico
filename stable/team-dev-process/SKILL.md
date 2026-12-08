@@ -118,6 +118,19 @@ The following templates are part of team-dev-process:
 
 See [`templates/card-chain-bodies.md`](templates/card-chain-bodies.md) for pre-authored card body templates that encode the atomicity test, four elements (Objective, Success Criteria, Required Testing, Verification Steps), and spec-first gate. Use these templates to author new cards without reinventing the pattern each time. The templates embody the team's collective knowledge of what makes a good atomic card on this project.
 
+## PR Lifecycle Completion Rule
+
+**A PR that opens a linked issue is NOT done until the PR is reviewed AND merged.** Opening a PR without closing it (or formally parking it as incomplete) is workflow leakage — the same failure mode we observed on MemChorus issues #349 and #356 where fixes were applied but GitHub state was left stale.
+
+- **Every PR must end in one of two states:**
+  - Merged to target branch with linked issue auto-closed by GitHub merge action
+  - Explicitly parked as incomplete (card moved to blocked/triage with clear blocker description)
+- **Never commit code locally and leave the PR open without a review request.** A PR that sits open without `--request-review` is functionally invisible — no one knows it exists. Always request review before pushing, and track PR status via board inspection, not memory.
+- **PR closure is part of task completion, not post-hoc cleanup.** The card's `done` state requires the merged PR + auto-closed issue as proof. If you cannot merge (upstream repo), at minimum request review and document who/what blocks the review — park on a clear blocker, do not leave it floating.
+- **Board inspection includes PR status, not just issue status.** A task with an open linked PR is incomplete. A task with a merged linked PR is complete only if the linked issue also closed. The board must reflect both states accurately.
+
+**Why:** This rule closes the gap between "code fixed locally" and "issue resolved on GitHub." Previous leakage: fixes existed in code but were never reviewed, never merged, and issues stayed open — creating a false sense of completion while the actual state diverged from reality. Every PR is a promise that requires closure.
+
 ## Installable Application Lifecycle
 
 Project applications fall into two categories:
