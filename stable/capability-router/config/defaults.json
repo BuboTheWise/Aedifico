@@ -1,0 +1,6 @@
+{
+  "liveness_hours": 168,           // Default: 7 days before profile considered maybe-gone
+  "decay_rate_per_day": 0.02,      // Optional: daily decay multiplier (not used in MVP yet)
+  "infra_flakiness_threshold": 50, // Infra failures > this % don't affect content score
+  "routing_pool_boundary": true     // Enforce routing pool rules in reassignment logic
+}
