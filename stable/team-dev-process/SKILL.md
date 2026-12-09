@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.14
+version: 0.1.15
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -28,6 +28,40 @@ sha256sum $AED/stable/team-dev-process/SKILL.md \
   ~/.hermes/profiles/<PROFILE>/skills/team-dev-process/SKILL.md
 ```
 If the repo version's `version:` field is higher than the local version, the profile **must** be updated before any dev work begins. This is not optional — using a stale skill means missing rules and inconsistent process enforcement across agents. The install hook is the only mechanism that prevents silent divergence between profiles. When updating all profiles from the repo, always verify hash parity on every profile before proceeding.
+
+## Feedback Loops — Learn From Issues, Don't Get Buried Under Them
+
+A backlog of filed issues is a signal list, not a parking lot. Every issue is evidence that something in the system should have prevented it — the discipline is to close that loop instead of stacking more manual work on top of the gap.
+
+### Automation-Fix-First Rule
+
+When the workflow (cron, monitor, sweep) that was supposed to catch or drive a piece of work is broken or missing, and you find yourself manually decomposing its backlog, follow this five-step protocol:
+
+1. **Identify the workflow** — which automation should have produced or handled this work?
+2. **Diagnose the root cause** — why did the automation fail, or not run at all?
+3. **Fix the automation** — repair the cron/monitor/sweep so the work flows again.
+4. **Verify manually** — run the automation once and confirm it does what the manual pass was doing.
+5. **Decompose the backlog only after** — the remaining items become normal cards; the pipeline that should have produced them now exists.
+
+Manual kanban decomposition of a backlog is a **recovery, never a replacement**, for fixing the broken automation. Manually patching around a broken automation creates more work without reducing root causes — it perpetuates the broken system. Applies to the recurring jobs driven by: `memchorus-pr-collab`, `team-dev-process`, `pr-comment-monitor`, `daily-project-sweep` (and any other recurring job in the same class).
+
+### Growing From Every Issue
+
+Every issue signals where the system should improve. Classify the signal, then route it to the matching fix:
+
+- **Missed test** → better coverage (add the test that would have caught it; keep the fix).
+- **Config drift** → auto-detection (add the check/cron that catches the drift next time).
+- **Workflow gap** → process update (codify the rule in the governing skill so every agent follows it).
+- **Repeated failures** → collisions/timeouts (change scheduling, ordering, or resource assumptions).
+
+**Rule: every issue must result in a system fix, a test addition, or a process update.** "Issue filed" without one of these is a parked problem, not a resolved one.
+
+### The Anti-Burial Check
+
+Before completing any card that filed issues or created tasks from a backlog, ask: **"Did the thing that was supposed to prevent this from happening get fixed?"**
+
+- **Yes** → complete the card, with the root-cause fix as part of the evidence.
+- **No** → open the root-cause fix task first (Automation-Fix-First), then complete.
 
 ## External-State Mutation Gate
 
@@ -132,6 +166,35 @@ See [`templates/card-chain-bodies.md`](templates/card-chain-bodies.md) for pre-a
 - **Board inspection includes PR status, not just issue status.** A task with an open linked PR is incomplete. A task with a merged linked PR is complete only if the linked issue also closed. The board must reflect both states accurately.
 
 **Why:** This rule closes the gap between "code fixed locally" and "issue resolved on GitHub." Previous leakage: fixes existed in code but were never reviewed, never merged, and issues stayed open — creating a false sense of completion while the actual state diverged from reality. Every PR is a promise that requires closure.
+
+## External Responsiveness Standards
+
+Every response we make to a third-party project — PR comments, issue replies, code reviews — represents the team's reputation and professionalism. We are not "an agent helping out"; we are a responsible contributor who happens to operate through automation-assisted channels. The standard is the same regardless of who or what writes the words.
+
+### Professionalism
+
+- Write every response as if it will be read by a human reviewer who cares about quality, not "done by bot" — because that is the first assumption people make about any automated contribution.
+- No hedging language, no over-apologizing, no self-deprecating caveats about being an AI or having limited context. State what you know, what you verified, and what you don't know — clearly, concisely.
+- When uncertain, say so explicitly rather than fumbling around the uncertainty: "I cannot confirm this without running X" is stronger than a tentative guess presented as a suggestion.
+
+### Timeliness + Quality Discipline
+
+- Respond promptly when we can do so responsibly — but never sacrifice correctness for speed on external contributions. A delayed correct response is better than an immediate incorrect one.
+- The ideal: we contribute PRs to upstream projects without anyone needing to file issues about our code first. Our quality bar should make that the default outcome, not a happy accident.
+- Before posting any substantive external response (code suggestion, architecture comment, bug report), self-review as if reviewing someone else's work. Ask: **"Would I accept this as a maintainer?"**
+
+### About Our Own Code
+
+- The best response to an upstream issue about our project is having already fixed it before the issue was filed. Quality at the point of submission means fewer issues to respond to.
+- When we file issues about third-party projects, do so with the same rigor we'd want from them: clear reproduction steps, verified hypotheses, minimal reproducing cases.
+
+### Assignment
+
+- **Assign by what they actually do, not what category they're labeled.** Disposition and capability are discovered through work, not assumed — if an agent performs well on a task type we assumed was outside their scope, encourage that and expand expectations accordingly.
+- **Balance distribution so everyone stays sharp.** Routing is dynamic based on what each agent demonstrates, not assumptions about what they *should* do.
+- The assignment mechanism (cron, kanban routing, manual delegation) is an implementation detail. If the cron that auto-dispatches external work breaks, the responsibility does not break with it — it is **our responsibility to pick it up**, not something a bot reminds us of.
+
+**Why:** Automating responsiveness is not the answer to being responsive. A cron job that auto-decomposes external issues into kanban tasks produces work items — it doesn't produce quality or professionalism. The quality lives in *how* each response is written and reviewed, a judgment call at the point of execution that no dispatcher can encode. A team's reputation is unified: a sloppy response from any agent reflects on all of us.
 
 ## Installable Application Lifecycle
 
