@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.15
+version: 0.1.16
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -73,6 +73,60 @@ A card whose completion **mutates external GitHub state** — closing or opening
 - **Non-local completion contract.** Every card that mutates external GitHub state must set its `completion_contract` to a **non-local** value — `"OWNER/REPO"` or an explicit PR/issue URL — so completion is verified against GitHub. A `local-only` contract on an externally-mutating card is a process violation.
 
 **Why:** a `RUN` or `FIX` card that closes an issue inline on a `local-only` contract self-certifies its own externally-visible outcome. The gate moves that certification to a reviewer with the readback in hand, so "closed on the repo" is always a verified fact, never a side effect.
+
+## Autonomous Dev Cycle (v0.1.16)
+
+**User-approved 2026-12-09.** The human approval **IS** the process spec — this section is its codified form, and the process must carry its own failure paths rather than depend on a human standing by the keyboard. This policy governs **our own projects only** (see Scope Boundary below). Where it and the older *Merge approval* bullet in *The Board* differ on the vehicle (direct push vs. PR), **this section wins for our own projects**; the PR path remains for third-party repos. It refines, and does not replace, the *External-State Mutation Gate*: under this cycle the **QA ACCEPT is the ratification** that gate references — no further human signature is required once the ACCEPT is on the card.
+
+### 1. Merge Authority = QA Verdict
+
+A **QA ACCEPT** authorizes a **direct merge/push to `main`** on our own projects.
+
+- **No PRs for our own projects.** The PR is a third-party vehicle, not an internal approval artifact. A QA'd change ships by direct push to `main`.
+- **No human consent gate, no second signature.** The QA verdict is the signature. A "merge needs a human to click" step is a process bug, not a safety feature.
+- **Anyone who has seen the ACCEPT may push.** Push authority is not tied to a single role; it is tied to having seen the ACCEPT in the QA card's comment. The repo operator is no longer a bottleneck — the verdict is the gate.
+
+### 2. Pre-Merge Verification Is the Only Gate
+
+The QA verdict is only as good as the verification behind it. A QA card must define concretely what "tested" means:
+
+- **Commands run + results**, pasted into the **QA card's comment** — durably, not in ephemeral session context. Evidence that exists only in a session's head is not evidence.
+- **Evidence is the gate.** A QA ACCEPT without pasted command output and results is a finding, not a verdict — treat it as a QA FAIL until the evidence is on the card.
+- This is the **only** gate between "code written" and "on main." Nothing else — no second review, no human click — stands between the ACCEPT and the push.
+
+### 3. CI on Push, Not PR-Only
+
+A direct push to `main` must be caught by CI. If a repo's workflow only triggers on `pull_request`, a direct push **silently skips CI** and "QA'd" can still be broken.
+
+- **Our own repos' workflows must trigger on `push` to `main`** (not only `pull_request`).
+- On finding a PR-only workflow, adjust the trigger **before** the first direct push, and verify the new trigger actually fires on a test push.
+- **Repo checklist:** `Pithos`, `Aedifico`, `MemChorus`, `Polygraph`. Audit each repo's `.github/workflows/` and fix any PR-only trigger.
+- CI-green on `main` is a required part of the push evidence, not an optional extra.
+
+### 4. Recovery Path: Revert, Never Force-Push
+
+When a bad merge lands on `main`:
+
+- **`git revert`** against main's history is the recovery. It produces a clean, auditable counter-commit; main's history stays linear and intact.
+- **Never force-push `main`.** Force-pushing rewrites shared history and strands every other agent's checkout. It remains the one merge-adjacent operation that still needs an explicit user decision (see *The Board*).
+- **Grok profile = breakage-fixer + high-stakes advisement.** Route bad-merge recovery and high-stakes calls to the Grok profile; it owns the revert and advises before any irreversible operation.
+
+### 5. Failure Paths Are First-Class
+
+Every outcome has a path. There is no silent middle.
+
+- **QA FAIL (recoverable)** → re-cut/fix loop (the existing D6 loop): rework card → re-QA → re-merge. Failed work goes back to dev; it never parks on a human.
+- **QA FAIL (unrecoverable) OR agent uncertainty** → `kanban_block` (`kind: capability` or `kind: needs_input`) **or** move to the `review` column. Surface it; do not push through it.
+- **Never silent, never guess, never push through doubt.** If you cannot say what you verified and why, the correct action is to stop and block, not to merge.
+
+### 6. Scope Boundary: Our Own Projects Only
+
+This policy governs **our own projects**. Third-party / upstream repos stay PR-based:
+
+- **External / third-party repos** (e.g. the `domiscd`, `tdevries60` PR-comment flows) keep the PR lifecycle: open PR, green CI, request review, wait for the maintainer. *PR Lifecycle Completion Rule* applies there unchanged.
+- **The test for which path applies is: do we control the repo and its `main`?** Yes → direct push under this policy. No → PR.
+
+**Why:** autonomy is earned by a process that cannot be silently broken. A QA verdict with durable evidence is a checkable fact; a human click is an assumption. Giving the verdict authority — while keeping revert (not force-push) as the only recovery and keeping a real block path for doubt — lets the team ship its own work end-to-end without a consent bottleneck, and without ever having to guess its way across a bad result.
 
 ## Roles & Priority (user-directed)
 
