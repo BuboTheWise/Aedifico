@@ -1,27 +1,42 @@
 {
   "current_phase": "complete",
-  "last_run": "2026-12-09T09:38:25Z",
+  "last_run": "2026-12-09T13:30:00Z",
   "issues": [],
   "qa_passes": [],
   "broadcast_sent": false,
   "lock_until": null,
   "phase": "complete",
   "status_summary": {
-    "memchorus_full_suite": "3102 passed / 15 failed / 17 skipped (all 15 failures pass individually -> test-isolation pollution, filed as issue #374 + kanban [bug] card assigned cthugha)",
+    "memchorus_full_suite": "7 failed / 3049 passed / 18 skipped / 1 error @ 5cbbd91 AFTER env repair \u2014 all 15 original pollution-set tests now pass in full-suite; remaining: test_install_doctor_deps_check x6 + 284b yaml-visibility (env provisioning), test_284b::TestVersionMismatch::test_names_both_versions (deterministic \u2192 new kanban card t_e9c689b2, cthugha), live-session 1E",
     "memchorus_runtime": "memchorus 2.0.82 @ HEAD; gateway interpreter now imports memchorus.orchestrator under -I after site-packages install (doctor inprocess_interpreter check resolved at interpreter level)",
     "aedifico_pr2": "CLOSED on GitHub; content-integration onto main in progress via kanban t_e70159ab (bubo, running); QA gate t_b46f3284 (glaux, todo) holds triage findings",
     "pithos_pr79": "OPEN, MERGEABLE, 8/8 CI checks pass -> recommend merge (human approval)",
     "pithos_pr101": "OPEN, CI 7/7 green -> recommend merge (human approval)",
-    "toolbox_deprecated": "repo unresolvable from agent sessions (no SSH key/sudo) -> unreachable, noted"
+    "toolbox_deprecated": "repo unresolvable from agent sessions (no SSH key/sudo) -> unreachable, noted",
+    "memchorus_env_repair": "orphaned dist-info in ~/.local user-site (typing_extensions metadata w/o module \u2192 pip false 'already satisfied'); repaired via pip install --ignore-installed --no-deps; durable fix = recreate memch-py venv from pyproject",
+    "polygraph_pr15": "OPEN; triaged suggest-only 2026-12-09 (comment 7551565568): backup basename collisions, systemd-boot glob expansion, dry-run gate, fake-ROOT unit tests; no merge action"
   },
   "triage_results": {
-    "timestamp": "2026-12-09T09:38:25Z",
+    "timestamp": "2026-12-09T13:30:00Z",
     "total_open": 3,
-    "actionable": [79, 101],
+    "actionable": [
+      79,
+      101
+    ],
     "skipped": [],
-    "closed_noted": [2],
-    "kanban_created": [],
-    "github_issues_filed": [374],
-    "phase1_stop_condition": "not triggered (no running MemChorus dev tasks; one running task t_e70159ab is Aedifico port work)"
+    "closed_noted": [
+      2
+    ],
+    "kanban_created": [
+      "t_e9c689b2"
+    ],
+    "github_issues_filed": [
+      374
+    ],
+    "github_comments_posted": [
+      "Polygraph#15 7551565568",
+      "MemChorus#374 7551566100"
+    ],
+    "phase1_stop_condition": "not triggered"
   }
 }
