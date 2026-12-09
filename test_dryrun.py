@@ -6,8 +6,10 @@ import sys
 import os
 from pathlib import Path
 
-# Project path
-AEDIFICO_PATH = Path("/home/stefan/Projects/Aedifico")
+# Project path (portable: resolve relative to this file so CI on a clean
+# ubuntu-latest runner — where /home/stefan/Projects/Aedifico does not exist —
+# still finds the repo root that `subprocess.run(cwd=...)` targets)
+AEDIFICO_PATH = Path(__file__).resolve().parent
 
 def run_cmd(cmd, env=None):
     """Run command and return result."""
