@@ -72,9 +72,15 @@ CHECK = "task-completion-rate"
 
 # Outcomes that count as a normal, successful run (not rework).
 SUCCESS_OUTCOMES = {"completed", "review_requested"}
-# Outcomes that count as rework if they appear anywhere in the task's runs.
-REWORK_OUTCOMES = {"blocked", "crashed", "timed_out", "spawn_failed",
-                   "gave_up", "reclaimed", "changes_requested"}
+
+# Failure classification: split into infra flakiness vs work-content issues.
+# These categories are tracked separately but maintain the same shared evidence
+# schema {profile, scope, check, result, time}. The metrics dict now includes both
+# buckets so capability scoring can distinguish transient infra failures from
+# actual work quality or process problems.
+INFRA_FLAKY_OUTCOMES = {"crashed", "reclaimed", "timed_out"}
+CONTENT_ISSUE_OUTCOMES = {"blocked", "changes_requested"}
+REWORK_OUTCOMES = (INFRA_FLAKY_OUTCOMES | CONTENT_ISSUE_OUTCOMES) | {"spawn_failed", "gave_up"}
 
 
 def connect(db_path: Path) -> sqlite3.Connection:
@@ -163,7 +169,29 @@ def build_evidence(profile: str, db_path: Path, analyzed: list[dict],
     total = len(analyzed)
     clean = sum(1 for t in analyzed if t["clean"])
     blocked_tasks = sum(1 for t in analyzed if t["blocked_events"] > 0)
-    rework_tasks = sum(1 for t in analyzed if t["rework_runs"])
+    
+    # Track infra flakiness outcomes separately from content issues
+    infra_rework_runs = []
+    content_rework_runs = []
+    spawn_failed_tasks = []
+    gave_up_tasks = []
+    
+    for t in analyzed:
+        for r in t["rework_runs"]:
+            outcome = r["outcome"]
+            if outcome in INFRA_FLAKY_OUTCOMES:
+                infra_rework_runs.append(r)
+            elif outcome in CONTENT_ISSUE_OUTCOMES:
+                content_rework_runs.append(r)
+            elif outcome == "spawn_failed":
+                spawn_failed_tasks.append(t)
+            elif outcome == "gave_up":
+                gave_up_tasks.append(t)
+    
+    infra_rework_count = len(infra_rework_runs)
+    content_rework_count = len(content_rework_runs)
+    # Total rework tasks (combined) - count unique tasks with any rework  
+    rework_tasks = total - clean
     rate = round(clean / total * 100.0, 1) if total else 0.0
     status, reason = classify_rate(rate, total, min_tasks)
 
@@ -174,7 +202,8 @@ def build_evidence(profile: str, db_path: Path, analyzed: list[dict],
             f"{clean}/{total} of the last {total} completed task(s) reached the "
             f"completion gate without blockers or rework ({rate}%); "
             f"{blocked_tasks} had a blocked/needs_input status change, "
-            f"{rework_tasks} had rework runs (crashed/blocked/timed-out). "
+            f"{rework_tasks} had rework runs ({infra_rework_count} infra-flaky: crashed/reclaimed/timed-out, "
+            f"{content_rework_count} content issues: blocked/changes_requested). "
             f"Verdict {status.upper()}: {reason}."
         )
 
@@ -184,6 +213,9 @@ def build_evidence(profile: str, db_path: Path, analyzed: list[dict],
         "clean_tasks": clean,
         "blocked_tasks": blocked_tasks,
         "rework_tasks": rework_tasks,
+        # Infra flakiness breakdown: transient failures that shouldn't penalize capability scores
+        "infra_rework_runs": infra_rework_count,
+        "content_rework_runs": content_rework_count,
         "window": limit,
     }
     return {
