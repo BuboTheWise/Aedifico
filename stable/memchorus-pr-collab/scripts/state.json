@@ -1,35 +1,27 @@
 {
-  "current_phase": "mempalace_triage",
-  "last_run": "2026-11-29T07:09:06.915715+00:00",
+  "current_phase": "complete",
+  "last_run": "2026-12-09T09:38:25Z",
   "issues": [],
   "qa_passes": [],
   "broadcast_sent": false,
   "lock_until": null,
-  "phase": "mempalace_triage",
-  "status_summary": {},
+  "phase": "complete",
+  "status_summary": {
+    "memchorus_full_suite": "3102 passed / 15 failed / 17 skipped (all 15 failures pass individually -> test-isolation pollution, filed as issue #374 + kanban [bug] card assigned cthugha)",
+    "memchorus_runtime": "memchorus 2.0.82 @ HEAD; gateway interpreter now imports memchorus.orchestrator under -I after site-packages install (doctor inprocess_interpreter check resolved at interpreter level)",
+    "aedifico_pr2": "CLOSED on GitHub; content-integration onto main in progress via kanban t_e70159ab (bubo, running); QA gate t_b46f3284 (glaux, todo) holds triage findings",
+    "pithos_pr79": "OPEN, MERGEABLE, 8/8 CI checks pass -> recommend merge (human approval)",
+    "pithos_pr101": "OPEN, CI 7/7 green -> recommend merge (human approval)",
+    "toolbox_deprecated": "repo unresolvable from agent sessions (no SSH key/sudo) -> unreachable, noted"
+  },
   "triage_results": {
-    "timestamp": "2026-11-30T23:12:00+00:00",
-    "total_open": 8,
-    "actionable": [
-      352,
-      351,
-      350,
-      349,
-      342,
-      340,
-      338
-    ],
-    "skipped": [
-      348
-    ],
-    "kanban_created": [
-      "t_b7f034c5",
-      "t_fbe018bd",
-      "t_74744e48",
-      "t_a3ac0297",
-      "t_df10d749",
-      "t_b9c08f37",
-      "t_4ad9de3e"
-    ]
+    "timestamp": "2026-12-09T09:38:25Z",
+    "total_open": 3,
+    "actionable": [79, 101],
+    "skipped": [],
+    "closed_noted": [2],
+    "kanban_created": [],
+    "github_issues_filed": [374],
+    "phase1_stop_condition": "not triggered (no running MemChorus dev tasks; one running task t_e70159ab is Aedifico port work)"
   }
 }

@@ -248,6 +248,16 @@ A `kanban_complete` that cites a test result the worker never ran against the cu
 
 **Guard:** after any deploy that changes the active environment, the next worker run must force-reinstall before claiming test results. The working tree and the installed copy are different surfaces — a test run is only valid against the runtime that is actually installed. A card whose runtime is stale is a FINDING ("runtime is on a stale commit; force-reinstall required"), not a PASSED.
 
+### Test-Pollution Pitfall (passes alone, fails in suite)
+
+When full-suite runs show failures but every failing file passes 100% individually, the defect is test isolation — earlier tests mutate shared state (os.environ, cwd, live `~/.hermes` profile/palace state, sqlite/chroma files). It is a test-code bug, not a product regression, and must not be conflated with real failures in run-over-run failure counts.
+
+**Guard:** re-run each failing file individually with the same interpreter before attributing. If it passes alone, file a `[bug]` test-isolation card listing the affected files, and cross-reference any existing hygiene issue about leftover test directories (e.g. MemChorus #371/#374 pattern).
+
+### Gateway `-I` Isolation Pitfall (user-site invisible)
+
+The Hermes gateway runs Python with `-I` (isolated mode): `~/.local` user-site is NOT on its path. Packages installed with `--break-system-packages` into user-site fix shell/venv runs but leave gateway in-process checks (doctor `inprocess_interpreter`) red. Install the package into the gateway interpreter's own site-packages, then verify with the gateway's exact invocation (`python -I -c "import <pkg>..."`).
+
 ### Pre-Existing-Failure Pitfall (attribution without proof)
 
 After a full-suite run post-fix, a remaining failure may be **pre-existing on the base branch**, not caused by your changes. Claiming it is (or is not) yours without evidence mis-scopes the card and can stall a review reply.
