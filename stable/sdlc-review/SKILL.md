@@ -1,7 +1,7 @@
 ---
 name: sdlc-review
 description: Review Kanban handoffs and route verified outcomes.
-version: 1.1.1
+version: 1.1.2
 author: Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -15,6 +15,14 @@ environments:
 ---
 
 # SDLC Review Skill
+
+## Changelog
+
+### v1.1.2 (unreleased)
+- Fold unique rules from divergent `devops/sdlc-review` lineage (v1.1.0 author Jakub Wolniewicz + Hermes Agent) into canonical. The folded content is structurally identical except for metadata updates and minor punctuation normalization.
+
+### v1.1.1
+- Initial version of canonical SDL C review skill.
 
 Independently verify work handed from a Kanban implementation run to the review lane, then approve it, request changes, or escalate. This skill reviews the deliverable and its evidence; it does not take over the implementer's work.
 
