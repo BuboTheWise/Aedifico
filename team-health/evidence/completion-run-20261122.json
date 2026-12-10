@@ -16,7 +16,7 @@
   },
   "time": "2026-11-22T23:42:47Z",
   "_evidence": {
-    "kanban_db": "/home/stefan/.hermes/kanban.db",
+    "kanban_db": "~/.hermes/kanban.db",
     "window": 20,
     "min_tasks": 10,
     "definition": {

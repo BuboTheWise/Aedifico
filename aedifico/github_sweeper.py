@@ -733,7 +733,7 @@ def scan_issues_for_comments(monitored_repos, since_days=24):
 
 # ── State tracking & dedup ──────────────────────────────────────────────
 
-_STATE_FILE = '/home/stefan/Projects/Aedifico/aedifico/sweep_state.json'
+_STATE_FILE = str(Path(__file__).resolve().parent / 'sweep_state.json')
 
 
 def _load_state():
@@ -978,13 +978,11 @@ def process_triage_items(comment_results, state):
 
 def check_skill_versions():
     """Compare local skill copies against canonical Aedifico."""
-    aedifico_path = Path('/home/stefan/Projects/Aedifico/stable/')
+    aedifico_path = Path(__file__).resolve().parent.parent / 'stable'
     
     profiles_to_check = [
-        ('nyarlathotep', '/home/stefan/.hermes/profiles/nyarlathotep/skills/'),
-        ('cthugha', '/home/stefan/.hermes/profiles/cthugha/skills/'),
-        ('bubo', '/home/stefan/.hermes/profiles/bubo/skills/'),
-        ('glaux', '/home/stefan/.hermes/profiles/glaux/skills/'),
+        (name, str(Path.home() / '.hermes/profiles' / name / 'skills'))
+        for name in ('nyarlathotep', 'cthugha', 'bubo', 'glaux')
     ]
     
     canonical_skills = ['team-dev-process', 'development-process']

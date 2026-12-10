@@ -5,7 +5,7 @@ import sys
 import os
 import tempfile
 import glob
-sys.path.insert(0, '/home/stefan/Projects/Aedifico')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 
 def run_aedifico(*args):

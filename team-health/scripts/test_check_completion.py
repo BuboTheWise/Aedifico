@@ -2,9 +2,8 @@
 """Test for rework-split metrics in check_completion.py."""
 
 import sys
-sys.path.insert(0, '/home/stefan/Projects/Aedifico/team-health/scripts')
-
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from check_completion import (
     INFRA_FLAKY_OUTCOMES, CONTENT_ISSUE_OUTCOMES, SUCCESS_OUTCOMES, REWORK_OUTCOMES,

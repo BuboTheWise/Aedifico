@@ -1,7 +1,7 @@
 ---
 name: daily-project-sweep
 description: "Nightly drift sweep: clone freshness, branch hygiene, open-PR audit, MemChorus/skill version drift, cron registry audit, queue health."
-version: 0.2.0
+version: 0.2.1
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -58,20 +58,20 @@ pip install git+https://github.com/BuboTheWise/Polygraph
 python -c "import polygraph; print('Polygraph import OK')"
 
 # Run Polygraph's own tests if available
-cd /home/stefan/Projects/Polygraph && python -m pytest tests/ -x -q 2>/dev/null || echo "Polygraph tests not runnable in this context"
+cd ~/Projects/Polygraph && python -m pytest tests/ -x -q 2>/dev/null || echo "Polygraph tests not runnable in this context"
 ```
 
 ### Step 3: Check and Update Aedifico
 
 ```bash
 # Aedifico is a skill collection; verify source sync, not pip install
-cd /home/stefan/Projects/Aedifico && git pull --ff-only
+cd ~/Projects/Aedifico && git pull --ff-only
 
 # Verify all skill modules import cleanly
 python -c "import aedifico; print('Aedifico import OK')"
 
 # Run Aedifico test suite if available
-cd /home/stefan/Projects/Aedifico && python test_aedifico.py 2>/dev/null || echo "Aedifico tests not runnable in this context"
+cd ~/Projects/Aedifico && python test_aedifico.py 2>/dev/null || echo "Aedifico tests not runnable in this context"
 ```
 
 ### Step 4: Version Drift Detection
@@ -81,9 +81,9 @@ Three drift classes, checked in order: clone drift, installed-package drift, ski
 **(a) Clone drift** — per own repo, measure behind/ahead vs origin default branch (MemChorus default = `master`; others = `main`):
 
 ```bash
-git -C /home/stefan/Projects/<repo> fetch origin -q
-git -C /home/stefan/Projects/<repo> rev-list --count HEAD..origin/<default>   # behind
-git -C /home/stefan/Projects/<repo> rev-list --count origin/<default>..HEAD    # ahead
+git -C ~/Projects/<repo> fetch origin -q
+git -C ~/Projects/<repo> rev-list --count HEAD..origin/<default>   # behind
+git -C ~/Projects/<repo> rev-list --count origin/<default>..HEAD    # ahead
 ```
 
 Behind-only (ahead=0) → `git pull --ff-only` inline; safe, no card needed. Ahead>0 → divergence: investigate before pulling, never force.
@@ -101,7 +101,7 @@ gh api repos/BuboTheWise/MemChorus/tags --jq '.[0].name'   # latest tag
 **(c) Skill-version drift** — compare frontmatter `version:` of shared skills (team-dev-process, sdlc-review, daily-project-sweep, team-health) across profiles vs the canonical repo copy:
 
 ```bash
-find /home/stefan/.hermes/profiles/*/skills/aedifico /home/stefan/Projects/Aedifico \
+find ~/.hermes/profiles/*/skills/aedifico ~/Projects/Aedifico \
   -name SKILL.md | xargs grep -H '^version:'
 ```
 
@@ -115,7 +115,7 @@ Run the mechanical branch-hygiene check (team-health pillar 5). For each own rep
 
 ```bash
 # Canonical repo copy (run from ~/Projects/Aedifico so the evidence lands in its evidence/ dir)
-cd /home/stefan/Projects/Aedifico && python3 team-health/scripts/check_branch_hygiene.py
+cd ~/Projects/Aedifico && python3 team-health/scripts/check_branch_hygiene.py
 ```
 
 **Interpret the verdict from the JSON `result.status`:**
@@ -146,7 +146,18 @@ Compare live scheduler state against the registry of record (`team-cron-registry
 
 Flag: live jobs missing from the registry, registry jobs not live, schedule drift, placement-policy violations (shared-state jobs must be orchestrator-only; per-profile audits belong on all members). Findings become cards — never silent fixes. After any live job change, update `registry.json` in the same commit (registry-first rule).
 
-### Step 9: Evidence + Report
+### Step 9: Path Hygiene Audit
+
+```bash
+# Tracked content in own repos must not carry absolute home paths (OPSEC)
+for r in ~/Projects/Aedifico ~/Projects/Pithos ~/Projects/MemChorus ~/Projects/Polygraph; do
+  [ -d "$r" ] && echo "$r: $(grep -rn '/home/' "$r" --exclude-dir=.git --exclude-dir=__pycache__ 2>/dev/null | grep -v '\.pyc' | wc -l) hits"
+done
+```
+
+Expected: **0** per repo, or only justified exceptions (scheduler config fields, paths where `~` cannot expand) with a written reason per hit. Drift → same-day FIX card. Convert `/home/<user>/...` to `~/` (shell/docs/prompts) or repo-relative `__file__`-derived paths (Python code). See team-dev-process *Path Hygiene (OPSEC)*.
+
+### Step 10: Evidence + Report
 
 Write all findings to `team-health/evidence/sweep-<YYYYMMDD>.json`, then `git add` + commit + push as BuboTheWise. Produce the structured report below; keep the final response under 200 words.
 

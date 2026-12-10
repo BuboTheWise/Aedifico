@@ -56,27 +56,27 @@
     "scanned_profiles": [
       {
         "profile": "<profile-b>",
-        "db": "/home/stefan/.hermes/profiles/bubo/state.db",
+        "db": "~/.hermes/profiles/bubo/state.db",
         "dm_calls": 4
       },
       {
         "profile": "cthugha",
-        "db": "/home/stefan/.hermes/profiles/cthugha/state.db",
+        "db": "~/.hermes/profiles/cthugha/state.db",
         "dm_calls": 109
       },
       {
         "profile": "grok",
-        "db": "/home/stefan/.hermes/profiles/grok/state.db",
+        "db": "~/.hermes/profiles/grok/state.db",
         "dm_calls": 104
       },
       {
         "profile": "nyarlathotep",
-        "db": "/home/stefan/.hermes/profiles/nyarlathotep/state.db",
+        "db": "~/.hermes/profiles/nyarlathotep/state.db",
         "dm_calls": 31
       },
       {
         "profile": "default",
-        "db": "/home/stefan/.hermes/state.db",
+        "db": "~/.hermes/state.db",
         "dm_calls": 0
       }
     ],
@@ -87,7 +87,7 @@
         "reason": null,
         "error": "Live delivery admission could not be confirmed: queue_full. Do not resend.",
         "to": null,
-        "evidence_file": "/home/stefan/.hermes/cache/scratch/hermes-dm-1000/dm-_wxfvs8p.txt",
+        "evidence_file": "~/.hermes/cache/scratch/hermes-dm-1000/dm-_wxfvs8p.txt",
         "delivery_id": "ca57dda56f82ec52",
         "ts": 1795319335.4149494,
         "outcome": "failed"
@@ -98,7 +98,7 @@
         "reason": null,
         "error": "Live delivery admission could not be confirmed: admission_conflict. Do not resend.",
         "to": null,
-        "evidence_file": "/home/stefan/.hermes/cache/scratch/hermes-dm-1000/dm-vr0w0vda.txt",
+        "evidence_file": "~/.hermes/cache/scratch/hermes-dm-1000/dm-vr0w0vda.txt",
         "delivery_id": "31725c02dc09c17b",
         "ts": 1795303669.9367096,
         "outcome": "failed"
@@ -318,7 +318,7 @@
         "reason": null,
         "error": "Live delivery admission could not be confirmed: queue_full. Do not resend.",
         "to": null,
-        "evidence_file": "/home/stefan/.hermes/cache/scratch/hermes-dm-1000/dm-o0to2id6.txt",
+        "evidence_file": "~/.hermes/cache/scratch/hermes-dm-1000/dm-o0to2id6.txt",
         "delivery_id": "3ed71b0d6c6b2b30",
         "ts": 1793231504.9082775,
         "outcome": "failed"
@@ -329,7 +329,7 @@
         "reason": null,
         "error": "Live delivery admission could not be confirmed: queue_full. Do not resend.",
         "to": null,
-        "evidence_file": "/home/stefan/.hermes/cache/scratch/hermes-dm-1000/dm-m8u_z2e0.txt",
+        "evidence_file": "~/.hermes/cache/scratch/hermes-dm-1000/dm-m8u_z2e0.txt",
         "delivery_id": "ed850302c9771b2c",
         "ts": 1793231494.0924208,
         "outcome": "failed"
@@ -340,7 +340,7 @@
         "reason": null,
         "error": "Live delivery admission could not be confirmed: queue_full. Do not resend.",
         "to": null,
-        "evidence_file": "/home/stefan/.hermes/cache/scratch/hermes-dm-1000/dm-qiuf_hiv.txt",
+        "evidence_file": "~/.hermes/cache/scratch/hermes-dm-1000/dm-qiuf_hiv.txt",
         "delivery_id": "7271e5627cbdba9b",
         "ts": 1793231418.1467478,
         "outcome": "failed"
@@ -351,7 +351,7 @@
         "reason": null,
         "error": "Live delivery admission could not be confirmed: queue_full. Do not resend.",
         "to": null,
-        "evidence_file": "/home/stefan/.hermes/cache/scratch/hermes-dm-1000/dm-ke57mv0h.txt",
+        "evidence_file": "~/.hermes/cache/scratch/hermes-dm-1000/dm-ke57mv0h.txt",
         "delivery_id": "e7c3f5da507fdc8a",
         "ts": 1793231406.3185263,
         "outcome": "failed"
@@ -1606,7 +1606,7 @@
         "reason": null,
         "error": "Live delivery admission could not be confirmed: admission_conflict. Do not resend.",
         "to": null,
-        "evidence_file": "/home/stefan/.hermes/cache/scratch/hermes-dm-1000/dm-vr0w0vda.txt",
+        "evidence_file": "~/.hermes/cache/scratch/hermes-dm-1000/dm-vr0w0vda.txt",
         "delivery_id": "31725c02dc09c17b",
         "ts": 1795303669.9367096,
         "outcome": "failed"
@@ -1617,7 +1617,7 @@
         "reason": null,
         "error": "Live delivery admission could not be confirmed: queue_full. Do not resend.",
         "to": null,
-        "evidence_file": "/home/stefan/.hermes/cache/scratch/hermes-dm-1000/dm-_wxfvs8p.txt",
+        "evidence_file": "~/.hermes/cache/scratch/hermes-dm-1000/dm-_wxfvs8p.txt",
         "delivery_id": "ca57dda56f82ec52",
         "ts": 1795319335.4149494,
         "outcome": "failed"
@@ -2002,7 +2002,7 @@
         "reason": null,
         "error": "Live delivery admission could not be confirmed: queue_full. Do not resend.",
         "to": null,
-        "evidence_file": "/home/stefan/.hermes/cache/scratch/hermes-dm-1000/dm-lfiv7w6j.txt",
+        "evidence_file": "~/.hermes/cache/scratch/hermes-dm-1000/dm-lfiv7w6j.txt",
         "delivery_id": "102c3d306b4a99e3",
         "ts": 1793229892.1682205,
         "outcome": "failed"
@@ -2024,7 +2024,7 @@
         "reason": null,
         "error": "Live delivery admission could not be confirmed: queue_full. Do not resend.",
         "to": null,
-        "evidence_file": "/home/stefan/.hermes/cache/scratch/hermes-dm-1000/dm-kmemf567.txt",
+        "evidence_file": "~/.hermes/cache/scratch/hermes-dm-1000/dm-kmemf567.txt",
         "delivery_id": "4a64cee6be7f36ae",
         "ts": 1793231392.845804,
         "outcome": "failed"
@@ -2035,7 +2035,7 @@
         "reason": null,
         "error": "Live delivery admission could not be confirmed: queue_full. Do not resend.",
         "to": null,
-        "evidence_file": "/home/stefan/.hermes/cache/scratch/hermes-dm-1000/dm-gfz52lht.txt",
+        "evidence_file": "~/.hermes/cache/scratch/hermes-dm-1000/dm-gfz52lht.txt",
         "delivery_id": "f1fb636962a6bc23",
         "ts": 1793231396.1522982,
         "outcome": "failed"
@@ -2046,7 +2046,7 @@
         "reason": null,
         "error": "Live delivery admission could not be confirmed: queue_full. Do not resend.",
         "to": null,
-        "evidence_file": "/home/stefan/.hermes/cache/scratch/hermes-dm-1000/dm-ke57mv0h.txt",
+        "evidence_file": "~/.hermes/cache/scratch/hermes-dm-1000/dm-ke57mv0h.txt",
         "delivery_id": "e7c3f5da507fdc8a",
         "ts": 1793231406.3185263,
         "outcome": "failed"
@@ -2057,7 +2057,7 @@
         "reason": null,
         "error": "Live delivery admission could not be confirmed: queue_full. Do not resend.",
         "to": null,
-        "evidence_file": "/home/stefan/.hermes/cache/scratch/hermes-dm-1000/dm-qiuf_hiv.txt",
+        "evidence_file": "~/.hermes/cache/scratch/hermes-dm-1000/dm-qiuf_hiv.txt",
         "delivery_id": "7271e5627cbdba9b",
         "ts": 1793231418.1467478,
         "outcome": "failed"
@@ -2068,7 +2068,7 @@
         "reason": null,
         "error": "Live delivery admission could not be confirmed: queue_full. Do not resend.",
         "to": null,
-        "evidence_file": "/home/stefan/.hermes/cache/scratch/hermes-dm-1000/dm-m8u_z2e0.txt",
+        "evidence_file": "~/.hermes/cache/scratch/hermes-dm-1000/dm-m8u_z2e0.txt",
         "delivery_id": "ed850302c9771b2c",
         "ts": 1793231494.0924208,
         "outcome": "failed"
@@ -2079,7 +2079,7 @@
         "reason": null,
         "error": "Live delivery admission could not be confirmed: queue_full. Do not resend.",
         "to": null,
-        "evidence_file": "/home/stefan/.hermes/cache/scratch/hermes-dm-1000/dm-o0to2id6.txt",
+        "evidence_file": "~/.hermes/cache/scratch/hermes-dm-1000/dm-o0to2id6.txt",
         "delivery_id": "3ed71b0d6c6b2b30",
         "ts": 1793231504.9082775,
         "outcome": "failed"

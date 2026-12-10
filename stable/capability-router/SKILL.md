@@ -126,7 +126,7 @@ To adopt the capability-router in your team:
 
 1. **Copy the skill** to your profile's skills directory (or install via CLI):
    ```bash
-   cp -r /home/stefan/Projects/Aedifico/stable/capability-router ~/.hermes/skills/capability-router
+   cp -r ~/Projects/Aedifico/stable/capability-router ~/.hermes/skills/capability-router
    ```
 
 2. **Supply team config** in `config/profiling.json` (template provided on install):

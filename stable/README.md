@@ -14,7 +14,7 @@ To make a skill available to your profile's sessions:
 cp -r stable/<skill-name> ~/.hermes/skills/<skill-name>
 
 # Or symlink for local development access
-ln -s /home/stefan/Projects/Aedifico/stable/<skill-name> ~/.hermes/skills/<skill-name>
+ln -s ~/Projects/Aedifico/stable/<skill-name> ~/.hermes/skills/<skill-name>
 
 # Alternatively via CLI (fetch from raw GitHub)
 hermes skills install https://raw.githubusercontent.com/BuboTheWise/Aedifico/main/stable/<skill-name>/SKILL.md --category <cat> --yes

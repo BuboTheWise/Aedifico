@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.18
+version: 0.1.19
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -194,6 +194,13 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 - **Third-party PR flow: short-lived `fix/<issue>-<desc>` / `feature/<task>` branches; delete after merge — never before review.**
 - Public artifacts carry team identity only: no personal names, no hostnames, no absolute home paths.
 - **A single sensitive string implies a relationship.** A repo name in a watched/monitored list, or a contributor reference, suggests we contribute to or depend on it. Remove entries that don't hold — a curated list is a claim, not a scratchpad.
+
+## Path Hygiene (OPSEC) — `~/` over absolute home paths
+
+- **Default `~/`, never `/home/<user>/...`** in prompts, cron job text, card bodies, specs, skill docs, evidence files, and commit messages. Absolute home paths bake the username and directory layout into everything committed, published, or echoed into reports — that is an OPSEC leak, and it is a habit we have repeatedly violated.
+- Absolute paths are justified ONLY where `~` will not expand: scheduler config fields (cron `workdir`), OS/system config, or a tool that demonstrably does not expand `~`. Even then, prefer placeholders (`$AED`, `<PROFILE>`) in shared content.
+- **Python code:** derive paths from `__file__` (`Path(__file__).resolve().parent`) or `Path.home()` / `os.path.expanduser('~/...')` — never hardcode the home directory. A hardcoded absolute path breaks portability (CI, other machines, other users) as well as leaking.
+- **Audit gate:** `grep -rn '/home/' <repo> --exclude-dir=.git` over tracked content should return 0 hits (excluding gitignored caches). The nightly sweep runs this (daily-project-sweep Step 9). Drift → same-day FIX card.
 
 ## Canonical Repo Migration & Skill Sync
 

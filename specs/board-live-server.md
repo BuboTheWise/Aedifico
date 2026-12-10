@@ -120,7 +120,7 @@ kanban_path = ~/.hermes              # hermes root for kanban data
 ```bash
 python -m aedifico.board_server --config /path/to/config.ini
 # or
-cd /home/stefan/Projects/Aedifico && uvicorn aedifico.board_server:app --host 0.0.0.0 --port 8091
+cd ~/Projects/Aedifico && uvicorn aedifico.board_server:app --host 0.0.0.0 --port 8091
 ```
 
 Access at: `http://localhost:8091`

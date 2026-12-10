@@ -73,7 +73,7 @@ The team-health report (`team-health-report.html`) should append:
 
 The `github_sweeper.py` module should:
 
-1. Add `_state_file = '/home/stefan/Projects/Aedifico/aedifico/sweep_state.json'`
+1. Add `_STATE_FILE = str(Path(__file__).resolve().parent / 'sweep_state.json')` — portable, no hardcoded home path (team-dev-process *Path Hygiene (OPSEC)*)
 2. Extend existing `_load_state()` / `_save_state()` to track PR numbers scanned
 3. Implement `scan_3rd_party_prs()` using `gh search prs --author BuboTheWise --state open --json ...`
 4. Add dedup check before creating kanban tasks for actionable comments
