@@ -76,6 +76,8 @@ A card whose completion **mutates external GitHub state** — closing or opening
 
 **Why:** a `RUN` or `FIX` card that closes an issue inline on a `local-only` contract self-certifies its own externally-visible outcome. The gate moves that certification to a reviewer with the readback in hand, so "closed on the repo" is always a verified fact, never a side effect.
 
+**Exception — repo with no required status checks.** The non-local gate resolves the PR's head SHA and verifies the repo's *required* status checks against it. If the target repo (e.g. a free user-owned public repo like `BuboTheWise/MemChorus`) has **no branch-level required status checks configured**, the gate is structurally unsatisfiable — it returns `classification=missing`, `required=[]` and rejects completion regardless of how green CI actually is. Detect it first: `gh api repos/<o>/<r>/rules/branches/<default>` and `.../rules/branches/<default>/protection`. In that case set the contract to `local-only` and satisfy the gate's *substance* manually — paste the post-mutation `gh` readback (work landed on the default branch + landing SHA, linked issue `state=CLOSED` + `stateReason`, CI `success` on the exact head SHA, remote branch count = 1) as the card's final artifact and record the reason in completion metadata. The outcome is still GitHub-verified; only the automatic mechanism is absent on that repo.
+
 ## Autonomous Dev Cycle (v0.1.16)
 
 **User-approved 2026-12-09.** The human approval **IS** the process spec — this section is its codified form, and the process must carry its own failure paths rather than depend on a human standing by the keyboard. This policy governs **our own projects only** (see Scope Boundary below). Where it and the older *Merge approval* bullet in *The Board* differ on the vehicle (direct push vs. PR), **this section wins for our own projects**; the PR path remains for third-party repos. It refines, and does not replace, the *External-State Mutation Gate*: under this cycle the **QA ACCEPT is the ratification** that gate references — no further human signature is required once the ACCEPT is on the card.
@@ -126,7 +128,7 @@ Every outcome has a path. There is no silent middle.
 This policy governs **our own projects**. Third-party / upstream repos stay PR-based:
 
 - **External / third-party repos** (e.g. the `domiscd`, `tdevries60` PR-comment flows) keep the PR lifecycle: open PR, green CI, request review, wait for the maintainer. *PR Lifecycle Completion Rule* applies there unchanged.
-- **The test for which path applies is: do we control the repo and its `main`?** Yes → direct push under this policy. No → PR.
+- **The test for which path applies is: do we control the repo and its default branch?** Yes → direct push under this policy. No → PR. Never assume the branch name — verify per repo with `gh repo view BuboTheWise/<repo> --json defaultBranchRef`. Known defaults: Aedifico=`main`, Pithos=`main`, Polygraph=`main`, MemChorus=`master`.
 
 **Why:** autonomy is earned by a process that cannot be silently broken. A QA verdict with durable evidence is a checkable fact; a human click is an assumption. Giving the verdict authority — while keeping revert (not force-push) as the only recovery and keeping a real block path for doubt — lets the team ship its own work end-to-end without a consent bottleneck, and without ever having to guess its way across a bad result.
 
@@ -146,7 +148,7 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 - States as labels: `ready → in-progress → qa → review → done`.
 - **Claim protocol:** a card enters `in-progress` only when an agent acks it (acknowledgment of understanding, before implementation). One owner at a time; named owner always.
 - Flow: creator writes the card → executor implements → creator (or partner) reviews → proof pasted → merge. This is what makes "load a bunch of work and collaborate independently" safe.
-- **Merge approval (autonomous):** a PR that has passed its QA gate — a higher-tier QA card returned an **APPROVED** verdict with the evidence pasted on the card — is **implicitly approved to merge**. The repo operator merges to main and deletes the branch; no further user sign-off. The process *is* the trust. A **QA RETURN continues the development cycle**: rework card → re-QA → re-merge — failed work goes back to dev, it never parks on a human approval. A parked open PR is for work that is deliberately incomplete, not work awaiting a signature. The one merge-adjacent operation that still needs an explicit user decision is a **force-push rewriting history** (presented with evidence + backup bundle, one decision per repo) — merging itself is not on that list.
+- **Merge approval (autonomous):** a PR that has passed its QA gate — a higher-tier QA card returned an **APPROVED** verdict with the evidence pasted on the card — is **implicitly approved to merge**. The repo operator lands the work on the default branch (own repos: direct push per the Autonomous Dev Cycle; third-party: merge and delete the branch); no further user sign-off. The process *is* the trust. A **QA RETURN continues the development cycle**: rework card → re-QA → re-merge — failed work goes back to dev, it never parks on a human approval. A parked open PR is for work that is deliberately incomplete, not work awaiting a signature. The one merge-adjacent operation that still needs an explicit user decision is a **force-push rewriting history** (presented with evidence + backup bundle, one decision per repo) — merging itself is not on that list.
 
 ## Task Routing Discipline
 
@@ -190,7 +192,8 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 - No uncommitted working-tree changes at end of a session; no orphaned local branches that exist in no issue or PR.
 - **Clone from origin; never `git init`.** Workers must obtain the repo via `git clone https://github.com/BuboTheWise/Aedifico.git` (or add origin as a remote to an existing checkout). An initialized scratch repo becomes an orphan root: every branch cut from it has an unrelated history to main, git refuses to merge it ("refusing to merge unrelated histories"), and QA'd work silently strands on the branch. Hit 2026-12-09: four QA'd loop branches stranded until content-integration recovery.
 - **Verify lineage before cutting a branch:** `git merge-base HEAD origin/main` must succeed. If it fails, you are on an orphan root — stop and re-clone from origin. Never force-merge unrelated histories; recover by content-integration (path checkouts + cherry-picks) onto a branch cut from current origin/main.
-- Commit + push as work progresses on a feature branch (`feature/<task>` / `fix/<issue>-<desc>`); delete the branch after merge — never before review.
+- **Own repos (autonomous dev cycle): work lands directly on the default branch — no remote branch is ever created. End state for an own repo is exactly ONE remote branch (the default). A branch count > 1 is a process failure: fold any unmerged work and delete the extras the same day. Verify mechanically after every QA ACCEPT:** `gh api repos/BuboTheWise/<repo>/branches --jq '.[].name'` must list only the default branch; include the count in QA evidence. GitHub does not auto-delete branches — deletion is part of the landing step, never a follow-up.
+- **Third-party PR flow: short-lived `fix/<issue>-<desc>` / `feature/<task>` branches; delete after merge — never before review.**
 - Public artifacts carry team identity only: no personal names, no hostnames, no absolute home paths.
 - **A single sensitive string implies a relationship.** A repo name in a watched/monitored list, or a contributor reference, suggests we contribute to or depend on it. Remove entries that don't hold — a curated list is a claim, not a scratchpad.
 
@@ -213,6 +216,8 @@ The following templates are part of team-dev-process:
 See [`templates/card-chain-bodies.md`](templates/card-chain-bodies.md) for pre-authored card body templates that encode the atomicity test, four elements (Objective, Success Criteria, Required Testing, Verification Steps), and spec-first gate. Use these templates to author new cards without reinventing the pattern each time. The templates embody the team's collective knowledge of what makes a good atomic card on this project.
 
 ## PR Lifecycle Completion Rule
+
+> **Scope:** this section governs third-party repos where a PR is the merge vehicle. For own repos under the Autonomous Dev Cycle the equivalent completion proof is: QA ACCEPT → code on the default branch → linked issue closed → remote branch count = 1. Never open a PR against an own repo to satisfy this section.
 
 **A PR that opens a linked issue is NOT done until the PR is reviewed AND merged.** Opening a PR without closing it (or formally parking it as incomplete) is workflow leakage — the same failure mode we observed on MemChorus issues #349 and #356 where fixes were applied but GitHub state was left stale.
 
