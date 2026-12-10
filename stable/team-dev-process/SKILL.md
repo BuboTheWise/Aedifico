@@ -200,7 +200,7 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 - **Default `~/`, never `/home/<user>/...`** in prompts, cron job text, card bodies, specs, skill docs, evidence files, and commit messages. Absolute home paths bake the username and directory layout into everything committed, published, or echoed into reports — that is an OPSEC leak, and it is a habit we have repeatedly violated.
 - Absolute paths are justified ONLY where `~` will not expand: scheduler config fields (cron `workdir`), OS/system config, or a tool that demonstrably does not expand `~`. Even then, prefer placeholders (`$AED`, `<PROFILE>`) in shared content.
 - **Python code:** derive paths from `__file__` (`Path(__file__).resolve().parent`) or `Path.home()` / `os.path.expanduser('~/...')` — never hardcode the home directory. A hardcoded absolute path breaks portability (CI, other machines, other users) as well as leaking.
-- **Audit gate:** `grep -rn '/home/' <repo> --exclude-dir=.git` over tracked content should return 0 hits (excluding gitignored caches). The nightly sweep runs this (daily-project-sweep Step 9). Drift → same-day FIX card.
+- **Audit gate:** `git grep -lE '/home/[a-z]' <repo>` over tracked content must return 0 files — the regex matches real home paths, so rule/placeholder docs (`/home/<user>`) stay clean. The nightly sweep runs this (daily-project-sweep Step 9). Drift → same-day FIX card.
 
 ## Canonical Repo Migration & Skill Sync
 

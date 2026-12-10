@@ -151,7 +151,7 @@ Flag: live jobs missing from the registry, registry jobs not live, schedule drif
 ```bash
 # Tracked content in own repos must not carry absolute home paths (OPSEC)
 for r in ~/Projects/Aedifico ~/Projects/Pithos ~/Projects/MemChorus ~/Projects/Polygraph; do
-  [ -d "$r" ] && echo "$r: $(grep -rn '/home/' "$r" --exclude-dir=.git --exclude-dir=__pycache__ 2>/dev/null | grep -v '\.pyc' | wc -l) hits"
+  [ -d "$r/.git" ] && echo "$r: $(git -C "$r" grep -lE '/home/[a-z]' 2>/dev/null | wc -l) tracked files with home-path hits"
 done
 ```
 

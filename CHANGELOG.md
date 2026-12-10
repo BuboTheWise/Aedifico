@@ -5,7 +5,7 @@
 **Path Hygiene (OPSEC) enforcement**
 - `team-dev-process` 0.1.18 → 0.1.19: new *Path Hygiene (OPSEC)* rule — `~/` over absolute home paths everywhere (prompts, cron text, cards, specs, skill docs, evidence, commit messages); Python derives paths from `__file__`/`Path.home()`, never hardcoded home; absolute paths only where `~` cannot expand (scheduler config fields etc.).
 - `daily-project-sweep` 0.2.0 → 0.2.1: new Step 9 Path Hygiene Audit — nightly `grep -rn '/home/'` over own repos; tracked-content hits must be 0 or individually justified; drift → same-day FIX card.
-- Repo-wide conversion applied same day: all absolute `/home/stefan` paths in tracked content (code, specs, skills, evidence) converted to `~/` or repo-relative; `github_sweeper.py` state/skill paths now derive from `__file__`/`Path.home()`; test sys.path inserts made file-relative. 45 hits → 0.
+- Repo-wide conversion applied same day: all absolute home paths in tracked content (code, specs, skills, evidence) converted to `~/` or repo-relative; `github_sweeper.py` state/skill paths now derive from `__file__`/`Path.home()`; test sys.path inserts made file-relative. 45 hits → 0. Audit gate regex: `/home/[a-z]` over tracked content (placeholder docs exempt).
 
 **Team Cron Registry (new skill)**
 - Added `stable/team-cron-registry` — canonical registry of the live team-health cron jobs with a placement policy (**orchestrator** = jobs writing shared global state; **all-members** = jobs auditing per-profile local state), drift-prevention rules, and OPSEC rules for public process docs. Machine-readable `config/registry.json`.
