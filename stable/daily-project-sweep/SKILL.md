@@ -86,6 +86,20 @@ git ls-remote https://github.com/BuboTheWise/Polygraph HEAD | cut -f1 > remote_h
 
 Report any mismatch as: `⚠ [PROJECT] drift detected — installed is <commit>, main is <commit>`
 
+### Step 5: Branch Hygiene (1-remote-branch end state)
+
+Run the mechanical branch-hygiene check (team-health pillar 5). For each own repo it verifies the Autonomous Dev Cycle end state — exactly ONE remote branch (the default) — via read-only GitHub GETs, and reports the per-repo remote branch count.
+
+```bash
+# Canonical repo copy (run from ~/Projects/Aedifico so the evidence lands in its evidence/ dir)
+cd /home/stefan/Projects/Aedifico && python3 team-health/scripts/check_branch_hygiene.py
+```
+
+**Interpret the verdict from the JSON `result.status`:**
+- **green** — all own repos hold exactly 1 remote branch (the default). No action.
+- **yellow** — a repo could not be verified (auth/network) or its single branch is not the default. Re-run with a valid token / confirm the default branch before acting.
+- **red** — at least one own repo holds >1 remote branch: a **process failure**. The branch list is in `result.details` / `_evidence.repos`. **Report, don't fix silently** — open a kanban cleanup card (`task_type: RUN`, one per offending repo) to fold unmerged work and delete the extra branches. Do not delete branches yourself in this sweep.
+
 ## Reporting Format
 
 After completing all checks, produce a single structured report:
@@ -97,10 +111,13 @@ After completing all checks, produce a single structured report:
 ✗ Polygraph: DRIFT — local <hash> vs main <hash>, tests FAILED
 ⚠ Aedifico: version current but SKILL.md on stable/ is stale
            stable/version 0.1.8 ≠ HEAD/main version 0.2.1
+⚠ Branch hygiene: Aedifico=1 ✓, MemChorus=1 ✓, Polygraph=3 ✗ [main, feat/x, fix/y], Pithos=2 ✗ [main, dev]
 
 === Status ===
-All critical: PASS  | MemChorus OK, Polygraph DRIFT, Aedifico OK
+All critical: PASS  | MemChorus OK, Polygraph DRIFT, Aedifico OK, Branch-hygiene RED (2 repos)
 ```
+
+The **Branch hygiene** line always lists the per-repo remote branch count and, for any count > 1, the branch names.
 
 If ANY check fails, **open a kanban task** with `task_type: RUN` describing the specific failure(s). Do not bundle failures from different projects into one task.
 

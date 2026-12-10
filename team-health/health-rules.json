@@ -105,6 +105,29 @@
         "yellow": "80-95% delivery success",
         "red": "<80% delivery success"
       }
+    },
+    {
+      "id": "branch-hygiene",
+      "name": "Branch Hygiene (1-Remote-Branch End State)",
+      "scope": "workflow-hygiene",
+      "status": "implemented",
+      "check_script": "team-health/scripts/check_branch_hygiene.py",
+      "description": "Autonomous Dev Cycle end-state check (team-dev-process v0.1.18): each own repo must hold exactly ONE remote branch (the default). Own repos land direct on the default branch - no remote branch is created - so a remote branch count > 1 is a process failure (a branch was left behind and never folded + deleted).",
+      "critical_constraint": "Read-only: check issues only GitHub GETs (branches + repo metadata). It reports, it does not fix - violations route to a cleanup card, never a silent branch delete.",
+      "check_method": "For each own repo (Aedifico, MemChorus, Polygraph, Pithos): `gh api repos/BuboTheWise/<repo>/branches?per_page=100 --jq '[.[].name]'` (REST fallback via curl). count must equal 1 AND that single branch must equal the repo's default branch (`gh api repos/BuboTheWise/<repo> --jq .default_branch`). Per-repo count is recorded in metrics.per_repo_branch_counts. Reports, does not fix.",
+      "evidence_source": "GitHub branches API (read-only GET) + repo metadata (default_branch)",
+      "verdicts": {
+        "green": "Every listed own repo reports exactly 1 remote branch, and that branch is the repo's default branch.",
+        "yellow": "At least one repo could not be verified (auth/API/network), or its single branch is not the default branch (degraded, not failed).",
+        "red": "At least one own repo reports a remote branch count != 1. Branch list is recorded in evidence; route to a same-day cleanup card (fold unmerged work, delete extras)."
+      },
+      "false_positive_threshold": "A branch exists only briefly (agent mid-work) and is folded + deleted before the next sweep - the sweep is a point-in-time sample, not a continuous guard.",
+      "false_negative_threshold": "count == 1 but the single branch is not the default (default renamed/deleted) - flagged yellow, not red, until confirmed; verify before deleting.",
+      "metrics": {
+        "per_repo_branch_counts": "map of repo -> remote branch count (null when unverified)",
+        "violations": "number of repos with count != 1",
+        "total_extra_branches": "number (sum of max(0, count-1) across repos)"
+      }
     }
   ],
   "phase_gate_rules": {

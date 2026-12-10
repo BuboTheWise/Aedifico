@@ -1,0 +1,92 @@
+{
+  "profile": "cthugha",
+  "scope": "branch-hygiene",
+  "check": "branch-hygiene",
+  "result": {
+    "status": "red",
+    "details": "Branch-hygiene PROCESS FAILURE: 3 own repo(s) hold more than one remote branch (Autonomous Dev Cycle end state is exactly ONE): Aedifico=3, Polygraph=7, Pithos=4. Fold any unmerged work and delete the extra branches the same day.",
+    "metrics": {
+      "repos_checked": 4,
+      "repos_clean": 1,
+      "violations": 3,
+      "warnings": 0,
+      "unverified": 0,
+      "per_repo_branch_counts": {
+        "Aedifico": 3,
+        "MemChorus": 1,
+        "Polygraph": 7,
+        "Pithos": 4
+      },
+      "total_extra_branches": 11,
+      "owner": "BuboTheWise"
+    }
+  },
+  "time": "2026-12-10T16:53:59Z",
+  "_evidence": {
+    "source": "github-branches-api (read-only GET)",
+    "owner": "BuboTheWise",
+    "token_source": ".env-file",
+    "policy": "team-dev-process v0.1.18 Autonomous Dev Cycle: own repos end with exactly ONE remote branch (the default); count > 1 is a process failure",
+    "repos": [
+      {
+        "repo": "Aedifico",
+        "owner": "BuboTheWise",
+        "branch_count": 3,
+        "branches": [
+          "feature/spec-loop-prevention-guardrails",
+          "feature-aedifico-dry-run-integration",
+          "main"
+        ],
+        "default_branch": "main",
+        "verdict": "violation",
+        "method": "gh-cli",
+        "error": null
+      },
+      {
+        "repo": "MemChorus",
+        "owner": "BuboTheWise",
+        "branch_count": 1,
+        "branches": [
+          "master"
+        ],
+        "default_branch": "master",
+        "verdict": "clean",
+        "method": "gh-cli",
+        "error": null
+      },
+      {
+        "repo": "Polygraph",
+        "owner": "BuboTheWise",
+        "branch_count": 7,
+        "branches": [
+          "fix/ci-shellcheck-sc2086-e5-bats",
+          "fix/gh304-bare-profile-wing",
+          "fix/gh304-wing-isolation",
+          "fix/gh304-wing-isolation-core",
+          "fix/uninstall-core-logic",
+          "main",
+          "main-fix-11"
+        ],
+        "default_branch": "main",
+        "verdict": "violation",
+        "method": "gh-cli",
+        "error": null
+      },
+      {
+        "repo": "Pithos",
+        "owner": "BuboTheWise",
+        "branch_count": 4,
+        "branches": [
+          "e4-nom5-qa",
+          "feat/model-install-rename",
+          "fix/67-cli-family-sync",
+          "main"
+        ],
+        "default_branch": "main",
+        "verdict": "violation",
+        "method": "gh-cli",
+        "error": null
+      }
+    ]
+  }
+}

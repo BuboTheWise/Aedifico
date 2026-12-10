@@ -32,6 +32,9 @@ Lightweight health monitoring that separates measurement (health) from routing/c
 | 2 | `polygraph-health` | Polygraph CLI usable, no blocked PRs | Polygraph results + repo state |
 | 3 | `task-completion-rate` | % of tasks hitting completion gate | Kanban board evidence |
 | 4 | `agent-communication` | Cross-agent DM delivery success rate | `message_agent` delivery results in profile `state.db` |
+| 5 | `branch-hygiene` | Own repos hold exactly ONE remote branch (the default) — Autonomous Dev Cycle end state | GitHub branches API (read-only GET) |
+
+> **Roadmap note (2026-12):** this skill (team-health) may be retired and replaced by the dev team's website (see `stable/daily-project-sweep/SKILL.md`) — keep evidence self-contained until the cutover.
 
 ## Evidence Schema
 
@@ -145,6 +148,32 @@ python3 team-health/scripts/check_communication.py --window-days 7 --pretty
 - **Miss → check change (made this run):** the first implementation filtered `content LIKE '%delivery_id%'`, which missed 14 failed DMs (error-only results carrying no delivery_id) and double-counted successes stored across two rows — reporting 93.4% (18 failures) instead of the true 88.3% (28 failures). Fixed by grouping on `tool_call_id` and including error-only rows; both were false negatives of the original query (the check under-counted failures).
 
 **Live run 2026-11-22 (verification):** 212/240 DMs delivered (88.3%) → **YELLOW** (80–95 band). Failure modes: ambiguous x9, runtime_unavailable x5, reason=unknown x14. Outbox stuck=1, stale=0. Edge cases verified: 1d window → 4 DMs < 10 → YELLOW (insufficient data); missing `--scratch-dir` → outbox 0, rate still computed; missing `--profiles-dir` → 0 DMs → YELLOW (no records); `--no-shared` → rate still computed.
+
+## Pillar 5 — `branch-hygiene` (implemented)
+
+**Recipe:**
+
+```bash
+python3 team-health/scripts/check_branch_hygiene.py
+python3 team-health/scripts/check_branch_hygiene.py --repos Aedifico,MemChorus,Polygraph,Pithos
+python3 team-health/scripts/check_branch_hygiene.py --owner BuboTheWise --profile cthugha
+```
+
+**How it verifies (mechanical 1-remote-branch end state, read-only):**
+1. For each own repo (Aedifico, MemChorus, Polygraph, Pithos), issues a read-only GET: `gh api repos/BuboTheWise/<repo>/branches?per_page=100 --jq '[.[].name]'` (REST/curl fallback with the resolved token for portability). No branch is created, deleted, or renamed; no PR is opened or merged.
+2. Fetches the repo's `default_branch` (`gh api repos/BuboTheWise/<repo> --jq .default_branch`) and checks the end state: **count must equal 1 AND the single branch must be the default branch.**
+3. Records `per_repo_branch_counts` (repo → remote branch count) in metrics and the full branch list in `_evidence.repos`, so the daily sweep output includes the per-repo remote branch count verbatim.
+
+**Verdicts:**
+- **GREEN** — every listed own repo reports exactly 1 remote branch, and that branch is the repo's default branch.
+- **YELLOW** — at least one repo could not be verified (auth/API/network failure), or its single branch is not the default branch (degraded, not failed).
+- **RED** — at least one own repo reports a remote branch count != 1 (the Autonomous Dev Cycle end state is broken). The branch list is recorded; route to a same-day cleanup card (fold unmerged work, delete the extras). **Report, don't fix silently.**
+
+**Documented misses (phase gate):**
+- **False positive (known limitation):** the sweep is a point-in-time sample, not a continuous guard — a branch an agent is working on mid-task exists only briefly and is folded + deleted before the next sweep; the sweep will not see it. This is acceptable: the pillar catches *left-behind* branches (process failures), not in-flight work.
+- **False negative (reading rule):** count == 1 but the single branch is not the default (default renamed/deleted) is flagged **YELLOW**, not red, until confirmed — verify the default branch before deleting anything. A lone non-default branch is a naming/deletion concern, not the usual "extra branch left behind" failure.
+
+**Relationship to the Autonomous Dev Cycle:** this pillar is the mechanical verifier for the `team-dev-process` "Branch hygiene" rule (own repos land direct on the default branch; no remote branch is created; end state = exactly 1 remote branch; count > 1 is a process failure). It complements the `daily-project-sweep` procedure, which runs this check and turns any red verdict into a process-failure line + cleanup card.
 
 ## Phase Gate Requirement
 
