@@ -1,7 +1,7 @@
 ---
 name: memchorus-pr-collab
 description: 'General-purpose work intake and PR responsiveness workflow — detect bugs, file issues, track via kanban, handle PRs professionally.'
-version: 1.0.1
+version: 1.0.2
 author: BuboTheWise
 license: MIT
 platforms: [linux, macos, windows]
@@ -229,6 +229,21 @@ Local clones of team repos (e.g. Aedifico) may be shallow: `git merge-base` / th
 
 
 ## Pitfalls
+
+### Automation-Fix-First Rule
+
+When a cron job or automated workflow fails — and issues accumulate because of it — the FIRST action is to diagnose and repair the broken automation, NOT to manually patch around it.
+
+Manual decomposition (manually creating kanban tasks for what cron should have caught) perpetuates the broken system. The root cause remains unfixed, and the same failure repeats on the next run.
+
+**Protocol when automation fails:**
+1. Identify which cron/workflow was supposed to handle this
+2. Read the full error log — don't guess from symptoms alone
+3. Fix the root cause in code or configuration
+4. Run it manually to verify the fix works end-to-end
+5. Only then decompose any accumulated backlog (if needed)
+
+**Apply to:** memchorus-pr-collab, team-dev-process, pr-comment-monitor, daily-project-sweep, and all other automation skills.
 
 ### Kanban Completion Pitfall (stale run context)
 
