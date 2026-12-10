@@ -1,14 +1,14 @@
 # Aedifico
 
-Multi-timescale reflection for Hermes agents — independent introspection **and** collaborative cross-agent learning, both ending in durable artifacts.
+**Aedifico isn't a knowledge base — it's an immune system for development process.**
 
-"Edification" is the discipline: a reflection that does not end in a changed skill, a memory fact, a MemChorus write, a cron job, or a team convention is a journal entry, not improvement.
+It exists to detect and correct patterns before they become systemic debt. Every artifact it produces is designed to *enforce* or *encourage* a positive feedback loop, or to *prevent* a negative one. If an artifact doesn't do either of those things, it's noise — not improvement.
+
+Multi-timescale reflection for Hermes agents — independent introspection **and** collaborative cross-agent learning, both ending in durable artifacts.
 
 ## Why
 
-Agents that only act never compound. Aedifico gives an agent a bounded loop to look back across **four horizons** — turn → session → weekly → cross-agent — and convert what it learns into something that persists and loads at the right moment.
-
-Two modes, deliberately separable:
+Agents that only act never compound without a mechanism to catch the patterns that matter. Aedifico provides that mechanism: a bounded loop across **four horizons** — turn → session → weekly → cross-agent — that converts what it learns into something that persists and loads at the right moment. Two modes, deliberately separable:
 
 - **Independent** — one agent reviews its own history. Works for any single Hermes agent with zero prerequisites beyond Hermes core. This is the base, not an afterthought.
 - **Collaborative** — the same loop, layered with inter-agent exchange. Agents learn *from each other's different perspectives on the same interactions*: one agent's handoff-loss is another's delivery win; one agent's repeated failure is another's one-liner. Different vantage points, same events — that delta is the highest-signal collaborative finding.
