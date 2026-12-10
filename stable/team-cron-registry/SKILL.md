@@ -1,0 +1,82 @@
+---
+name: team-cron-registry
+description: Canonical registry of team-health cron jobs — placement policy (orchestrator vs all-members) and drift prevention.
+version: 0.1.0
+author: BuboTheWise, Hermes Agent
+license: MIT
+platforms: [linux, macos, windows]
+metadata:
+  hermes:
+    tags: [cron, team-health, registry, ops, drift]
+    category: devops
+    requires_toolsets: []
+environments:
+  - kanban
+---
+
+# Team Cron Registry
+
+Canonical registry of the scheduled jobs that form the dev team's **health loop**. Prevents drift between documented process (this repo) and live scheduler state (per-profile cron registries).
+
+## Purpose
+
+Cron jobs are part of the team's process infrastructure, not ambient host configuration. Without a canonical registry:
+
+- Jobs get created ad hoc on one profile and never documented → process docs and reality drift.
+- Placement is implicit → a job that writes shared state runs on every member, producing duplicate reports, conflicting pushes, and spammy replies.
+- Legacy exports (stale YAML files in profile cron dirs) get mistaken for live state.
+
+This skill defines the registry schema, the placement policy, and the drift-prevention rules. `config/registry.json` is the machine-readable current registry; the nightly `daily-project-sweep` job diffs live scheduler state against it.
+
+## Placement policy: orchestrator vs all-members
+
+The decision rule: **who owns the state the job writes?**
+
+| Placement | Runs on | Jobs that write… | Failure mode if misplaced |
+|-----------|---------|------------------|--------------------------|
+| `orchestrator` | The coordinating profile only | Shared global state: kanban board, GitHub remotes (PR replies, branch ops), shared evidence dirs, team-wide reports | Duplicated/conflicting writes: N identical reports, N pushes, duplicate public replies, evidence file races |
+| `all-members` | Every team profile's own scheduler | Per-profile **local** state: own clone freshness, own installed skill versions, own memory palace health, own session history | Silent gaps: if only the orchestrator runs it, member drift goes unseen until it breaks something |
+
+Rules:
+
+1. **Shared state → orchestrator.** One identity speaks with one voice (single `gh` auth for external repos; single board writer).
+2. **Per-profile state → all-members.** Each member audits itself and reports its own row; the orchestrator aggregates. These jobs must be idempotent and read-mostly.
+3. **Writes from all-members jobs go through the normal dev process** (card → QA gate → merge), never direct-to-main from the job itself. A job may file cards and write evidence; it may not silently mutate process artifacts.
+4. **A job may change placement** — record the change here first (registry bump + CHANGELOG), then apply to live schedulers.
+
+## Current registry
+
+See `config/registry.json` (canonical). Summary as of v0.1.0:
+
+| Job | Schedule (PST) | Placement | Purpose |
+|-----|----------------|-----------|---------|
+| `daily-project-sweep` | 22:30 daily | orchestrator | Repo drift (clone vs origin), branch-hygiene end state (1 remote branch), open-PR audit, MemChorus version parity, skill-version drift across profiles, kanban queue staleness; writes evidence JSON |
+| `team-health-report-daily` | 08:00 daily | orchestrator | Kanban metrics dashboard / team health report |
+| `memchorus-pr-collab-daily` | 22:00 daily | orchestrator | MemChorus work intake + PR responsiveness |
+| `PR Comment Monitor` | 04:00 daily | orchestrator | Third-party PR review comments needing replies (single gh identity) |
+| `edification-independent-pass` | 04:30 daily | **all-members (by design)** | Independent reflection per profile over own history; orchestrator consolidates (two-tick protocol) |
+
+### Known placement gap
+
+`edification-independent-pass` is an all-members job by design (each profile reflects on its own history) but is currently live on the orchestrator profile only. Member-side instances are a rollout candidate — file a card when the team is ready; do not silently expand scope.
+
+## Drift-prevention rules
+
+1. **Registry-first changes.** To add or modify a team-health job: update `config/registry.json` (+ version bump + CHANGELOG entry) in the same commit that creates/edits the live job. Registry is canonical *intent*; the live scheduler is canonical *state*.
+2. **Nightly mechanical diff.** `daily-project-sweep` compares the live cron list against `registry.json`: flags live jobs missing from the registry, registry jobs not live, and schedule/placement drift. Findings become cards, not silent fixes.
+3. **Live state = the scheduler query.** The authoritative live state is `cronjob_manage list` on each profile's gateway. YAML files sitting in profile cron dirs may be legacy exports — never treat them as authoritative; if found, reconcile or delete via a card.
+4. **OPSEC rules for this registry and repo:** no secrets/tokens/passwords; no absolute home paths (use `$HOME`-relative); no palace or database paths; roles not hostnames in the placement column; nothing about member infrastructure that isn't already public. Public repo = public process documentation.
+
+## Installing
+
+```bash
+# Copy into a profile's skill tree (per stable/README.md conventions)
+cp -r stable/team-cron-registry ~/.hermes/skills/team-cron-registry
+```
+
+The registry JSON is read by the `daily-project-sweep` cron job (step: cron registry drift check). Any profile may run the check manually: list live jobs, diff against `config/registry.json`, report deltas.
+
+## Changelog
+
+### v0.1.0 (2026-12-10)
+- Initial canonical registry: 5 live team-health jobs, placement policy, drift-prevention rules, OPSEC rules.

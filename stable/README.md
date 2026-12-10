@@ -33,6 +33,8 @@ hermes skills install https://raw.githubusercontent.com/BuboTheWise/Aedifico/mai
 | `contrib-staging-repo` | Staging repo workflow for new skills | No |
 | `team-town-hall` | Structured team sync for process improvement | No |
 | **`capability-router`** | Generic self-improving loop components: evidence schema, scoring rules, liveness windows, two-tier in-flight policy | Yes (post-MVP) |
+| `daily-project-sweep` | Nightly repo drift, branch hygiene, version parity, queue staleness audit | Yes |
+| `team-cron-registry` | Canonical registry of team-health cron jobs; placement policy (orchestrator vs all-members); drift prevention | Yes (checked by daily-project-sweep) |
 
 ## Adding a New Skill
 

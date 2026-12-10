@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 — 2026-12-10
+
+**Team Cron Registry (new skill)**
+- Added `stable/team-cron-registry` — canonical registry of the live team-health cron jobs with a placement policy (**orchestrator** = jobs writing shared global state; **all-members** = jobs auditing per-profile local state), drift-prevention rules, and OPSEC rules for public process docs. Machine-readable `config/registry.json`.
+- `daily-project-sweep` 0.1.0 → 0.2.0: synced skill with the live nightly job — added open-PR audit, queue health, cron registry drift + placement audit, evidence/report steps; salvaged Pithos row, three drift classes, serving-interpreter pitfall; fixed MemChorus org typo (`BuboTheWish` → `BuboTheWise`).
+- `stable/README.md` index: added missing `daily-project-sweep` row and new `team-cron-registry` row.
+
 ## 0.2.0 — 2026-11-24
 
 **Scope narrowing (Cards 2 & 3)**
