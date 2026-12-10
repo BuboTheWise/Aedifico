@@ -71,45 +71,54 @@ The skill detects MemChorus on every run (`tool_search`). Present → the loop r
 
 ## Installing
 
-The skill lives under `skills/productivity/edification/` in this repo. Install it into a Hermes profile's skills tree — one copy per profile. **Copy install is the required path** (a symlink install is not recommended: a repo update silently changes every profile that tracks it, and a moved repo leaves every profile that points at it stale, all at once).
+The skill lives under `skills/productivity/edification/` in this repo. Install it into a Hermes profile's skills tree as a **clone-nested** copy inside the profile's `skills/aedifico` clone — one copy per profile. **Copy install is the required path** (a symlink install is not recommended: a repo update silently changes every profile that tracks it, and a moved repo leaves every profile that points at it stale, all at once).
 
 ```bash
-git clone https://github.com/BuboTheWise/Aedifico.git
-cd Aedifico
+# Clone Aedifico into the profile's skills dir
+mkdir -p ~/.hermes/profiles/$PROFILE/skills
+git clone https://github.com/BuboTheWise/Aedifico.git ~/.hermes/profiles/$PROFILE/skills/aedifico
+```
 
-PROFILE=<your-profile>
+This gives you `~/.hermes/profiles/$PROFILE/skills/aedifico/skills/productivity/edification/` — the only indexed source per profile. No standalone copy needed.
+
+### Verifying the install (sha256)
+
+Confirm the clone-nested skill matches canonical `origin/main`:
+
+```bash
+cd ~/.hermes/profiles/$PROFILE/skills/aedifico
+git fetch origin && git reset --hard origin/main
+cd skills/productivity/edification
+sha256sum SKILL.md references/sources-map.md templates/reflection-report.md
+```
+
+Canonical hashes (origin/main):
+- `SKILL.md` — `3cb6fc9dc300457a050588a7a2bac5de734d15ac34ad39d6d9ebfa521b77413a`
+- `references/sources-map.md` — `ad9ab60764d9b9a9ea5b99b31d1fe44af0253772c152c671a0842bd806dbc25b`
+- `templates/reflection-report.md` — `31f672dd5a2995b13db3228bb6af49882ef4dcd10aedff7343f4e0520ec20fa6`
+
+### Backup / export for clone-nested installs
+
+A clone is a git repo — you already have history. To back up or migrate:
+
+```bash
+# Back up the clone (includes full git history)
+tar czf edification-$(date +%F).tar.gz -C ~/.hermes/profiles/$PROFILE/skills aedifico
+
+# Re-apply after a repo update (pull latest, then the sha256 check above)
+cd ~/.hermes/profiles/$PROFILE/skills/aedifico
+git fetch origin && git reset --hard origin/main
+```
+
+### Standalone install (legacy — not recommended)
+
+Older docs referenced a standalone copy at `~/.hermes/profiles/$PROFILE/skills/productivity/edification/`. This is deprecated and causes `skill_view` AMBIGUOUS errors. Use clone-nested only.
+
+```bash
+# Legacy path (DO NOT use — kept for reference only)
 mkdir -p ~/.hermes/profiles/$PROFILE/skills/productivity
-cp -r skills/productivity/edification ~/.hermes/profiles/$PROFILE/skills/productivity/
-```
-
-### Verifying the copy (sha256)
-
-After the copy, confirm the profile's tree matches the repo:
-
-```bash
-( cd skills/productivity/edification && find . -type f | sort | xargs sha256sum )
-( cd ~/.hermes/profiles/$PROFILE/skills/productivity/edification && find . -type f | sort | xargs sha256sum )
-# the two listings must be identical
-```
-
-### `hermes skills install` (alternative)
-
-```bash
-hermes skills install https://raw.githubusercontent.com/BuboTheWise/Aedifico/main/skills/productivity/edification/SKILL.md --category productivity --yes
-```
-
-Then re-run the sha256 check above against the installed tree.
-
-### Backup / export for copy installs
-
-A copy is a snapshot, not a live link — updates must be re-applied. Keep the skill exportable and the profile's tree recoverable:
-
-```bash
-# export a known-good snapshot of a profile's skills
-tar czf edification-$(date +%F).tar.gz -C ~/.hermes/profiles/$PROFILE/skills/productivity edification
-
-# re-apply after a repo update (full copy, then the sha256 check again)
-rsync -a ~/Aedifico/skills/productivity/edification/ ~/.hermes/profiles/$PROFILE/skills/productivity/edification/
+cp -r ~/.hermes/profiles/$PROFILE/skills/aedifico/skills/productivity/edification \
+       ~/.hermes/profiles/$PROFILE/skills/productivity/
 ```
 
 New skills are seen by a fresh session — the loader caches at session start. In a new session, confirm the skill loads: `edification` should appear in `skills_list` under `productivity`, and `skill_view(name='edification')` should return the loop.
