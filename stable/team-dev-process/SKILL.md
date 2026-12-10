@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.17
+version: 0.1.18
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -71,6 +71,8 @@ A card whose completion **mutates external GitHub state** — closing or opening
 - **Reach review with evidence.** Before the card may be considered done, the worker must bring it to the `review` column via `kanban_request_review`, attaching the audit package that proves the mutation is safe and correct: the origin SHA, the rule/feature-line grep hits, the canonical↔profile hash parity (e.g. 6/6 `sha256` identical), and the post-mutation `gh issue view --json state` readback.
 - **Reviewer ratifies the mutation.** Only a reviewer in a separate context (QA is task-separated, per Roles) may approve the closure/merge — via a follow-up card or an explicit gate-pass note naming the exact mutation (issue/PR number) and the evidence it relied on. The card is `done` only after that ratification; the readback is pasted on the card as the final artifact.
 - **Non-local completion contract.** Every card that mutates external GitHub state must set its `completion_contract` to a **non-local** value — `"OWNER/REPO"` or an explicit PR/issue URL — so completion is verified against GitHub. A `local-only` contract on an externally-mutating card is a process violation.
+
+**Exception — repo with no required status checks.** The non-local gate resolves the PR's head SHA and verifies the repo's *required* status checks against it. If the target repo (e.g. a free user-owned public repo like `BuboTheWise/MemChorus`) has **no branch-level required status checks configured**, the gate is structurally unsatisfiable — it returns `classification=missing`, `required=[]` and rejects completion regardless of how green CI actually is. Detect it first: `gh api repos/<o>/<r>/rules/branches/master` and `.../branches/master/protection`. In that case set the contract to `local-only` and satisfy the gate's *substance* manually — paste the post-mutation `gh` readback (PR `state=MERGED` + merge SHA, issue `state=CLOSED` + `stateReason=COMPLETED`, CI `success` on the exact head SHA, branch deleted remote+local) as the card's final artifact and record the reason in completion metadata. The outcome is still GitHub-verified; only the automatic mechanism is absent on that repo. (This is how t_a7e8373d/#338-merge, t_0e576581/#355-dev, and t_956d7be5/#367-merge completed.)
 
 **Why:** a `RUN` or `FIX` card that closes an issue inline on a `local-only` contract self-certifies its own externally-visible outcome. The gate moves that certification to a reviewer with the readback in hand, so "closed on the repo" is always a verified fact, never a side effect.
 
@@ -154,6 +156,7 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 - **Auto-dispatch on unblock:** The dispatcher MUST automatically promote ready children and make them visible in their assignee queues immediately — not wait for a cron cycle or manual inspection. This is the mechanism that replaces `message_agent` for task dispatch.
 - **Agent-to-agent talk preserved, repurposed.** Agents may still communicate with each other about shared problems, design questions, discoveries, and collaboration on work currently in progress — just not as the primary channel for routing new tasks. Communication should follow the board: "I picked up your card on X" instead of a DM announcing completion.
 - **No duplicate routing.** If work is visible on the kanban board with an assignee, that IS the task dispatch. Sending a separate `message_agent` note to the same assignee is noise that creates a second, potentially divergent workflow surface.
+- **Gate & verdict cards follow the QA role, not the coordinator.** Final-gate, verdict, and QA-gate cards must be assigned to the profile that holds the QA-gatekeeper role for the team — routing and auto-decomposition both default to the coordinator, which lands gates on the wrong profile by default. When a gate card is created (or decomposed) under a non-QA assignee, pull it back with `hermes kanban reassign <id> <qa-profile> --reason "..."` before it dispatches; the gatekeeper is the one who posts the final PASS/FAIL verdict with the full evidence chain.
 
 **Why:** Side-channel routing (`message_agent`) has proven unreliable — it leaves tasks sitting in `ready` column ignored while the agent processes queued notes, and creates conflicting information surfaces (board vs DM). Kanban-first ensures every task change is visible in one place with auditable state transitions. The dispatcher's dependency resolution replaces manual announcement as the mechanism for making work discoverable to assignees.
 
