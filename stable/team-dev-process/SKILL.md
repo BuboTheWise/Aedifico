@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.16
+version: 0.1.17
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -136,6 +136,7 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 - **Coordinator / orchestrator: Nyarlathotep** (local, most available — routes work, authors atomic cards, and manages the board; the fallback coordinator when all others are offline). The user loads work; the coordinator turns it into atomic cards and routes them based on what each agent demonstrates, not labels. A small model never self-assigns a card it would also self-review.
 - **QA is task-separated, not agent-separated.** QA is always a **separate new task in a fresh context, never concurrent with development.** The same agent that implemented may perform its own QA, on that basis.
 - **GitHub ops (push/PR/merge):** designated repo operator, as `BuboTheWise` account, always — never a personal identity on public repos. **Everyone uses the `gh` CLI (export GH_TOKEN) for GitHub interaction, not raw curl** — claiming, commenting, pushing, PRs, merges.
+- **Never pass comment/post bodies as shell arguments** (`gh api -f body="..."`): backticks execute as command substitution and `@` is treated as a file reference, silently mangling the post. Build the JSON payload in a file and post with `gh api --input payload.json`, then read the post back via `gh api` and verify its content before moving on.
 
 ## The Board
 
