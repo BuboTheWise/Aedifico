@@ -149,6 +149,7 @@ Copy the skill into the profile's skills tree (one copy per profile) — the rep
 - **Unanchored findings** presented at the same confidence as anchored ones.
 - **Memory add does not dedupe.** The memory tool appends even when a semantically identical entry exists. Before adding a standing rule, read the store back and consolidate (patch/remove the stale or duplicate entry in the same batch). (2026-12-08 run: batch added a duplicate KANBAN rule; consolidated same pass.)
 - **OPSEC leak** in any artifact that lands in a public repo.
+- **Pruned tool output is not evidence.** Context compression evicts large tool results mid-pass (session_search dumps, skill bodies, probe outputs) — and an evicted result can be misread as verified when it was never seen. Re-verify every load-bearing state claim with a fresh targeted check before writing the report; keep probes small so they survive.
 
 ## Verification
 
