@@ -1,11 +1,11 @@
 ---
 name: daily-project-sweep
-description: "Nightly drift sweep: clone freshness, branch hygiene, open-PR audit, MemChorus/skill version drift, cron registry audit, queue health."
-version: 0.2.1
+description: "Nightly drift sweep: clone freshness, branch hygiene, open-PR audit, MemChorus/skill version drift, cron registry audit, queue health, OPSEC leak gates."
+version: 0.2.2
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
-    tags: [sweep, verification, version-check, memchorus, polygraph, aedifico, pithos, branch-hygiene, cron-registry]
+    tags: [sweep, verification, version-check, memchorus, polygraph, aedifico, pithos, branch-hygiene, cron-registry, opsec]
     related_skills:
       - team-dev-process
       - team-cron-registry
@@ -146,20 +146,30 @@ Compare live scheduler state against the registry of record (`team-cron-registry
 
 Flag: live jobs missing from the registry, registry jobs not live, schedule drift, placement-policy violations (shared-state jobs must be orchestrator-only; per-profile audits belong on all members). Findings become cards — never silent fixes. After any live job change, update `registry.json` in the same commit (registry-first rule).
 
-### Step 9: Path Hygiene Audit
+### Step 9: OPSEC Scan (Leak Gates)
+
+Scripted gates over the TRACKED files of all four own repos (expected: **0** hits each), plus a forward-looking commit-message gate:
 
 ```bash
-# Tracked content in own repos must not carry absolute home paths (OPSEC)
-for r in ~/Projects/Aedifico ~/Projects/Pithos ~/Projects/MemChorus ~/Projects/Polygraph; do
-  [ -d "$r/.git" ] && echo "$r: $(git -C "$r" grep -lE '/home/[a-z]' 2>/dev/null | wc -l) tracked files with home-path hits"
-done
+# Human report; exit 0 = all pass, 1 = gate failure(s)
+python3 ~/Projects/Aedifico/stable/daily-project-sweep/scripts/opsec_scan.py
+# Machine-readable, for the Step 10 evidence file
+python3 ~/Projects/Aedifico/stable/daily-project-sweep/scripts/opsec_scan.py --json
 ```
 
-Expected: **0** per repo, or only justified exceptions (scheduler config fields, paths where `~` cannot expand) with a written reason per hit. Drift → same-day FIX card. Convert `/home/<user>/...` to `~/` (shell/docs/prompts) or repo-relative `__file__`-derived paths (Python code). See team-dev-process *Path Hygiene (OPSEC)*.
+Gates (per repo):
+1. **home-path** — absolute home paths (`/hom[e]/<user>`); convert to `~/` (shell/docs/prompts) or `__file__`-derived paths (Python), per team-dev-process *Path Hygiene (OPSEC)*. Formalizes the former inline path-hygiene loop.
+2. **retired-repo** — retired `org/name` pairs from the script's `RETIRED_REPOS` list (currently the Toolbox pair, replaced by Aedifico 2026-12; **future renames/deletions = one-line additions there**).
+3. **real-name** — the owner's real name (profile names like cthugha/nyarlathotep/bubo/glaux are fine).
+4. **commit-msg** — gates 1+3 over **new commits only**: since the last-scan marker (`~/.local/state/opsec-scan/state.json`), falling back to the last 20 commits if the marker is stale (force-push/rebase). Accepted historical leaks are not re-flagged — no history rewrites.
+
+**Self-match convention (mandatory):** gate pattern text must never appear literally in tracked files. Bracket-split it — `/hom[e]/`, `ste[f]an`, `Toolbo[x]` — in the script, in this SKILL.md, and in any doc quoting the gates (CHANGELOG included). This is self-enforcing: the gates read a clean 0 even against the files that define them. Where bracket-splitting is impractical (e.g., a test asserting the denylist), use the per-repo `EXCLUDES` escape hatch in the script and document the reason.
+
+Expected: **PASS** on all four repos. Drift → same-day FIX card with the violating lines in the card body; never bundle repo failures into one card.
 
 ### Step 10: Evidence + Report
 
-Write all findings to `team-health/evidence/sweep-<YYYYMMDD>.json`, then `git add` + commit + push as BuboTheWise. Produce the structured report below; keep the final response under 200 words.
+Write all findings to `team-health/evidence/sweep-<YYYYMMDD>.json` (embed the `opsec_scan.py --json` output as the `opsec` key), then `git add` + commit + push as BuboTheWise. Produce the structured report below; keep the final response under 200 words.
 
 ## Reporting Format
 
@@ -174,12 +184,13 @@ After completing all checks, produce a single structured report:
            stable/version 0.1.8 ≠ HEAD/main version 0.2.1
 ⚠ Branch hygiene: Aedifico=1 ✓, MemChorus=1 ✓, Polygraph=3 ✗ [main, feat/x, fix/y], Pithos=2 ✗ [main, dev]
 ⚠ Cron registry: 5 live jobs match registry ✓ (placement gap: edification-independent-pass orchestrator-only, by design pending rollout)
+✓ OPSEC: 4/4 repos PASS (home-path, retired-repo, real-name, commit-msg all 0 hits)
 
 === Status ===
 All critical: PASS  | MemChorus OK, Polygraph DRIFT, Aedifico OK, Branch-hygiene RED (2 repos)
 ```
 
-The **Branch hygiene** line always lists the per-repo remote branch count and, for any count > 1, the branch names.
+The **Branch hygiene** line always lists the per-repo remote branch count and, for any count > 1, the branch names. The **OPSEC** line always lists per-repo pass/fail with the failing gate names; violating lines go in the evidence JSON and in any FIX card.
 
 If ANY check fails, **open a kanban task** with `task_type: RUN` describing the specific failure(s). Do not bundle failures from different projects into one task.
 

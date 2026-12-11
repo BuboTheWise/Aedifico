@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1 — 2026-12-10
+
+**Standing OPSEC Scan Job**
+- New `stable/daily-project-sweep/scripts/opsec_scan.py` — scriptable leak-gate scan for the nightly sweep, over the TRACKED files of all four own repos: **home-path** (`/hom[e]/<user>`), **retired-repo** (the script's `RETIRED_REPOS` list — currently the Toolbox org/name pair, replaced by Aedifico 2026-12; future renames/deletions = one-line additions), **real-name** (the owner's name; profile names stay allowed), and **commit-msg** (gates 1+3 over **new commits only**, since the last-scan marker `~/.local/state/opsec-scan/state.json`; falls back to the last 20 commits if the marker is stale). Human report + `--json` evidence; exit 0/1; `--no-state` / `--reset-state` controls.
+- `daily-project-sweep` 0.2.1 → 0.2.2: Step 9 is now the OPSEC scan (formalizes the path-hygiene audit; adds retired-repo, real-name, and commit-message gates); reporting format gains an OPSEC line; Step 10 embeds the scan JSON in the evidence file.
+- Self-match convention baked in (from the Pithos QA finding, 2026-12-10): gate pattern text never appears literally in tracked files — bracket-split it (`/hom[e]/`, `ste[f]an`, `Toolbo[x]`) in the script and any doc quoting the gates (CHANGELOG included); the per-repo `EXCLUDES` dict in the script is the documented escape hatch.
+- Baseline at landing: all four own repos **0/0/0** on the file-content gates (verified same day); commit-message markers established at current HEAD. Accepted historical commit-message leaks are not re-flagged — no history rewrites.
+
 ## 0.3.0 — 2026-12-10
 
 **Path Hygiene (OPSEC) enforcement**
