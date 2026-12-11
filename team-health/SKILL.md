@@ -96,6 +96,40 @@ python3 team-health/scripts/check_polygraph.py --polygraph-repo <path> --github-
 - **False positive — `cthugha`:** `--help` returns exit 0 (would be green for the usability probe) but a real run `--tests 1A --base-url http://127.0.0.1:9 --no-tools` fails: `1A ERROR — All connection attempts failed`, Overall Grade FAIL, exit 1. `--help` proves importability + arg-parsing only, NOT that the tool produces a verified result. **Miss → check change:** a green `--help` is treated as necessary but not sufficient — the verdict pairs the usability probe with the blocker scan and records `cli_import_error`, and actual verification still requires exercising the model endpoint.
 - **False negative — `cthugha`:** issue #12 (P0, startup import failure on a missing local package) is OPEN so the blocker scan flags YELLOW, but the current code no longer imports that package and `--help` returns exit 0 from every context (repo root, neutral cwd, nyarlathotep skill dir) — the failure no longer reproduces. A stale open issue over-penalises a tool that works. **Miss → check change (next):** the check records `reproduces: false` on P0 import issues whose described failure the live `--help` probe does not show, so the stale issue is visible in evidence rather than silently over-penalising; such issues should be closed or re-scoped rather than left to keep the tool yellow.
 
+## Pillar 2 — `profile-heartbeat` (implemented)
+
+**Recipe:**
+
+```bash
+python3 team-health/scripts/check_heartbeat.py                    # single profile (default)
+python3 team-health/scripts/check_heartbeat.py --profile glaux    # named profile
+python3 team-health/scripts/check_heartbeat.py --all --pretty    # all profiles
+python3 team-health/scripts/check_heartbeat.py --all --window 48 # 48h window
+```
+
+**How it verifies (three probes, combined):**
+
+1. **Kanban run-history** — opens the shared kanban SQLite store (`~/.hermes/kanban.db`) **read-only**; selects the newest `started_at` for the profile from `task_runs`. Absence of runs is checked against captured-turns and evidence files before final verdict.
+2. **Captured turns** — `request_dump_*.json` under `<HERMES_HOME>/profiles/<name>/sessions/` (or `~/.hermes/sessions/` for `default`); same source mechanism `check_recall.py` uses. Absence = "unverifiable" (never "gone").
+3. **Health-probe evidence files** — `<team-health>/evidence/*.json` for the profile. A recent probe emission means the profile was alive at check time even if kanban was quiet.
+
+**Verdicts:**
+
+- **GREEN** — last kanban run within `--window` AND (captured-turns or evidence files) also fresh inside `--window`.
+- **YELLOW** — something found (runs/turns/evidence) but all outside `--window` — stale but not definitively gone.
+- **RED** — no kanban runs, captured turns, or evidence files at all — possibly never existed for this team.
+
+**Config:**
+
+- Default window: `168h` (7 days). Customizable via `--window <hours>`.
+- Exit codes: `0`=green, `1`=yellow, `2`=red, `3`=could not run.
+- Output matches shared evidence schema: `{profile, scope, check, result, time}` with `metrics` including `maybe_gone` (boolean, true when red or yellow) for downstream Loop MVP routing.
+
+**Known limitation (phase gate):**
+
+- **False negative — "quiet but alive" profiles:** a profile that has no kanban runs and no captured-turn dumps but is actively receiving tasks will show RED even though it is not gone. The evidence-file probe partially mitigates this (recent polygraph/capability evidence → green/yellow instead of pure red), but a profile with no evidence files AND no runs AND no captured turns is indistinguishable from "never existed" without additional live probes. **Mitigation:** the `maybe_gone` metric on the verdict enables the future Loop MVP router to surface these as "may need reactivation" without permanently deprovisioning.
+- **Session-only profiles:** profiles with only in-session `request_dump` files (written on API failure) may miss healthy turns that never failed. This is by design — captured turns are a *supplementary* signal, not the primary. The kanban run-history is the primary liveness signal.
+
 ## Pillar 3 — `task-completion-rate` (implemented)
 
 **Recipe:**

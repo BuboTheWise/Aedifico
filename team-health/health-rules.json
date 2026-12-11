@@ -63,8 +63,47 @@
         "last_run_exit_code": "number",
         "critical_issues_count": "number"
       }
-    },
-    {
+      },
+      {
+      "id": "profile-heartbeat",
+      "name": "Profile Liveness Heartbeat",
+      "scope": "liveness",
+      "status": "implemented",
+      "check_script": "team-health/scripts/check_heartbeat.py",
+      "description": "Lightweight liveness probe independent of tool availability. Infers 'maybe gone' from kanban run-history freshness + captured-turn recency + health-probe evidence files.",
+      "check_method": "Three probes combined: (1) Kanban run-history: `task_runs` in shared kanban.db READ-ONLY; last `started_at` per profile. (2) Captured turns: `request_dump_*.json` under <HERMES_HOME>/profiles/<name>/sessions/ or sessions/ for default (same source check_recall.py uses). (3) Health-probe evidence files: <team-health>/evidence/*.json for the profile. Verdict: GREEN if kanban run fresh AND (turns or evidence fresh) inside --window; YELLOW if something found but stale; RED if nothing found at all.",
+      "evidence_source": "kanban.db task_runs (read-only) + request_dump_*.json (filesystem mtime) + team-health evidence dir",
+      "config": {
+      "default_window_hours": 168,
+      "config_flag": "--window",
+      "description": "Freshness window in hours (default: 168h = 7 days). Team-configurable per spec §2.2 D2."
+      },
+      "verdicts": {
+      "green": "Last kanban run within window AND (captured-turns or evidence files) also fresh inside window",
+      "yellow": "Something found (runs/turns/evidence) but all outside window — stale but not definitively gone",
+      "red": "No kanban runs, captured turns, or evidence files found at all — possibly never existed"
+      },
+      "exit_codes": {
+      "0": "green",
+      "1": "yellow",
+      "2": "red",
+      "3": "could not run (DB/filesystem unreadable or profile directory missing)"
+      },
+      "metrics": {
+      "profile": "string",
+      "window_hours": "number",
+      "window_edge": "ISO-8601 timestamp",
+      "last_kanban_run": "ISO-8601 timestamp or 'none'",
+      "captured_turns": "number",
+      "total_dumps_on_disk": "number",
+      "turns_status": "string (last turn ISO + age in h)",
+      "evidence_files": "number",
+      "evidence_status": "string",
+      "maybe_gone": "boolean (true when red or yellow)",
+      "verdict": "green|yellow|red"
+      }
+      },
+      {
       "id": "task-completion-rate",
       "name": "Task Completion Rate",
       "scope": "workflow-efficiency",
