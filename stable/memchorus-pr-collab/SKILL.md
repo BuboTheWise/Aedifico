@@ -271,7 +271,7 @@ When full-suite runs show failures but every failing file passes 100% individual
 
 ### Gateway `-I` Isolation Pitfall (user-site invisible)
 
-The Hermes gateway runs Python with `-I` (isolated mode): `~/.local` user-site is NOT on its path. Packages installed with `--break-system-packages` into user-site fix shell/venv runs but leave gateway in-process checks (doctor `inprocess_interpreter`) red. Install the package into the gateway interpreter's own site-packages, then verify with the gateway's exact invocation (`python -I -c "import <pkg>..."`).
+The Hermes gateway runs Python with `-I` (isolated mode): `~/.local` user-site is NOT on its path. Packages installed with `--break-system-packages` into user-site fix shell/venv runs but leave gateway in-process checks (doctor `inprocess_interpreter`) red. Install the package into the gateway interpreter's own site-packages, then verify with the gateway's exact invocation (`python -I -c "import <pkg>..."`). **Install WITH dependencies and verify the full import chain, not just the top-level distribution:** a re-provision wipes the whole pip layer, and a repair that restores only the top-level package can leave the runtime broken at the first missing dep. Verify with the chain the runtime actually uses, e.g. `python -I -c "import memchorus; from memchorus.orchestrator import MemoryOrchestrator"` (verified 2026-12-10 after a tools-python re-provision wiped memchorus + pyyaml + pydantic from the gateway interpreter).
 
 ### Pre-Existing-Failure Pitfall (attribution without proof)
 
