@@ -1,0 +1,371 @@
+{
+  "profile": "nyarlathotep",
+  "scope": "daily-project-sweep",
+  "check": "daily-project-sweep",
+  "time": "2026-12-11T07:57:46.917357+00:00",
+  "result": {
+    "status": "yellow",
+    "details": "All sync/hygiene/OPSEC/cron/queue/balance checks green; 2 findings: Polygraph main test suite 17F/131P; oracle sdlc-review skill 1.1.1 vs canonical 1.1.2"
+  },
+  "findings": {
+    "clone_freshness": {
+      "status": "green",
+      "repos": {
+        "Aedifico": {
+          "branch": "main",
+          "head": "7a06477",
+          "behind": 0,
+          "ahead": 0,
+          "dirty": 0
+        },
+        "Polygraph": {
+          "branch": "main",
+          "head": "218fe87",
+          "behind": 0,
+          "ahead": 0,
+          "dirty": 0
+        },
+        "Pithos": {
+          "branch": "main",
+          "head": "efc4bed",
+          "behind": 0,
+          "ahead": 0,
+          "dirty": 0
+        },
+        "MemChorus": {
+          "branch": "master",
+          "head": "7676807",
+          "behind": 0,
+          "ahead": 0,
+          "dirty": 0
+        }
+      }
+    },
+    "branch_hygiene": {
+      "status": "green",
+      "details": "All 4 own repos hold exactly one remote branch (the default branch). Autonomous Dev Cycle end state intact.",
+      "metrics": {
+        "repos_checked": 4,
+        "repos_clean": 4,
+        "violations": 0,
+        "warnings": 0,
+        "unverified": 0,
+        "per_repo_branch_counts": {
+          "Aedifico": 1,
+          "MemChorus": 1,
+          "Polygraph": 1,
+          "Pithos": 1
+        },
+        "total_extra_branches": 0,
+        "owner": "BuboTheWise"
+      }
+    },
+    "open_prs": {
+      "status": "green",
+      "details": "0 open PRs across Aedifico, Polygraph, Pithos, MemChorus"
+    },
+    "memchorus_version": {
+      "status": "green",
+      "installed": "2.0.82",
+      "latest_tag": "v2.0.82",
+      "serving_venv": "~/.hermes/tools/mempalace-mcp-venv",
+      "mempalace": "3.12.0"
+    },
+    "skill_version_drift": {
+      "status": "yellow",
+      "details": "oracle profile: sdlc-review 1.1.1 vs canonical 1.1.2; all dev-pool profiles (bubo/cthugha/glaux/grok/nyarlathotep) match canonical for team-dev-process 0.1.20, daily-project-sweep 0.3.0, team-health 0.1.0; team-cron-registry 0.1.1 present on nyarlathotep + canonical only (not yet rolled out, by design)"
+    },
+    "queue_health": {
+      "status": "green",
+      "counts": {
+        "ready": 0,
+        "running": 1,
+        "blocked": 0,
+        "todo": 0,
+        "review": 0,
+        "triage": 0
+      },
+      "details": "1 running (t_9b6b6fe9 glaux Loop MVP, heartbeat fresh); 0 blocked; 0 stale"
+    },
+    "cron_registry": {
+      "status": "green",
+      "details": "5/5 live jobs match registry (daily-project-sweep 30 22, team-health-report-daily 0 8, memchorus-pr-collab-daily 0 22, PR Comment Monitor 0 4, edification-independent-pass 30 4); known placement gap (edification all-members by design, orchestrator-only live) unchanged"
+    },
+    "opsec": {
+      "scan": "opsec",
+      "ts": "2026-12-11T07:53:48Z",
+      "root": "/home/stefan/Projects",
+      "gates": [
+        "home-path",
+        "retired-repo",
+        "real-name",
+        "commit-msg"
+      ],
+      "repos": [
+        {
+          "repo": "Aedifico",
+          "status": "pass",
+          "gates": [
+            {
+              "gate": "home-path",
+              "status": "pass",
+              "hits": 0,
+              "files": [],
+              "violations": [],
+              "detail_truncated": false
+            },
+            {
+              "gate": "retired-repo",
+              "status": "pass",
+              "hits": 0,
+              "files": [],
+              "violations": [],
+              "detail_truncated": false
+            },
+            {
+              "gate": "real-name",
+              "status": "pass",
+              "hits": 0,
+              "files": [],
+              "violations": [],
+              "detail_truncated": false
+            },
+            {
+              "gate": "commit-msg",
+              "status": "pass",
+              "hits": 0,
+              "range": "7a06477c7c28b61e2b33e02907bbd63c0cea338d..HEAD",
+              "source": "marker",
+              "commits_checked": 1,
+              "violations": []
+            }
+          ],
+          "violations": []
+        },
+        {
+          "repo": "Pithos",
+          "status": "pass",
+          "gates": [
+            {
+              "gate": "home-path",
+              "status": "pass",
+              "hits": 0,
+              "files": [],
+              "violations": [],
+              "detail_truncated": false
+            },
+            {
+              "gate": "retired-repo",
+              "status": "pass",
+              "hits": 0,
+              "files": [],
+              "violations": [],
+              "detail_truncated": false
+            },
+            {
+              "gate": "real-name",
+              "status": "pass",
+              "hits": 0,
+              "files": [],
+              "violations": [],
+              "detail_truncated": false
+            },
+            {
+              "gate": "commit-msg",
+              "status": "pass",
+              "hits": 0,
+              "range": "efc4bed4",
+              "source": "marker",
+              "commits_checked": 0,
+              "violations": []
+            }
+          ],
+          "violations": []
+        },
+        {
+          "repo": "MemChorus",
+          "status": "pass",
+          "gates": [
+            {
+              "gate": "home-path",
+              "status": "pass",
+              "hits": 0,
+              "files": [],
+              "violations": [],
+              "detail_truncated": false
+            },
+            {
+              "gate": "retired-repo",
+              "status": "pass",
+              "hits": 0,
+              "files": [],
+              "violations": [],
+              "detail_truncated": false
+            },
+            {
+              "gate": "real-name",
+              "status": "pass",
+              "hits": 0,
+              "files": [],
+              "violations": [],
+              "detail_truncated": false
+            },
+            {
+              "gate": "commit-msg",
+              "status": "pass",
+              "hits": 0,
+              "range": "76768076",
+              "source": "marker",
+              "commits_checked": 0,
+              "violations": []
+            }
+          ],
+          "violations": []
+        },
+        {
+          "repo": "Polygraph",
+          "status": "pass",
+          "gates": [
+            {
+              "gate": "home-path",
+              "status": "pass",
+              "hits": 0,
+              "files": [],
+              "violations": [],
+              "detail_truncated": false
+            },
+            {
+              "gate": "retired-repo",
+              "status": "pass",
+              "hits": 0,
+              "files": [],
+              "violations": [],
+              "detail_truncated": false
+            },
+            {
+              "gate": "real-name",
+              "status": "pass",
+              "hits": 0,
+              "files": [],
+              "violations": [],
+              "detail_truncated": false
+            },
+            {
+              "gate": "commit-msg",
+              "status": "pass",
+              "hits": 0,
+              "range": "218fe872",
+              "source": "marker",
+              "commits_checked": 0,
+              "violations": []
+            }
+          ],
+          "violations": []
+        }
+      ],
+      "status": "pass"
+    },
+    "idle_balance": {
+      "profile": "orchestrator",
+      "scope": "idle-balance",
+      "check": "idle-balance",
+      "result": {
+        "status": "green",
+        "details": "No idle members: all 4 pool member(s) show activity or own work in the last 7d.",
+        "metrics": {
+          "window_days": 7,
+          "pool": [
+            "bubo",
+            "cthugha",
+            "glaux",
+            "grok"
+          ],
+          "flagged": [],
+          "members": {
+            "bubo": {
+              "status": "green",
+              "idle": false,
+              "activity_window": {
+                "claimed": 90,
+                "completed": 83
+              },
+              "own_queue": {
+                "ready": 0,
+                "running": 0,
+                "todo": 0,
+                "blocked": 0
+              },
+              "work_elsewhere": 0,
+              "last_activity": "2026-12-11T05:59:30Z",
+              "recommendation": null
+            },
+            "cthugha": {
+              "status": "green",
+              "idle": false,
+              "activity_window": {
+                "claimed": 114,
+                "completed": 69
+              },
+              "own_queue": {
+                "ready": 0,
+                "running": 0,
+                "todo": 0,
+                "blocked": 0
+              },
+              "work_elsewhere": 0,
+              "last_activity": "2026-12-11T06:27:16Z",
+              "recommendation": null
+            },
+            "glaux": {
+              "status": "green",
+              "idle": false,
+              "activity_window": {
+                "claimed": 102,
+                "completed": 63
+              },
+              "own_queue": {
+                "ready": 0,
+                "running": 0,
+                "todo": 0,
+                "blocked": 0
+              },
+              "work_elsewhere": 0,
+              "last_activity": "2026-12-11T07:49:04Z",
+              "recommendation": null
+            },
+            "grok": {
+              "status": "green",
+              "idle": false,
+              "activity_window": {
+                "claimed": 6,
+                "completed": 6
+              },
+              "own_queue": {
+                "ready": 0,
+                "running": 0,
+                "todo": 0,
+                "blocked": 0
+              },
+              "work_elsewhere": 0,
+              "last_activity": "2026-12-11T05:47:04Z",
+              "recommendation": null
+            }
+          }
+        }
+      },
+      "time": "2026-12-11T07:53:49Z",
+      "_evidence": {
+        "source": "kanban board (read-only sqlite)",
+        "db": "/home/stefan/.hermes/kanban.db",
+        "window_days": 7,
+        "idle_definition": "claimed+completed == 0 in window AND no own ready/running/todo/blocked work",
+        "note": "report only \u2014 no dispatch, routing, or board mutation (loop MVP D2 consumes this)"
+      }
+    },
+    "polygraph_tests": {
+      "status": "yellow",
+      "details": "main @ 218fe87: 17 failed / 131 passed / 17 skipped; classes: tests/test_artifacts.py NameError 'TestResult' not defined (:267), tests/test_cli.py endpoint canonicalization '//chat' assertions, tests/test_validate_cli.py, tests/integration/test_verify.py battery tests",
+      "card": "pending"
+    }
+  }
+}
