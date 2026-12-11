@@ -1,11 +1,11 @@
 ---
 name: daily-project-sweep
-description: "Nightly drift sweep: clone freshness, branch hygiene, open-PR audit, MemChorus/skill version drift, cron registry audit, queue health, OPSEC leak gates."
-version: 0.2.2
+description: "Nightly drift sweep: clone freshness, branch hygiene, open-PR audit, MemChorus/skill version drift, cron registry audit, queue health, idle-member balance, OPSEC leak gates."
+version: 0.3.0
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
-    tags: [sweep, verification, version-check, memchorus, polygraph, aedifico, pithos, branch-hygiene, cron-registry, opsec]
+    tags: [sweep, verification, version-check, memchorus, polygraph, aedifico, pithos, branch-hygiene, cron-registry, idle-balance, opsec]
     related_skills:
       - team-dev-process
       - team-cron-registry
@@ -135,7 +135,26 @@ Own repos should hold ZERO open PRs (direct-push policy). Any open PR: review th
 
 `kanban_list` — count tasks by status; flag running tasks older than 2h (stale) and all blocked tasks. Stale/blocked items get a card or a steer, not silence.
 
-### Step 8: Cron Registry Drift + Placement Audit
+### Step 8: Idle-Member Balance Check
+
+Per-profile workload balance over a trailing 7-day window for the dev pool (bubo/cthugha/glaux/grok). **Report only — no dispatch, routing, or board mutation**: the loop MVP (D2 liveness + routing) consumes this report; do not duplicate its logic here.
+
+```bash
+# Human report; exit 0 = green (no idle flags), 1 = idle member(s) flagged, 2 = env error
+python3 ~/Projects/Aedifico/stable/daily-project-sweep/scripts/idle_balance_check.py
+# Machine-readable (shared evidence schema), for the Step 11 evidence file
+python3 ~/Projects/Aedifico/stable/daily-project-sweep/scripts/idle_balance_check.py --json
+```
+
+The board is opened **read-only** (safe alongside the live dispatcher). Per member: claimed/completed activity in the window + own queue (ready/running/todo/blocked).
+
+- **red** — idle (zero activity in the window AND no own work in any non-terminal status) while ready/running tasks sit on OTHER pool members' queues → rebalance recommendation in the report: prefer that member for new ready work (team-dev-process *Workload Balance* rules).
+- **yellow** — idle but the whole pool is quiet → informational; note for next intake, nothing to rebalance.
+- **green** — every pool member shows activity or owns work.
+
+**Card rule:** unlike the other checks above, a red balance line does NOT open a FIX card — it is a routing hint consumed at the next task assignment, not a failure. (Env errors — board missing/unreadable — do get a card, like any other check.)
+
+### Step 9: Cron Registry Drift + Placement Audit
 
 Compare live scheduler state against the registry of record (`team-cron-registry` skill, `stable/team-cron-registry/config/registry.json`):
 
@@ -146,14 +165,14 @@ Compare live scheduler state against the registry of record (`team-cron-registry
 
 Flag: live jobs missing from the registry, registry jobs not live, schedule drift, placement-policy violations (shared-state jobs must be orchestrator-only; per-profile audits belong on all members). Findings become cards — never silent fixes. After any live job change, update `registry.json` in the same commit (registry-first rule).
 
-### Step 9: OPSEC Scan (Leak Gates)
+### Step 10: OPSEC Scan (Leak Gates)
 
 Scripted gates over the TRACKED files of all four own repos (expected: **0** hits each), plus a forward-looking commit-message gate:
 
 ```bash
 # Human report; exit 0 = all pass, 1 = gate failure(s)
 python3 ~/Projects/Aedifico/stable/daily-project-sweep/scripts/opsec_scan.py
-# Machine-readable, for the Step 10 evidence file
+# Machine-readable, for the Step 11 evidence file
 python3 ~/Projects/Aedifico/stable/daily-project-sweep/scripts/opsec_scan.py --json
 ```
 
@@ -167,9 +186,9 @@ Gates (per repo):
 
 Expected: **PASS** on all four repos. Drift → same-day FIX card with the violating lines in the card body; never bundle repo failures into one card.
 
-### Step 10: Evidence + Report
+### Step 11: Evidence + Report
 
-Write all findings to `team-health/evidence/sweep-<YYYYMMDD>.json` (embed the `opsec_scan.py --json` output as the `opsec` key), then `git add` + commit + push as BuboTheWise. Produce the structured report below; keep the final response under 200 words.
+Write all findings to `team-health/evidence/sweep-<YYYYMMDD>.json` (embed the `opsec_scan.py --json` output as the `opsec` key and the `idle_balance_check.py --json` output as the `idle_balance` key), then `git add` + commit + push as BuboTheWise. Produce the structured report below; keep the final response under 200 words.
 
 ## Reporting Format
 
@@ -184,13 +203,14 @@ After completing all checks, produce a single structured report:
            stable/version 0.1.8 ≠ HEAD/main version 0.2.1
 ⚠ Branch hygiene: Aedifico=1 ✓, MemChorus=1 ✓, Polygraph=3 ✗ [main, feat/x, fix/y], Pithos=2 ✗ [main, dev]
 ⚠ Cron registry: 5 live jobs match registry ✓ (placement gap: edification-independent-pass orchestrator-only, by design pending rollout)
+⚠ Idle balance: glaux idle 7d while 4 ready/running elsewhere → prefer glaux for new ready work
 ✓ OPSEC: 4/4 repos PASS (home-path, retired-repo, real-name, commit-msg all 0 hits)
 
 === Status ===
-All critical: PASS  | MemChorus OK, Polygraph DRIFT, Aedifico OK, Branch-hygiene RED (2 repos)
+All critical: PASS  | MemChorus OK, Polygraph DRIFT, Aedifico OK, Branch-hygiene RED (2 repos), Balance: 1 flagged
 ```
 
-The **Branch hygiene** line always lists the per-repo remote branch count and, for any count > 1, the branch names. The **OPSEC** line always lists per-repo pass/fail with the failing gate names; violating lines go in the evidence JSON and in any FIX card.
+The **Branch hygiene** line always lists the per-repo remote branch count and, for any count > 1, the branch names. The **Idle balance** line always reports the pool verdict: green = "all N pool members active (7d window)"; red/yellow = which member(s) are idle, what work sits elsewhere, and the rebalance recommendation. The **OPSEC** line always lists per-repo pass/fail with the failing gate names; violating lines go in the evidence JSON and in any FIX card.
 
 If ANY check fails, **open a kanban task** with `task_type: RUN` describing the specific failure(s). Do not bundle failures from different projects into one task.
 

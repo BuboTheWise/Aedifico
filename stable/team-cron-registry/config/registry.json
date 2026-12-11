@@ -1,6 +1,6 @@
 {
-  "registry_version": "0.1.0",
-  "updated": "2026-12-10",
+  "registry_version": "0.1.1",
+  "updated": "2026-12-11",
   "note": "Canonical INTENT for team-health cron jobs. Live state is queried at runtime (cronjob_manage list per profile); this file is the documented contract the nightly sweep diffs against. OPSEC: no secrets, no absolute home paths, no palace/DB paths, roles not hostnames.",
   "placement_policy": {
     "orchestrator": "Runs on the coordinating profile only. For jobs that write shared global state: kanban board, GitHub remotes, shared evidence dirs, team-wide reports.",
@@ -14,7 +14,7 @@
       "placement": "orchestrator",
       "skills": ["daily-project-sweep", "team-health"],
       "deliver": "orchestrator-inbox",
-      "purpose": "Repo drift (clone vs origin), branch-hygiene end state (1 remote branch per own repo), open-PR audit, MemChorus version parity, skill-version drift across profiles, kanban queue staleness; writes evidence JSON to team-health/evidence/ and files triage cards for drift."
+      "purpose": "Repo drift (clone vs origin), branch-hygiene end state (1 remote branch per own repo), open-PR audit, MemChorus version parity, skill-version drift across profiles, kanban queue staleness, idle-member balance report (dev pool, trailing 7d window, report-only — routing consumes it, no board mutation); writes evidence JSON to team-health/evidence/ and files triage cards for drift."
     },
     {
       "name": "team-health-report-daily",

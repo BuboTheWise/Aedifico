@@ -265,7 +265,7 @@ def main() -> int:
         n_fail = sum(1 for r in results if r["status"] != "pass")
         print(f"=== Status === {len(results) - n_fail}/{len(results)} repos PASS")
         if n_fail:
-            print("Drift → same-day FIX card (per daily-project-sweep Step 9).")
+            print("Drift → same-day FIX card (per daily-project-sweep Step 10).")
 
     return 0 if overall == "pass" else 1
 

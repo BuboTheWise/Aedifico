@@ -1,7 +1,7 @@
 ---
 name: team-cron-registry
 description: Canonical registry of team-health cron jobs — placement policy (orchestrator vs all-members) and drift prevention.
-version: 0.1.0
+version: 0.1.1
 author: BuboTheWise, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -46,11 +46,11 @@ Rules:
 
 ## Current registry
 
-See `config/registry.json` (canonical). Summary as of v0.1.0:
+See `config/registry.json` (canonical). Summary as of v0.1.1:
 
 | Job | Schedule (PST) | Placement | Purpose |
 |-----|----------------|-----------|---------|
-| `daily-project-sweep` | 22:30 daily | orchestrator | Repo drift (clone vs origin), branch-hygiene end state (1 remote branch), open-PR audit, MemChorus version parity, skill-version drift across profiles, kanban queue staleness; writes evidence JSON |
+| `daily-project-sweep` | 22:30 daily | orchestrator | Repo drift (clone vs origin), branch-hygiene end state (1 remote branch), open-PR audit, MemChorus version parity, skill-version drift across profiles, kanban queue staleness, idle-member balance report (report-only); writes evidence JSON |
 | `team-health-report-daily` | 08:00 daily | orchestrator | Kanban metrics dashboard / team health report |
 | `memchorus-pr-collab-daily` | 22:00 daily | orchestrator | MemChorus work intake + PR responsiveness |
 | `PR Comment Monitor` | 04:00 daily | orchestrator | Third-party PR review comments needing replies (single gh identity) |
@@ -77,6 +77,9 @@ cp -r stable/team-cron-registry ~/.hermes/skills/team-cron-registry
 The registry JSON is read by the `daily-project-sweep` cron job (step: cron registry drift check). Any profile may run the check manually: list live jobs, diff against `config/registry.json`, report deltas.
 
 ## Changelog
+
+### v0.1.1 (2026-12-11)
+- `daily-project-sweep` purpose extended: now also emits the idle-member balance report (dev pool, trailing 7d window, report-only — no board mutation; the loop MVP routing consumes it). Schedule and placement unchanged (orchestrator, 22:30 America/Los_Angeles).
 
 ### v0.1.0 (2026-12-10)
 - Initial canonical registry: 5 live team-health jobs, placement policy, drift-prevention rules, OPSEC rules.

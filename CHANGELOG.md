@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 — 2026-12-11
+
+**Idle-Member Balance Check (workload balance)**
+- New `stable/daily-project-sweep/scripts/idle_balance_check.py` — read-only balance check over the shared kanban board: per dev-pool member (bubo/cthugha/glaux/grok), claimed/completed activity over a trailing 7-day window plus own queue (ready/running/todo/blocked). **red** = idle while ready/running work sits on other pool members' queues → rebalance recommendation (prefer that member for new ready work); **yellow** = idle but pool quiet → informational; **green** = no idle members. Human report + `--json` (shared evidence schema `{profile, scope, check, result, time}`); exit 0/1/2; `--pool` / `--window-days` overrides. **Report-only** — no dispatch, routing, or board mutation; the loop MVP (D2 liveness + routing) consumes this report, not the other way round.
+- `daily-project-sweep` 0.2.2 → 0.3.0: new **Step 8 Idle-Member Balance Check** (subsequent steps renumbered — OPSEC scan is now Step 10, Evidence + Report is Step 11; cross-references in `opsec_scan.py` and `team-dev-process` updated); reporting format gains an **Idle balance** line with an always-present pool verdict; Step 11 embeds the `--json` output in the evidence file as `idle_balance`. Card rule: a red balance line is a routing hint, not a failure — it does NOT open a FIX card (environment errors do, like any other check).
+- `team-dev-process` 0.1.19 → 0.1.20: new **Workload Balance (Idle-First Routing)** rules — before creating/dispatching NEW ready work, an idle pool member (0 activity in 7d, no own non-terminal work) is preferred for it; standing scope fence **grok = lightweight validator/QA only** (a routing default, not a hard ban — promote on evidence); failures/uncertainty surface as blocked (needs_input/capability) or review cards, never a silent stall; balance reports state + recommendation, never a member-vs-member score.
+- Fixed 3 pre-existing OPSEC leaks in `team-health/evidence/` (absolute home paths in the completion + polygraph evidence JSONs → `~/`); Aedifico now reads 0/0/0 on its own file-content gates.
+- `team-cron-registry` 0.1.0 → 0.1.1: registered the sweep job's extended scope (idle-member balance report) in `config/registry.json` + SKILL table/changelog. Schedule and placement unchanged — registry-first rule 1 satisfied in the same commit.
+
 ## 0.3.1 — 2026-12-10
 
 **Standing OPSEC Scan Job**

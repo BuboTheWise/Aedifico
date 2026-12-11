@@ -17,11 +17,11 @@
   },
   "time": "2026-12-11T01:14:20Z",
   "_evidence": {
-    "polygraph_repo": "/home/stefan/Projects/Polygraph",
+    "polygraph_repo": "~/Projects/Polygraph",
     "github_repo": "BuboTheWise/Polygraph",
     "cli_probe": {
       "command": "python3 run_polygraph.py --help",
-      "script_path": "/home/stefan/Projects/Polygraph/scripts/run_polygraph.py",
+      "script_path": "~/Projects/Polygraph/scripts/run_polygraph.py",
       "script_exists": true,
       "ran": true,
       "exit_code": 0,

@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.19
+version: 0.1.20
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -200,7 +200,16 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 - **Default `~/`, never `/home/<user>/...`** in prompts, cron job text, card bodies, specs, skill docs, evidence files, and commit messages. Absolute home paths bake the username and directory layout into everything committed, published, or echoed into reports — that is an OPSEC leak, and it is a habit we have repeatedly violated.
 - Absolute paths are justified ONLY where `~` will not expand: scheduler config fields (cron `workdir`), OS/system config, or a tool that demonstrably does not expand `~`. Even then, prefer placeholders (`$AED`, `<PROFILE>`) in shared content.
 - **Python code:** derive paths from `__file__` (`Path(__file__).resolve().parent`) or `Path.home()` / `os.path.expanduser('~/...')` — never hardcode the home directory. A hardcoded absolute path breaks portability (CI, other machines, other users) as well as leaking.
-- **Audit gate:** `git grep -lE '/home/[a-z]' <repo>` over tracked content must return 0 files — the regex matches real home paths, so rule/placeholder docs (`/home/<user>`) stay clean. The nightly sweep runs this (daily-project-sweep Step 9). Drift → same-day FIX card.
+- **Audit gate:** `git grep -lE '/home/[a-z]' <repo>` over tracked content must return 0 files — the regex matches real home paths, so rule/placeholder docs (`/home/<user>`) stay clean. The nightly sweep runs this (daily-project-sweep Step 10). Drift → same-day FIX card.
+
+## Workload Balance (Idle-First Routing)
+
+The dev pool is **bubo / cthugha / glaux / grok** (nyarlathotep orchestrates, not in the pool). No member should sit idle while work waits on the board — idle capacity with ready work elsewhere is a routing failure, and it is measured, not assumed:
+
+- **Idle-first routing:** before creating or dispatching NEW ready work, check whether any pool member is idle — zero claimed/completed tasks in the trailing 7 days with no own work in any non-terminal status — while ready/running tasks sit on other members' queues. If so, **prefer that idle member for the new work** (assign or steer to it) before giving more to already-busy members. The nightly `daily-project-sweep` (Step 8) emits this balance report with the rebalance recommendation; the check is REPORT-ONLY (no dispatch, no board mutation) — routing consumes the report at assignment time.
+- **Member scope fences:** assign scope by demonstrated capability (see *Roles & Priority*). Standing fence: **grok = lightweight validator/QA only** — validation passes, QA runs, small RUN cards; heavy dev work routes to the other pool members. A scope fence is a routing default, not a hard ban: promote a member's scope when evidence shows capability.
+- **Failures surface, never silent:** a failure or uncertainty on any card becomes a **blocked (needs_input/capability) or review card** with the reason — never a silent stall. This includes being *stuck idle while your own queue holds ready work*: that is a flag in the balance report, not a quiet state; the member (or the next assignment) must surface it.
+- **Balance is not a scoreboard:** the check reports state and a recommendation; it does not score members against each other. The evidence line uses the shared schema (`{profile, scope, check, result, time}`) and lands in `team-health/evidence/` like every other health check.
 
 ## Canonical Repo Migration & Skill Sync
 
