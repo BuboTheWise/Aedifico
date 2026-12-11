@@ -7,7 +7,7 @@ Background (2026-12-11): a `hermes update` reinstalled memchorus into the tools-
 
 This script:
   1. Finds the tools-venv python interpreter.
-  2. Verifies `import memchorus.orchestrator` AND `import yaml, pydantic, opentelemetry.api`
+  2. Verifies `import memchorus.orchestrator` AND `import yaml, pydantic, opentelemetry.trace`
      resolve; fails loudly if any import is missing.
   3. Auto-heals by reinstalling memchorus with all deps via pip into the tools-venv,
      then re-running the import check.
@@ -44,7 +44,7 @@ _REQUIRED_IMPORTS = [
     "memchorus.orchestrator",
     "yaml",
     "pydantic",
-    "opentelemetry.api",
+    "opentelemetry.trace",
 ]
 
 # ------------------------------------------------------------------ utils ----
@@ -84,6 +84,9 @@ def check_imports(venv_python: Path) -> tuple[bool, list[dict]]:
 
     Returns (all_ok, list of failed imports with module names and errors).
     """
+    # Run with PYTHONPATH stripped so the venv itself—not the agent shell—
+    # determines whether imports resolve.  Strip PYTHONPATH but keep PATH.
+    _env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH",)}
     import_check_cmd = [
         str(venv_python),
         "-c",
@@ -91,7 +94,8 @@ def check_imports(venv_python: Path) -> tuple[bool, list[dict]]:
             [f"import {m}" for m in _REQUIRED_IMPORTS]
         ),
     ]
-    rc, _out, err = run(import_check_cmd)
+    p = subprocess.run(import_check_cmd, capture_output=True, text=True, timeout=120, env=_env)
+    rc, _out, err = p.returncode, p.stdout.strip(), p.stderr.strip()
     if rc == 0:
         return True, []
 
@@ -99,7 +103,8 @@ def check_imports(venv_python: Path) -> tuple[bool, list[dict]]:
     # Try each import individually to pinpoint
     for mod in _REQUIRED_IMPORTS:
         single_cmd = [str(venv_python), "-c", f"import {mod}"]
-        rc_single, _, err_single = run(single_cmd)
+        p = subprocess.run(single_cmd, capture_output=True, text=True, timeout=120, env=_env)
+        rc_single, _, err_single = p.returncode, p.stdout.strip(), p.stderr.strip()
         if rc_single != 0:
             # Extract the ModuleNotFoundError message
             err_msg = err_single.strip() if err_single else f"ImportError (rc={rc_single})"
@@ -108,10 +113,23 @@ def check_imports(venv_python: Path) -> tuple[bool, list[dict]]:
     return False, failures
 
 
+# Map module prefixes (from _REQUIRED_IMPORTS) to their pip package names.
+# e.g. "yaml" → "pyyaml", "opentelemetry.trace" → "opentelemetry-api".
+_MODULE_TO_PKG: dict[str, str] = {
+    "memchorus": "memchorus",
+    "yaml": "pyyaml",
+    "pydantic": "pydantic",
+    "opentelemetry": "opentelemetry-api",
+}
+
+
 def auto_heal(venv_python: Path) -> bool:
     """Attempt to reinstall memchorus with all deps into the tools venv.
 
-    Runs: pip install git+https://github.com/BuboTheWise/MemChorus
+    Step 1: pip install MemChorus (full install with deps).
+    Step 2: If imports still fail after step 1, force-reinstall each
+            remaining failing package with --force-reinstall so pip
+            replaces dist-info-only / corrupt installs.
     Then re-runs the import check.
     """
     pip_cmd = [
@@ -130,19 +148,50 @@ def auto_heal(venv_python: Path) -> bool:
         print(f"  stderr: {err[:500]}", file=sys.stderr)
         return False
 
-    # Re-run import check after install
+    # Re-run import check after initial install
     all_ok, failures = check_imports(venv_python)
     if all_ok:
         print("  Auto-heal SUCCESS: all imports resolve.", file=sys.stderr)
         return True
-    else:
+
+    # Step 2: force-reinstall each remaining failing package.
+    # dist-info present but module files missing is a state pip can't fix
+    # with a plain reinstall; --force-reinstall forces re-extraction.
+    for f in failures:
+        pkg = _MODULE_TO_PKG.get(f["module"], f["module"].split(".")[0])
+        reinstall_cmd = [
+            str(venv_python),
+            "-m",
+            "pip",
+            "install",
+            "--force-reinstall",
+            "-q",
+            pkg,
+        ]
         print(
-            f"  Auto-heal incomplete: {len(failures)} import(s) still failing.",
+            f"  Force-reinstalling package '{pkg}' for failed module '{f['module']}'",
             file=sys.stderr,
         )
-        for f in failures:
-            print(f"    {f['module']}: {f['error']}", file=sys.stderr)
-        return False
+        rc_r, _, err_r = run(reinstall_cmd, timeout=120)
+        if rc_r != 0:
+            print(
+                f"  Force-reinstall of '{pkg}' failed (rc={rc_r}): {err_r[:500]}",
+                file=sys.stderr,
+            )
+
+    # Final import check
+    all_ok, failures = check_imports(venv_python)
+    if all_ok:
+        print("  Auto-heal SUCCESS: all imports resolve.", file=sys.stderr)
+        return True
+
+    print(
+        f"  Auto-heal incomplete: {len(failures)} import(s) still failing.",
+        file=sys.stderr,
+    )
+    for f in failures:
+        print(f"    {f['module']}: {f['error']}", file=sys.stderr)
+    return False
 
 
 def check_hermes_agent_drift(hermes_agent_dir: Path) -> dict | None:

@@ -95,7 +95,7 @@
     "opsec": {
       "scan": "opsec",
       "ts": "2026-12-11T07:53:48Z",
-      "root": "/home/stefan/Projects",
+      "root": "~/Projects",
       "gates": [
         "home-path",
         "retired-repo",
@@ -357,7 +357,7 @@
       "time": "2026-12-11T07:53:49Z",
       "_evidence": {
         "source": "kanban board (read-only sqlite)",
-        "db": "/home/stefan/.hermes/kanban.db",
+        "db": "~/.hermes/kanban.db",
         "window_days": 7,
         "idle_definition": "claimed+completed == 0 in window AND no own ready/running/todo/blocked work",
         "note": "report only \u2014 no dispatch, routing, or board mutation (loop MVP D2 consumes this)"
