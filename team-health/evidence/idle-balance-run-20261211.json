@@ -1,0 +1,96 @@
+{
+  "profile": "cthugha",
+  "scope": "idle-balance",
+  "check": "idle-balance",
+  "result": {
+    "status": "green",
+    "details": "No idle members: all 4 pool member(s) show activity or own work in the last 7d.",
+    "metrics": {
+      "window_days": 7,
+      "pool": [
+        "bubo",
+        "cthugha",
+        "glaux",
+        "grok"
+      ],
+      "flagged": [],
+      "members": {
+        "bubo": {
+          "status": "green",
+          "idle": false,
+          "activity_window": {
+            "claimed": 90,
+            "completed": 83
+          },
+          "own_queue": {
+            "ready": 0,
+            "running": 1,
+            "todo": 0,
+            "blocked": 0
+          },
+          "work_elsewhere": 4,
+          "last_activity": "2026-12-11T05:26:19Z",
+          "recommendation": null
+        },
+        "cthugha": {
+          "status": "green",
+          "idle": false,
+          "activity_window": {
+            "claimed": 115,
+            "completed": 67
+          },
+          "own_queue": {
+            "ready": 0,
+            "running": 1,
+            "todo": 0,
+            "blocked": 0
+          },
+          "work_elsewhere": 4,
+          "last_activity": "2026-12-11T05:03:16Z",
+          "recommendation": null
+        },
+        "glaux": {
+          "status": "green",
+          "idle": false,
+          "activity_window": {
+            "claimed": 100,
+            "completed": 61
+          },
+          "own_queue": {
+            "ready": 1,
+            "running": 1,
+            "todo": 1,
+            "blocked": 0
+          },
+          "work_elsewhere": 3,
+          "last_activity": "2026-12-11T05:03:16Z",
+          "recommendation": null
+        },
+        "grok": {
+          "status": "green",
+          "idle": false,
+          "activity_window": {
+            "claimed": 6,
+            "completed": 5
+          },
+          "own_queue": {
+            "ready": 0,
+            "running": 1,
+            "todo": 0,
+            "blocked": 0
+          },
+          "work_elsewhere": 4,
+          "last_activity": "2026-12-11T05:03:16Z",
+          "recommendation": null
+        }
+      }
+    }
+  },
+  "time": "2026-12-11T05:35:04Z",
+  "_evidence": {
+    "source": "~/.hermes/kanban.db (tasks + task_events, read-only) via stable/daily-project-sweep/scripts/idle_balance_check.py",
+    "owner": "BuboTheWise",
+    "policy": "team-dev-process v0.1.20 Workload Balance: idle = 0 claimed+completed events in trailing window AND no own non-terminal work; red = idle while ready/running work sits on other members' queues; report-only (loop MVP D2 routing consumes it, no board mutation)",
+    "card": "t_8b13d5f8"
+  }
+}
