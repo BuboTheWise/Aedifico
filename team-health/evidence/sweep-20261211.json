@@ -73,7 +73,8 @@
     },
     "skill_version_drift": {
       "status": "yellow",
-      "details": "oracle profile: sdlc-review 1.1.1 vs canonical 1.1.2; all dev-pool profiles (bubo/cthugha/glaux/grok/nyarlathotep) match canonical for team-dev-process 0.1.20, daily-project-sweep 0.3.0, team-health 0.1.0; team-cron-registry 0.1.1 present on nyarlathotep + canonical only (not yet rolled out, by design)"
+      "details": "oracle profile: sdlc-review 1.1.1 vs canonical 1.1.2; all dev-pool profiles (bubo/cthugha/glaux/grok/nyarlathotep) match canonical for team-dev-process 0.1.20, daily-project-sweep 0.3.0, team-health 0.1.0; team-cron-registry 0.1.1 present on nyarlathotep + canonical only (not yet rolled out, by design)",
+      "card": "t_1a61682c"
     },
     "queue_health": {
       "status": "green",
@@ -365,7 +366,7 @@
     "polygraph_tests": {
       "status": "yellow",
       "details": "main @ 218fe87: 17 failed / 131 passed / 17 skipped; classes: tests/test_artifacts.py NameError 'TestResult' not defined (:267), tests/test_cli.py endpoint canonicalization '//chat' assertions, tests/test_validate_cli.py, tests/integration/test_verify.py battery tests",
-      "card": "pending"
+      "card": "t_3de3ec0a"
     }
   }
 }
