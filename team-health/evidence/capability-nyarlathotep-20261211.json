@@ -1,0 +1,42 @@
+{
+  "profile": "nyarlathotep",
+  "scope": "capability",
+  "check": "derive-on-demand",
+  "result": {
+    "status": "green",
+    "details": "composite 0.6 (qualified); completion 0.5, communication 0.5, recall 0.5, liveness 1.0, infra_isolation 1.0; weights {'completion': 0.35, 'communication': 0.25, 'recall': 0.2, 'liveness': 0.1, 'infra_isolation': 0.1}; freshness 1.0",
+    "metrics": {
+      "composite_score": 0.6,
+      "components": {
+        "completion": 0.5,
+        "communication": 0.5,
+        "recall": 0.5,
+        "liveness": 1.0,
+        "infra_isolation": 1.0
+      },
+      "weights_applied": {
+        "completion": 0.35,
+        "communication": 0.25,
+        "recall": 0.2,
+        "liveness": 0.1,
+        "infra_isolation": 0.1
+      },
+      "freshness": 1.0,
+      "qualified": "qualified"
+    }
+  },
+  "time": "2026-12-11T01:21:36Z",
+  "_evidence": {
+    "score_source": "derive-on-demand",
+    "scores": {
+      "completion": 0.5,
+      "communication": 0.5,
+      "recall": 0.5,
+      "liveness": 1.0,
+      "infra_isolation": 1.0
+    },
+    "composite": 0.6,
+    "threshold": null,
+    "tasks": []
+  }
+}

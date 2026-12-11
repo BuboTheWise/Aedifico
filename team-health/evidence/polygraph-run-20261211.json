@@ -1,0 +1,54 @@
+{
+  "profile": "cthugha",
+  "scope": "tooling",
+  "check": "polygraph-health",
+  "result": {
+    "status": "green",
+    "details": "CLI importable & runs (--help exit 0) and no P0/P1 open issues block tool usage. Polygraph tooling healthy.",
+    "metrics": {
+      "exit_code": 0,
+      "critical_issues": 0,
+      "p0_issues": 0,
+      "p1_issues": 0,
+      "p2_issues": 2,
+      "cli_import_error": false,
+      "issue_source": "gh-cli"
+    }
+  },
+  "time": "2026-12-11T01:14:20Z",
+  "_evidence": {
+    "polygraph_repo": "/home/stefan/Projects/Polygraph",
+    "github_repo": "BuboTheWise/Polygraph",
+    "cli_probe": {
+      "command": "python3 run_polygraph.py --help",
+      "script_path": "/home/stefan/Projects/Polygraph/scripts/run_polygraph.py",
+      "script_exists": true,
+      "ran": true,
+      "exit_code": 0,
+      "import_error": false,
+      "stdout_tail": "                        prompts\n  --hermes              Enable Hermes end-to-end mode with isolated test\n                        profiles (Stage 6)\n  --max-error-rate MAX_ERROR_RATE\n                        Fail the run if (ERROR + NOT_SCORED) / total_scored\n                        exceeds this fraction (0.0-1.0). Off by default \u2014 the\n                        gate is only active when explicitly set.",
+      "stderr_tail": "",
+      "error": null
+    },
+    "issues": {
+      "P0": [],
+      "P1": [],
+      "P2": [
+        {
+          "number": 17,
+          "title": "Branch fix/gh304-wing-isolation (sha 1d0411a): wing-isolation recognition fixes",
+          "labels": [],
+          "severity": "P2",
+          "blocking": false
+        },
+        {
+          "number": 16,
+          "title": "Branch main-fix-11 (sha 34fb698): document score_response NameError bug + artifact hygiene",
+          "labels": [],
+          "severity": "P2",
+          "blocking": false
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,328 @@
+{
+  "profile": "cthugha",
+  "scope": "workflow-efficiency",
+  "check": "task-completion-rate",
+  "result": {
+    "status": "green",
+    "details": "17/20 of the last 20 completed task(s) reached the completion gate without blockers or rework (85.0%); 2 had a blocked/needs_input status change, 3 had rework runs (1 infra-flaky: crashed/reclaimed/timed-out, 1 content issues: blocked/changes_requested). Verdict GREEN: completion rate > 80%.",
+    "metrics": {
+      "completion_rate": 85.0,
+      "total_tasks": 20,
+      "clean_tasks": 17,
+      "blocked_tasks": 2,
+      "rework_tasks": 3,
+      "infra_rework_runs": 1,
+      "content_rework_runs": 1,
+      "window": 20
+    }
+  },
+  "time": "2026-12-11T01:21:36Z",
+  "_evidence": {
+    "kanban_db": "/home/stefan/.hermes/kanban.db",
+    "window": 20,
+    "min_tasks": 10,
+    "definition": {
+      "clean": "no blocked events AND all task_runs outcomes successful",
+      "successful_outcomes": [
+        "completed",
+        "review_requested"
+      ],
+      "rework_outcomes": [
+        "blocked",
+        "changes_requested",
+        "crashed",
+        "gave_up",
+        "reclaimed",
+        "spawn_failed",
+        "timed_out"
+      ]
+    },
+    "tasks": [
+      {
+        "id": "t_d0a61814",
+        "title": "[OPSEC REWORK] Polygraph: commit residual conversions + restore clobbered e6-checks.bats",
+        "assignee": "glaux",
+        "completed_at": 1796948287,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_82d48d99",
+        "title": "[OPSEC] Polygraph: bracket-split residual real-name/path literals in comments+assertions (7 files)",
+        "assignee": "glaux",
+        "completed_at": 1796947083,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_52554bd9",
+        "title": "[path-hygiene] Pithos: bracket-split gate patterns so nightly scan reads 0",
+        "assignee": "bubo",
+        "completed_at": 1796946861,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_78ad038d",
+        "title": "[path-hygiene] Polygraph: convert absolute home paths \u2192 ~/ (OPSEC)",
+        "assignee": "glaux",
+        "completed_at": 1796945937,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_e0de4cce",
+        "title": "[path-hygiene] Pithos: convert absolute home paths \u2192 ~/ (OPSEC)",
+        "assignee": "bubo",
+        "completed_at": 1796945207,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_af621db4",
+        "title": "Branch hygiene triage: Aedifico + Polygraph \u2192 1 remote branch each",
+        "assignee": "glaux",
+        "completed_at": 1796938732,
+        "clean": false,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "crashed",
+          "completed"
+        ],
+        "rework_runs": [
+          {
+            "outcome": "crashed",
+            "error_tail": "ut-length limit. To fix this: \u2192 Compress the conversation with `/compress` or start a new session \u2192 Or raise the model's context window (e.g. Ollama `num_ctx`)\""
+          }
+        ]
+      },
+      {
+        "id": "t_cdf5f19b",
+        "title": "[PG-21] Polygraph docs: append threshold-study decision section to scoring-pipeline spec",
+        "assignee": "glaux",
+        "completed_at": 1796934137,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_0b9a7592",
+        "title": "[PG-18] Polygraph: E2E integration QA + validation accuracy threshold study (gated on PG-16/PG-17)",
+        "assignee": "glaux",
+        "completed_at": 1796932359,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "review_requested",
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_e3c8b79a",
+        "title": "sdlc-review lineage fold: devops v1.1.0 unique rules \u2192 canonical + resync",
+        "assignee": "bubo",
+        "completed_at": 1796923511,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_61575927",
+        "title": "CI push-trigger audit \u2014 own repos (Aedifico, MemChorus, Polygraph)",
+        "assignee": "bubo",
+        "completed_at": 1796922872,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_d314c90b",
+        "title": "[PG-15d] Polygraph: restore 2 passing tests deleted in PG-15c + make bin/ tests cwd-independent",
+        "assignee": "bubo",
+        "completed_at": 1796922508,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_209ae0c2",
+        "title": "Workflow scripts aligned to Autonomous Dev Cycle + branch-hygiene sweep check",
+        "assignee": "cthugha",
+        "completed_at": 1796921902,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_151be297",
+        "title": "[model-install] MI-HW: BC-250 hardware acceptance (real weights, offline load, metrics)",
+        "assignee": "glaux",
+        "completed_at": 1796916445,
+        "clean": false,
+        "blocked_events": 1,
+        "blocked_details": [
+          {
+            "reason": "initial_status",
+            "kind": null,
+            "recurrences": null
+          }
+        ],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_1bd533a8",
+        "title": "[PG-17] Polygraph: implement #14 validation infrastructure (dataset schema, curation, confusion matrix, --validate)",
+        "assignee": "bubo",
+        "completed_at": 1796907382,
+        "clean": false,
+        "blocked_events": 1,
+        "blocked_details": [
+          {
+            "reason": "Run_polygraph.py validation block at lines 2478-2539 has malformed f-strings with escaped quotes (\\\\\\\"\\\") that prevent Python from parsing. I attempted multiple patch approaches but the heredoc/patch ",
+            "kind": "capability",
+            "recurrences": 1
+          }
+        ],
+        "runs": [
+          "blocked",
+          "completed"
+        ],
+        "rework_runs": [
+          {
+            "outcome": "blocked",
+            "error_tail": ""
+          }
+        ]
+      },
+      {
+        "id": "t_73f390da",
+        "title": "[AF-4c] Aedifico: land cthugha's uncommitted team-dev-process policy lines + ff-pull grok/oracle clones to origin/main",
+        "assignee": "cthugha",
+        "completed_at": 1796905531,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_f9b56854",
+        "title": "[AF-4b] Aedifico: edification drift cleanup \u2014 consolidate all profile copies to origin/main, kill duplicate ambiguity",
+        "assignee": "glaux",
+        "completed_at": 1796904364,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_e4dfca6c",
+        "title": "[PG-15c] Polygraph PR #15: QA reject \u2014 stray truncated test file, salvage 5 tests then merge",
+        "assignee": "bubo",
+        "completed_at": 1796901826,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_50325773",
+        "title": "[PG-16c] Polygraph: bridge tests cwd-dependency \u2014 sys.path bootstrap in tests/conftest.py",
+        "assignee": "cthugha",
+        "completed_at": 1796899875,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_d5014cfd",
+        "title": "[AF-3] Aedifico: sync stable/ with current profile-superset skills (issue #3, now v0.1.16)",
+        "assignee": "cthugha",
+        "completed_at": 1796899531,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_5507047c",
+        "title": "[MC-371] MemChorus: leftover test/typo profile directories cleanup (issue #371)",
+        "assignee": "cthugha",
+        "completed_at": 1796898873,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      }
+    ]
+  }
+}
