@@ -113,14 +113,31 @@ def check_imports(venv_python: Path) -> tuple[bool, list[dict]]:
     return False, failures
 
 
-# Map module prefixes (from _REQUIRED_IMPORTS) to their pip package names.
-# e.g. "yaml" → "pyyaml", "opentelemetry.trace" → "opentelemetry-api".
+# Map module prefixes to pip package names. Resolved via progressive prefix
+# lookup: tries full module → first N-1 parts → … → first part.
+# e.g. "opentelemetry.trace" → checks "opentelemetry.trace", "opentelemetry" → "opentelemetry-api"
 _MODULE_TO_PKG: dict[str, str] = {
     "memchorus": "memchorus",
     "yaml": "pyyaml",
     "pydantic": "pydantic",
     "opentelemetry": "opentelemetry-api",
 }
+
+
+def _resolve_pkg(module: str) -> str:
+    """Resolve a dotted module name to its pip package name.
+
+    Tries exact match first, then progressive prefix lookup,
+    then falls back to the first segment.
+    """
+    if module in _MODULE_TO_PKG:
+        return _MODULE_TO_PKG[module]
+    parts = module.split(".")
+    for i in range(len(parts) - 1, 0, -1):
+        prefix = ".".join(parts[:i])
+        if prefix in _MODULE_TO_PKG:
+            return _MODULE_TO_PKG[prefix]
+    return parts[0]
 
 
 def auto_heal(venv_python: Path) -> bool:
@@ -158,7 +175,7 @@ def auto_heal(venv_python: Path) -> bool:
     # dist-info present but module files missing is a state pip can't fix
     # with a plain reinstall; --force-reinstall forces re-extraction.
     for f in failures:
-        pkg = _MODULE_TO_PKG.get(f["module"], f["module"].split(".")[0])
+        pkg = _resolve_pkg(f["module"])
         reinstall_cmd = [
             str(venv_python),
             "-m",
