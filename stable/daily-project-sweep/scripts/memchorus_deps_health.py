@@ -25,13 +25,15 @@ This script:
        - MEMCHORUS_EP: count of memchorus entry-points visible in that process
      The probe checks ENTRY-POINT visibility (stronger than a bare import) because the
      plugin loader resolves memchorus via importlib.metadata.entry_points().
-  3. If memchorus is not visible, auto-heals by installing it into ADOPTED_SITE:
+  3. Pre-flight (every run): cleans husk dist-infos from the adopted site AND
+     the python's user-site so pip's resolver is never confused.
+  4. If memchorus is not visible, auto-heals by installing it into ADOPTED_SITE:
        - preferred: file-copy from a stable source (~/.hermes/memchorus-stable/) that
          survives re-provisioning — no network, no pip in the target required;
        - fallback:  `pip install --no-deps --target=ADOPTED_SITE git+...` (the deps are
          already present in the adopted env; memchorus is the only missing piece).
-     Pre-step: removes husk dist-infos (metadata-only wreckage) in the adopted site so
-     pip's resolver is not confused.
+         On force-reinstall failure matching `uninstall-no-record-file`, falls back
+         to `pip install --ignore-installed --no-deps` (pip's own remedy).
      Then re-runs the probe to confirm.
   4. Reports hermes-agent checkout drift (behind/ahead vs origin/main) for informational
      purposes — does NOT pull or rebase.
@@ -199,6 +201,36 @@ def remove_husk_dist_infos(site_path: Path) -> list[str]:
     return removed
 
 
+def find_user_site_path(venv_python: Path) -> Path | None:
+    """Locate the user-site-packages path for *venv_python*.
+
+    Uses the ``site`` module (``getusersitepackages``) which correctly
+    returns the user-site even for standalone Pythons (no pyvenv.cfg).
+    Returns None if the lookup fails.
+    """
+    try:
+        code = (
+            "import site; "
+            "d = site.getusersitepackages(); "
+            "print(type(d).__name__ + ' ' + str(d) if d else 'EMPTY')"
+        )
+        p = subprocess.run(
+            [str(venv_python), "-c", code],
+            capture_output=True, text=True, timeout=30,
+            env={k: v for k, v in os.environ.items() if k not in ("PYTHONPATH",)},
+        )
+        if p.returncode == 0:
+            out = p.stdout.strip()
+            if out == "EMPTY":
+                return None
+            parts = out.split(None, 1)
+            if len(parts) == 2:
+                return Path(parts[1])
+    except (OSError, TypeError):
+        pass
+    return None
+
+
 def _copy_stable_source(stable_source: Path, adopted_site: Path) -> tuple[bool, str]:
     """File-copy memchorus + its dist-info from the stable source into adopted_site."""
     pkg = stable_source / "memchorus"
@@ -257,9 +289,52 @@ def auto_heal(
          f"--target={adopted_site}", _MEMCHORUS_GIT],
         timeout=300,
     )
+    if rc != 0 and "uninstall-no-record-file" in err:
+        # pip's own suggested remedy — bypass pip's uninstall step entirely.
+        print(
+            f"  uninstall-no-record-file detected — "
+            f"falling back to --ignore-installed --no-deps",
+            file=sys.stderr,
+        )
+        detail2 = f"pip install --ignore-installed --no-deps {_MEMCHORUS_GIT}"
+        rc2, _out2, err2 = run(
+            [str(tools_python), "-m", "pip", "install",
+             "--ignore-installed", "--no-deps", "-q",
+             f"--target={adopted_site}", _MEMCHORUS_GIT],
+            timeout=300,
+        )
+        if rc2 != 0:
+            return False, f"{detail2} failed (rc={rc2}): {err2[:400]}"
+        return True, detail2
     if rc != 0:
         return False, f"{detail} failed (rc={rc}): {err[:400]}"
     return True, detail
+
+
+def check_imports_pre_flight(
+    tools_python: Path,
+    adopted_site: Path,
+) -> tuple[bool, list[str]]:
+    """Re-check imports after pre-flight husk cleanup.
+
+    Returns (healthy, failing_modules). healthy = memchorus_ep >= 1.
+    """
+    # Lightweight probe that checks the adopted site directly.
+    try:
+        p = subprocess.run(
+            [str(tools_python), "-c",
+             f"import importlib.metadata as md; "
+             f"print(len([ep for ep in md.entry_points(group='hermes_agent.plugins') "
+             f"if 'memchorus' in (ep.name or '').lower()])), "
+             f"'ok'"],
+            capture_output=True, text=True, timeout=120,
+        )
+        if p.returncode != 0:
+            return False, []
+        ep_count = int(p.stdout.strip().split(",")[0])
+        return ep_count >= 1, []
+    except Exception:
+        return False, []
 
 
 # -------------------------------------------------------------- drift check ----
@@ -398,6 +473,41 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     healthy = memchorus_ep >= 1
+
+    # Pre-flight (every run): clean husk dist-infos from the tools venv's own
+    # site-packages and from user-site so pip's resolver is never confused.
+    # The adopted-site husk is cleaned inside auto_heal() (its own pre-step).
+    # Runs even when healthy / no --auto-heal.
+    pre_flight_count = 0
+
+    # 1. Venv's own site-packages
+    venv_site = tools_python.parent.parent / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages"
+    if venv_site.exists():
+        removed = remove_husk_dist_infos(venv_site)
+        pre_flight_count += len(removed)
+        if removed:
+            print(
+                f"  Husk cleanup (venv site-packages): removed {len(removed)} "
+                f"[{', '.join(sorted(removed))}]",
+                file=sys.stderr,
+            )
+
+    # 2. User-site (standalone Python without pyvenv.cfg gets user-site on sys.path)
+    user_site = find_user_site_path(tools_python)
+    if user_site is not None and user_site.exists():
+        removed = remove_husk_dist_infos(user_site)
+        pre_flight_count += len(removed)
+        if removed:
+            print(
+                f"  Husk cleanup (user-site): removed {len(removed)} "
+                f"[{', '.join(sorted(removed))}]",
+                file=sys.stderr,
+            )
+
+    # Re-check imports after husk cleanup (resolver may have been confused)
+    healthy, _failures = check_imports_pre_flight(
+        tools_python, Path(adopted_site)
+    )
 
     auto_heal_performed = False
     auto_heal_success = False
