@@ -76,6 +76,9 @@ cp -r stable/team-cron-registry ~/.hermes/skills/team-cron-registry
 
 The registry JSON is read by the `daily-project-sweep` cron job (step: cron registry drift check). Any profile may run the check manually: list live jobs, diff against `config/registry.json`, report deltas.
 
+## Pitfalls
+- Cron first-call prompt = system + tool schemas + memory + FULL bodies of every skill in the job's skill list. Profile context is pinned (65K for nyarlathotep); a skill rewrite can push the assembled prompt over and kill every run with "Prompt used X of 65536 ... no room". Keep cron job skill lists minimal (one skill); trim with `hermes cron edit <id> --remove-skill <name>` when a job starts failing on context overflow.
+
 ## Changelog
 
 ### v0.1.1 (2026-12-11)

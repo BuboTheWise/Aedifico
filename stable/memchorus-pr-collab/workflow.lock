@@ -1,15 +1,6 @@
 {
-  "last_run": "2026-12-11T08:09:36.831905+00:00",
-  "completed": true,
-  "status": "complete",
-  "phases_completed": [
-    "phase1_memchorus_qa",
-    "phase2_pr_hygiene",
-    "phase3_mempalace_triage_vacuous"
-  ],
-  "phases_skipped": [
-    "Phase3_MemPalace_triage"
-  ],
-  "notes": "MC 2.0.82==HEAD 7676807; gateway -I surface repaired (deps included); 0 open PRs internal+external; MemChorus issues 0 open; MemPalace issues disabled",
-  "run_by": "nyarlathotep cron 2026-12-10/11"
+  "last_run": "2026-12-12T06:06:53.688696+00:00",
+  "completed": false,
+  "status": "running",
+  "run_by": "nyarlathotep cron 2026-12-11 22:00 PST"
 }

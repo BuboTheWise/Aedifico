@@ -1,42 +1,35 @@
 {
   "current_phase": "complete",
-  "last_run": "2026-12-09T13:30:00Z",
+  "last_run": "2026-12-12T11:18:00Z",
   "issues": [],
   "qa_passes": [],
   "broadcast_sent": false,
   "lock_until": null,
   "phase": "complete",
   "status_summary": {
-    "memchorus_full_suite": "7 failed / 3049 passed / 18 skipped / 1 error @ 5cbbd91 AFTER env repair \u2014 all 15 original pollution-set tests now pass in full-suite; remaining: test_install_doctor_deps_check x6 + 284b yaml-visibility (env provisioning), test_284b::TestVersionMismatch::test_names_both_versions (deterministic \u2192 new kanban card t_e9c689b2, cthugha), live-session 1E",
-    "memchorus_runtime": "memchorus 2.0.82 @ HEAD; gateway interpreter now imports memchorus.orchestrator under -I after site-packages install (doctor inprocess_interpreter check resolved at interpreter level)",
-    "aedifico_pr2": "CLOSED on GitHub; content-integration onto main in progress via kanban t_e70159ab (bubo, running); QA gate t_b46f3284 (glaux, todo) holds triage findings",
-    "pithos_pr79": "OPEN, MERGEABLE, 8/8 CI checks pass -> recommend merge (human approval)",
-    "pithos_pr101": "OPEN, CI 7/7 green -> recommend merge (human approval)",
-    "toolbox_deprecated": "repo unresolvable from agent sessions (no SSH key/sudo) -> unreachable, noted",
-    "memchorus_env_repair": "orphaned dist-info in ~/.local user-site (typing_extensions metadata w/o module \u2192 pip false 'already satisfied'); repaired via pip install --ignore-installed --no-deps; durable fix = recreate memch-py venv from pyproject",
-    "polygraph_pr15": "OPEN; triaged suggest-only 2026-12-09 (comment 7551565568): backup basename collisions, systemd-boot glob expansion, dry-run gate, fake-ROOT unit tests; no merge action"
+    "memchorus_deploy": "2.0.82 @ 7676807 == GitHub HEAD; force-reinstall clean 2026-12-12; no update task needed (dedup gate)",
+    "memchorus_harness": "natural testing harness E2E: 3 modules (adaptive_threshold, behavioral_trigger, lifecycle_eviction) import clean; 94/94 dedicated tests pass; MCP save+search+diary pipeline verified",
+    "memchorus_issues": "0 open (issue #374 closed 2026-12-10)",
+    "aedifico_pr2": "content-integration cards t_e70159ab (bubo, running) + t_b46f3284 (glaux, todo) per prior state",
+    "pithos_prs": "#79 + #101 no longer open \u2014 resolved since 2026-12-09 run",
+    "polygraph_pr15": "MERGED 2026-12-10T20:03:54Z",
+    "hermes_agent_pr2": "OPEN, CONFLICTING, no CI, stale since 2026-11-29 (+87/-2635, 20 files, OPSEC purge) -> kanban t_9e202619 (cthugha); NO merge suggestion until rebased+verified",
+    "polygraph_issue18": "NEW code bug filed 2026-12-12 (non-Hermes mode sends spec.version as model name -> HTTP 404; needs P1 v1.2 spec adjudication) -> kanban t_17065c6b (cthugha)",
+    "memchorus_deps_health": "t_de3e369c (glaux) running; WIP stashed pending husk+script fixes; not a Phase-1 stop condition (glaux board, not MemChorus package dev)",
+    "toolbox_deprecated": "repo unresolvable from agent sessions (no SSH key/sudo) \u2014 unchanged"
   },
   "triage_results": {
-    "timestamp": "2026-12-09T13:30:00Z",
-    "total_open": 3,
-    "actionable": [
-      79,
-      101
-    ],
-    "skipped": [],
-    "closed_noted": [
-      2
-    ],
+    "timestamp": "2026-12-12T11:18:00Z",
+    "internal_open_prs": 0,
+    "external_open_prs_ours": 0,
+    "actionable": [],
     "kanban_created": [
-      "t_e9c689b2"
+      "t_9e202619",
+      "t_17065c6b"
     ],
-    "github_issues_filed": [
-      374
-    ],
-    "github_comments_posted": [
-      "Polygraph#15 7551565568",
-      "MemChorus#374 7551566100"
-    ],
+    "github_issues_filed": [],
+    "github_comments_posted": [],
+    "merges_suggested": [],
     "phase1_stop_condition": "not triggered"
   }
 }
