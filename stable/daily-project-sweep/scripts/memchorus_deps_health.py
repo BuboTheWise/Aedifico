@@ -1,26 +1,49 @@
 #!/usr/bin/env python3
 """Memchorus dependency health check — detects wipe-of-deps on `hermes update` and auto-heals.
 
-Background (2026-12-11): a `hermes update` reinstalled memchorus into the tools-venv
-(~/.hermes/tools/python-*/) WITHOUT its dependencies → inprocess_interpreter RED on all
-6 profiles. The next update will wipe it again.
+Background (2026-12-11 → 2026-12-12, root cause of t_c507793d):
+  A `hermes update` re-provisions the pm dependency env and can leave memchorus (and its
+  deps) missing. SANKA — the in-process memchorus hook that performs recall injection — is
+  registered by the GATEWAY's in-process plugin loader. That loader resolves memchorus via
+  importlib.metadata.entry_points() in the ADOPTED pm env (e.g.
+  ~/.hermes/installs/<hash>/environments/<env>/venv), NOT in the tools-venv. After
+  `import hermes_bootstrap`, sys.path contains ONLY the hermes-agent checkout + the
+  ADOPTED env's site-packages — the tools-venv site-packages is absent. memchorus is not in
+  pm's locked dep set (absent from facts.json), so a re-provisioned env never carries it,
+  and the in-process loader cannot see it unless it is installed into the ADOPTED env.
+
+  The tools-venv-targeted version of this script (check `import memchorus.orchestrator` in
+  the tools python, heal via `pip install` into the tools venv) left SANKA dead even on a
+  "successful" heal, because the tools-venv is not on sys.path for in-process discovery.
+  THIS version targets the ADOPTED env: it detects the env the gateway will adopt (via a
+  bootstrap probe) and installs memchorus there.
 
 This script:
-  1. Finds the tools-venv python interpreter.
-  2. Verifies `import memchorus.orchestrator` AND `import yaml, pydantic, opentelemetry.trace`
-     resolve; fails loudly if any import is missing.
-  3. Auto-heals by reinstalling memchorus with all deps via pip into the tools-venv,
-     then re-running the import check.
+  1. Finds the tools-venv python (the bootstrap interpreter; it has pip).
+  2. Runs a bootstrap probe (import hermes_bootstrap) and reads back:
+       - ADOPTED_SITE: the adopted env's site-packages dir (what in-process discovery sees)
+       - MEMCHORUS_EP: count of memchorus entry-points visible in that process
+     The probe checks ENTRY-POINT visibility (stronger than a bare import) because the
+     plugin loader resolves memchorus via importlib.metadata.entry_points().
+  3. If memchorus is not visible, auto-heals by installing it into ADOPTED_SITE:
+       - preferred: file-copy from a stable source (~/.hermes/memchorus-stable/) that
+         survives re-provisioning — no network, no pip in the target required;
+       - fallback:  `pip install --no-deps --target=ADOPTED_SITE git+...` (the deps are
+         already present in the adopted env; memchorus is the only missing piece).
+     Pre-step: removes husk dist-infos (metadata-only wreckage) in the adopted site so
+     pip's resolver is not confused.
+     Then re-runs the probe to confirm.
   4. Reports hermes-agent checkout drift (behind/ahead vs origin/main) for informational
      purposes — does NOT pull or rebase.
 
 Usage:
-  memchorus_deps_health.py [--tools-dir DIR] [--hermes-agent DIR] [--auto-heal] [--json]
+  memchorus_deps_health.py [--tools-dir DIR] [--hermes-agent DIR] [--hermes-home DIR]
+      [--stable-source DIR] [--auto-heal] [--json]
 
 Exit codes:
-  0 = healthy (all imports resolve)
-  1 = unhealthy (import failure) or auto-heal failed
-  2 = environment error (no tools venv found, no git repo)
+  0 = healthy (memchorus entry-point visible in the adopted env)
+  1 = unhealthy (not visible) or auto-heal failed
+  2 = environment error (no tools venv found, probe failed)
 
 Author: BuboTheWise, Hermes Agent
 """
@@ -29,6 +52,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -38,14 +62,38 @@ from typing import Any
 
 DEFAULT_TOOLS_DIR = Path.home() / ".hermes" / "tools"
 DEFAULT_HERMES_AGENT = Path.home() / ".hermes" / "hermes-agent"
+DEFAULT_HERMES_HOME = Path.home() / ".hermes"
+DEFAULT_STABLE_SOURCE = Path.home() / ".hermes" / "memchorus-stable"
 
-# Required imports for memchorus to be functional after a `hermes update`
-_REQUIRED_IMPORTS = [
-    "memchorus.orchestrator",
-    "yaml",
-    "pydantic",
-    "opentelemetry.trace",
-]
+_MEMCHORUS_GIT = "git+https://github.com/BuboTheWise/MemChorus"
+
+# Map module prefixes to pip package names (used by the pip --target fallback).
+_MODULE_TO_PKG: dict[str, str] = {
+    "memchorus": "memchorus",
+    "yaml": "pyyaml",
+    "pydantic": "pydantic",
+    "opentelemetry": "opentelemetry-api",
+}
+
+# Bootstrap probe: adopt the pm env, then report the adopted site-packages dir and how
+# many memchorus entry-points are visible. Run with the tools python (cwd = hermes-agent).
+_PROBE_TEMPLATE = """
+import os, sys
+os.environ.pop("PYTHONHOME", None)
+os.environ.pop("PYTHONPATH", None)
+sys.path.insert(0, {hermes_agent!r})
+os.environ["HERMES_HOME"] = {hermes_home!r}
+import hermes_bootstrap  # noqa: F401  -- adopts the pm dependency env onto sys.path
+import importlib.metadata as md
+sp = [p for p in sys.path if "site-packages" in p]
+print("ADOPTED_SITE=" + (sp[0] if sp else ""))
+try:
+    eps = [ep for ep in md.entry_points(group="hermes_agent.plugins")
+           if "memchorus" in (ep.name or "").lower()]
+except Exception:
+    eps = []
+print("MEMCHORUS_EP=" + str(len(eps)))
+"""
 
 # ------------------------------------------------------------------ utils ----
 
@@ -57,14 +105,14 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def run(cmd: list[str], timeout: int = 120) -> tuple[int, str, str]:
+def run(cmd: list[str], timeout: int = 120, cwd: str | None = None) -> tuple[int, str, str]:
     """Run a command and return (returncode, stdout, stderr)."""
-    p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=cwd)
     return p.returncode, p.stdout.strip(), p.stderr.strip()
 
 
 def find_tools_venv_python(tools_dir: Path) -> Path | None:
-    """Find the Python binary inside the tools-venv.
+    """Find the Python binary inside the tools-venv (bootstrap interpreter; has pip).
 
     Scans for python-*/bin/python under the tools directory.
     """
@@ -79,136 +127,142 @@ def find_tools_venv_python(tools_dir: Path) -> Path | None:
     return candidates[0]
 
 
-def check_imports(venv_python: Path) -> tuple[bool, list[dict]]:
-    """Check whether all required imports resolve in the given venv.
+def run_probe(
+    tools_python: Path,
+    hermes_agent: Path,
+    hermes_home: Path,
+) -> tuple[bool, str, int, str]:
+    """Run the bootstrap probe.
 
-    Returns (all_ok, list of failed imports with module names and errors).
+    Returns (ok, adopted_site, memchorus_ep, stderr). ok=False on probe failure.
     """
-    # Run with PYTHONPATH stripped so the venv itself—not the agent shell—
-    # determines whether imports resolve.  Strip PYTHONPATH but keep PATH.
-    _env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH",)}
-    import_check_cmd = [
-        str(venv_python),
-        "-c",
-        "import sys; " + "; ".join(
-            [f"import {m}" for m in _REQUIRED_IMPORTS]
-        ),
-    ]
-    p = subprocess.run(import_check_cmd, capture_output=True, text=True, timeout=120, env=_env)
-    rc, _out, err = p.returncode, p.stdout.strip(), p.stderr.strip()
-    if rc == 0:
-        return True, []
-
-    failures: list[dict] = []
-    # Try each import individually to pinpoint
-    for mod in _REQUIRED_IMPORTS:
-        single_cmd = [str(venv_python), "-c", f"import {mod}"]
-        p = subprocess.run(single_cmd, capture_output=True, text=True, timeout=120, env=_env)
-        rc_single, _, err_single = p.returncode, p.stdout.strip(), p.stderr.strip()
-        if rc_single != 0:
-            # Extract the ModuleNotFoundError message
-            err_msg = err_single.strip() if err_single else f"ImportError (rc={rc_single})"
-            failures.append({"module": mod, "error": err_msg})
-
-    return False, failures
+    code = _PROBE_TEMPLATE.format(hermes_agent=str(hermes_agent), hermes_home=str(hermes_home))
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH",)}
+    p = subprocess.run(
+        [str(tools_python), "-c", code],
+        capture_output=True, text=True, timeout=120, cwd=str(hermes_agent), env=env,
+    )
+    out, err = p.stdout.strip(), p.stderr.strip()
+    if p.returncode != 0:
+        return False, "", 0, err
+    adopted_site = ""
+    memchorus_ep = 0
+    for line in out.splitlines():
+        if line.startswith("ADOPTED_SITE="):
+            adopted_site = line[len("ADOPTED_SITE="):].strip()
+        elif line.startswith("MEMCHORUS_EP="):
+            try:
+                memchorus_ep = int(line[len("MEMCHORUS_EP="):].strip())
+            except ValueError:
+                memchorus_ep = 0
+    return True, adopted_site, memchorus_ep, err
 
 
-# Map module prefixes to pip package names. Resolved via progressive prefix
-# lookup: tries full module → first N-1 parts → … → first part.
-# e.g. "opentelemetry.trace" → checks "opentelemetry.trace", "opentelemetry" → "opentelemetry-api"
-_MODULE_TO_PKG: dict[str, str] = {
-    "memchorus": "memchorus",
-    "yaml": "pyyaml",
-    "pydantic": "pydantic",
-    "opentelemetry": "opentelemetry-api",
-}
+# ------------------------------------------------------------------- heal ----
 
 
-def _resolve_pkg(module: str) -> str:
-    """Resolve a dotted module name to its pip package name.
+def _find_husk_dist_infos(site_path: Path) -> list[Path]:
+    """Find dist-info directories that are husks (missing METADATA or RECORD).
 
-    Tries exact match first, then progressive prefix lookup,
-    then falls back to the first segment.
+    A husk is metadata-only wreckage — safe to remove. Returns the list found.
     """
-    if module in _MODULE_TO_PKG:
-        return _MODULE_TO_PKG[module]
-    parts = module.split(".")
-    for i in range(len(parts) - 1, 0, -1):
-        prefix = ".".join(parts[:i])
-        if prefix in _MODULE_TO_PKG:
-            return _MODULE_TO_PKG[prefix]
-    return parts[0]
+    if not site_path.exists():
+        return []
+    husks: list[Path] = []
+    try:
+        for d in site_path.iterdir():
+            if d.is_dir() and d.name.endswith(".dist-info"):
+                has_metadata = (d / "METADATA").exists()
+                has_record = (d / "RECORD").exists()
+                if not has_metadata or not has_record:
+                    husks.append(d)
+    except OSError:
+        pass
+    return husks
 
 
-def auto_heal(venv_python: Path) -> bool:
-    """Attempt to reinstall memchorus with all deps into the tools venv.
+def remove_husk_dist_infos(site_path: Path) -> list[str]:
+    """Remove husk dist-info directories in *site_path*.
 
-    Step 1: pip install MemChorus (full install with deps).
-    Step 2: If imports still fail after step 1, force-reinstall each
-            remaining failing package with --force-reinstall so pip
-            replaces dist-info-only / corrupt installs.
-    Then re-runs the import check.
+    Returns a list of removed directory names (for logging). Skips if the path is absent.
     """
-    pip_cmd = [
-        str(venv_python),
-        "-m",
-        "pip",
-        "install",
-        "-q",
-        "git+https://github.com/BuboTheWise/MemChorus",
-    ]
+    if not site_path.exists():
+        return []
+    husks = _find_husk_dist_infos(site_path)
+    removed: list[str] = []
+    for h in husks:
+        removed.append(h.name)
+        try:
+            shutil.rmtree(h)
+        except OSError:
+            pass
+    return removed
 
-    print("  Auto-healing: installing memchorus with deps...", file=sys.stderr)
-    rc, out, err = run(pip_cmd, timeout=300)
-    if rc != 0:
-        print(f"  Auto-heal FAILED: pip returned {rc}", file=sys.stderr)
-        print(f"  stderr: {err[:500]}", file=sys.stderr)
-        return False
 
-    # Re-run import check after initial install
-    all_ok, failures = check_imports(venv_python)
-    if all_ok:
-        print("  Auto-heal SUCCESS: all imports resolve.", file=sys.stderr)
-        return True
+def _copy_stable_source(stable_source: Path, adopted_site: Path) -> tuple[bool, str]:
+    """File-copy memchorus + its dist-info from the stable source into adopted_site."""
+    pkg = stable_source / "memchorus"
+    if not pkg.exists():
+        return False, f"stable source has no memchorus package: {stable_source}"
+    dst_pkg = adopted_site / "memchorus"
+    if dst_pkg.exists():
+        shutil.rmtree(dst_pkg, ignore_errors=True)
+    shutil.copytree(pkg, dst_pkg)
+    copied_di = 0
+    for di in sorted(stable_source.glob("memchorus-*.dist-info")):
+        dst_di = adopted_site / di.name
+        if dst_di.exists():
+            shutil.rmtree(dst_di, ignore_errors=True)
+        shutil.copytree(di, dst_di)
+        copied_di += 1
+    if copied_di == 0:
+        return False, "stable source has no memchorus-*.dist-info (entry point would be missing)"
+    return True, f"copied memchorus + {copied_di} dist-info from {stable_source}"
 
-    # Step 2: force-reinstall each remaining failing package.
-    # dist-info present but module files missing is a state pip can't fix
-    # with a plain reinstall; --force-reinstall forces re-extraction.
-    for f in failures:
-        pkg = _resolve_pkg(f["module"])
-        reinstall_cmd = [
-            str(venv_python),
-            "-m",
-            "pip",
-            "install",
-            "--force-reinstall",
-            "-q",
-            pkg,
-        ]
+
+def auto_heal(
+    tools_python: Path,
+    adopted_site: Path,
+    stable_source: Path,
+) -> tuple[bool, str]:
+    """Install memchorus into the ADOPTED env's site-packages.
+
+    Preferred: file-copy from the stable source (robust; the adopted env already has all
+    of memchorus's deps). Fallback: `pip install --no-deps --target=<adopted_site>` from
+    git. Returns (success, detail).
+    """
+    if not adopted_site.exists():
+        return False, f"adopted site-packages dir missing: {adopted_site}"
+
+    # Pre-step: husk dist-info cleanup in the adopted site so pip's resolver is not confused.
+    removed = remove_husk_dist_infos(adopted_site)
+    if removed:
         print(
-            f"  Force-reinstalling package '{pkg}' for failed module '{f['module']}'",
+            f"  Husk cleanup: removed {len(removed)} from adopted site "
+            f"[{', '.join(sorted(removed))}]",
             file=sys.stderr,
         )
-        rc_r, _, err_r = run(reinstall_cmd, timeout=120)
-        if rc_r != 0:
-            print(
-                f"  Force-reinstall of '{pkg}' failed (rc={rc_r}): {err_r[:500]}",
-                file=sys.stderr,
-            )
 
-    # Final import check
-    all_ok, failures = check_imports(venv_python)
-    if all_ok:
-        print("  Auto-heal SUCCESS: all imports resolve.", file=sys.stderr)
-        return True
+    # Preferred: stable-source copy (no network, no pip-in-target).
+    if stable_source.exists():
+        ok, detail = _copy_stable_source(stable_source, adopted_site)
+        if ok:
+            return True, detail
 
-    print(
-        f"  Auto-heal incomplete: {len(failures)} import(s) still failing.",
-        file=sys.stderr,
+    # Fallback: pip --target from git.
+    detail = f"pip install --no-deps --target={adopted_site} {_MEMCHORUS_GIT}"
+    print(f"  Auto-healing: {detail}", file=sys.stderr)
+    rc, _out, err = run(
+        [str(tools_python), "-m", "pip", "install", "--no-deps", "-q",
+         f"--target={adopted_site}", _MEMCHORUS_GIT],
+        timeout=300,
     )
-    for f in failures:
-        print(f"    {f['module']}: {f['error']}", file=sys.stderr)
-    return False
+    if rc != 0:
+        return False, f"{detail} failed (rc={rc}): {err[:400]}"
+    return True, detail
+
+
+# -------------------------------------------------------------- drift check ----
 
 
 def check_hermes_agent_drift(hermes_agent_dir: Path) -> dict | None:
@@ -220,23 +274,17 @@ def check_hermes_agent_drift(hermes_agent_dir: Path) -> dict | None:
     if not (hermes_agent_dir / ".git").exists():
         return None
 
-    # Fetch to refresh remote tracking branches
-    run([*("git", "-C", str(hermes_agent_dir), "fetch", "origin", "-q")], timeout=120)
-
-    # Get behind count
+    run(["git", "-C", str(hermes_agent_dir), "fetch", "origin", "-q"], timeout=120)
     rc, out, _ = run(
-        [*("git", "-C", str(hermes_agent_dir), "rev-list", "--count", "HEAD..origin/main")],
+        ["git", "-C", str(hermes_agent_dir), "rev-list", "--count", "HEAD..origin/main"],
         timeout=120,
     )
-    behind = int(out) if rc == 0 else 0
-
-    # Get ahead count
+    behind = int(out) if rc == 0 and out.isdigit() else 0
     rc2, out2, _ = run(
-        [*("git", "-C", str(hermes_agent_dir), "rev-list", "--count", "origin/main..HEAD")],
+        ["git", "-C", str(hermes_agent_dir), "rev-list", "--count", "origin/main..HEAD"],
         timeout=120,
     )
-    ahead = int(out2) if rc2 == 0 else 0
-
+    ahead = int(out2) if rc2 == 0 and out2.isdigit() else 0
     return {"behind": behind, "ahead": ahead}
 
 
@@ -245,70 +293,66 @@ def check_hermes_agent_drift(hermes_agent_dir: Path) -> dict | None:
 
 def build_report(
     healthy: bool,
+    adopted_site: str,
     auto_heal_performed: bool,
     auto_heal_success: bool,
-    failures: list[dict],
+    heal_detail: str,
     drift: dict | None,
+    probe_err: str,
 ) -> dict:
     """Build the structured evidence report."""
     report: dict[str, Any] = {
         "check": "memchorus-deps-health",
-        "scope": "tools-venv",
+        "scope": "adopted-env (pm-selected, what in-process plugin discovery sees)",
         "result": {
             "status": "pass" if healthy else "fail",
+            "adopted_site": adopted_site,
             "auto_heal": {
                 "performed": auto_heal_performed,
                 "success": auto_heal_success if auto_heal_performed else False,
+                "detail": heal_detail,
             },
         },
         "time": now_iso(),
         "_evidence": {
             "source": "daily-project-sweep",
-            "note": "hermes update can wipe memchorus deps; this check detects and heals",
+            "note": (
+                "hermes update re-provisions the pm env; memchorus is NOT in the locked "
+                "dep set, so it must be installed into the ADOPTED env specifically — the "
+                "tools-venv is not on sys.path for in-process plugin discovery (t_c507793d)"
+            ),
         },
     }
 
-    if not healthy:
-        report["result"]["failures"] = failures
-        if auto_heal_performed and not auto_heal_success:
-            report["result"]["status"] = "fail"
+    if not healthy and probe_err:
+        report["result"]["probe_error"] = probe_err[:500]
 
     if drift is not None:
         report["result"]["drift"] = drift
         report["_evidence"]["drift_repo"] = "hermes-agent"
-        report["_evidence"]["drift_note"] = (
-            "DO NOT pull/rebase — user decision only"
-        )
+        report["_evidence"]["drift_note"] = "DO NOT pull/rebase — user decision only"
 
     return report
 
 
 def human_report(report: dict) -> str:
     """Build a human-readable report string."""
-    lines = [
-        "=== Memchorus Dependency Health Check ===",
-    ]
-
+    lines = ["=== Memchorus Dependency Health Check (adopted env) ==="]
     status = report["result"]["status"]
     mark = "✓" if status == "pass" else "✗"
     lines.append(f"STATUS: {mark} {status}")
-
+    lines.append(f"  adopted site-packages: {report['result'].get('adopted_site', '?')}")
     auto = report["result"].get("auto_heal", {})
     if auto.get("performed"):
         auto_mark = "✓" if auto.get("success") else "✗"
         lines.append(f"  Auto-heal: {auto_mark} {'success' if auto.get('success') else 'failed'}")
-
-    failures = report["result"].get("failures", [])
-    if failures:
-        for f in failures:
-            lines.append(f"  FAILED import: {f['module']}")
-
+        if auto.get("detail"):
+            lines.append(f"    {auto['detail']}")
     drift = report["result"].get("drift")
     if drift is not None:
         lines.append(
             f"  INFO: hermes-agent drift — behind {drift['behind']} commits, ahead {drift['ahead']}"
         )
-
     return "\n".join(lines)
 
 
@@ -317,56 +361,63 @@ def human_report(report: dict) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
-        description="Memchorus dependency health check and auto-heal for daily-project-sweep"
+        description="Memchorus dependency health check and auto-heal (targets the adopted pm env)"
     )
-    ap.add_argument(
-        "--tools-dir",
-        default=DEFAULT_TOOLS_DIR,
-        help="Directory containing the tools venv (default: ~/.hermes/tools)",
-    )
-    ap.add_argument(
-        "--hermes-agent",
-        default=DEFAULT_HERMES_AGENT,
-        help="Path to the hermes-agent checkout (default: ~/.hermes/hermes-agent)",
-    )
-    ap.add_argument(
-        "--auto-heal",
-        action="store_true",
-        help="Auto-heal by reinstalling memchorus with deps if imports fail",
-    )
-    ap.add_argument(
-        "--json",
-        action="store_true",
-        help="Emit JSON (for sweep evidence) instead of the human report",
-    )
+    ap.add_argument("--tools-dir", default=str(DEFAULT_TOOLS_DIR),
+                    help="Directory containing the tools venv (default: ~/.hermes/tools)")
+    ap.add_argument("--hermes-agent", default=str(DEFAULT_HERMES_AGENT),
+                    help="Path to the hermes-agent checkout (default: ~/.hermes/hermes-agent)")
+    ap.add_argument("--hermes-home", default=str(DEFAULT_HERMES_HOME),
+                    help="HERMES_HOME for the bootstrap probe (default: ~/.hermes)")
+    ap.add_argument("--stable-source", default=str(DEFAULT_STABLE_SOURCE),
+                    help="Stable memchorus source to copy from (default: ~/.hermes/memchorus-stable)")
+    ap.add_argument("--auto-heal", action="store_true",
+                    help="Auto-heal by installing memchorus into the adopted env if not visible")
+    ap.add_argument("--json", action="store_true", help="Emit JSON (for sweep evidence)")
     args = ap.parse_args(argv)
 
     tools_dir = Path(args.tools_dir).expanduser()
-    hermes_agent_dir = Path(args.hermes_agent).expanduser()
+    hermes_agent = Path(args.hermes_agent).expanduser()
+    hermes_home = Path(args.hermes_home).expanduser()
+    stable_source = Path(args.stable_source).expanduser()
 
-    # Find the tools-venv python
-    venv_python = find_tools_venv_python(tools_dir)
-    if venv_python is None:
+    tools_python = find_tools_venv_python(tools_dir)
+    if tools_python is None:
         print("env error: no Python binary found in tools venv", file=sys.stderr)
         return 2
 
-    # Check imports
-    healthy, failures = check_imports(venv_python)
+    probe_ok, adopted_site, memchorus_ep, probe_err = run_probe(
+        tools_python, hermes_agent, hermes_home
+    )
+    if not probe_ok:
+        report = build_report(False, "", False, False, "", None, probe_err)
+        if args.json:
+            print(json.dumps(report, indent=2))
+        else:
+            print(f"probe failed: {probe_err[:300]}")
+        return 2
 
-    # Auto-heal if requested and unhealthy
+    healthy = memchorus_ep >= 1
+
     auto_heal_performed = False
     auto_heal_success = False
-    if not healthy and args.auto_heal:
+    heal_detail = ""
+    if not healthy and args.auto_heal and adopted_site:
         auto_heal_performed = True
-        auto_heal_success = auto_heal(venv_python)
+        auto_heal_success, heal_detail = auto_heal(tools_python, Path(adopted_site), stable_source)
         if auto_heal_success:
-            healthy, failures = True, []
+            # Re-verify after heal.
+            probe_ok2, adopted_site2, memchorus_ep2, probe_err2 = run_probe(
+                tools_python, hermes_agent, hermes_home
+            )
+            healthy = probe_ok2 and memchorus_ep2 >= 1
+            adopted_site = adopted_site2 or adopted_site
 
-    # Check hermes-agent drift (always, regardless of health)
-    drift = check_hermes_agent_drift(hermes_agent_dir)
-
-    # Build report
-    report = build_report(healthy, auto_heal_performed, auto_heal_success, failures, drift)
+    drift = check_hermes_agent_drift(hermes_agent)
+    report = build_report(
+        healthy, adopted_site, auto_heal_performed, auto_heal_success, heal_detail,
+        drift, probe_err if not healthy else "",
+    )
 
     if args.json:
         print(json.dumps(report, indent=2))
