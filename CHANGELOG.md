@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1 — 2026-12-12
+
+**Evidence Delivery Pattern docs (team-health 0.1.0 → 0.2.0)**
+- `team-health` SKILL.md: new **Evidence Delivery Pattern** section documenting the architecture shift from synchronous `message_agent` DM broadcast to async kanban task-queue consumption (board-native evidence cards, dependency-gated action cards, dedup rule, three-tier circuit breaker, delivery metadata in `task_runs`), per `specs/async-health-evidence-propagation.md` (8eea5a0). Architecture Rules gains rule 5 (board-native delivery); Pillar 4 gains a planned-evolution note (DM + board check split, 30-day parallel run). Evidence schema `{profile, scope, check, result, time}` unchanged. Docs-only — check-script implementation tracked on t_0a3a7e21.
+
 ## 0.4.0 — 2026-12-11
 
 **Idle-Member Balance Check (workload balance)**

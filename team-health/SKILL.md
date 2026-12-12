@@ -1,7 +1,7 @@
 ---
 name: team-health
 description: 'Team health monitoring system — separates measurement from routing, uses shared evidence schema.'
-version: 0.1.0
+version: 0.2.0
 author: nyarlathotep
 license: MIT
 platforms: [linux, macos, windows]
@@ -23,6 +23,79 @@ Lightweight health monitoring that separates measurement (health) from routing/c
 2. **Phase gates:** A phase is not done until documented false-positive AND false-negative cases exist for every pillar.
 3. **Auto-correction limits:** Health opens comments/cards only. Never modifies another profile's model, skills, or MemChorus config directly.
 4. **Shared evidence schema:** All checks output `{profile, scope, check, result, time}` — no second scoreboard.
+5. **Board-native delivery:** health evidence propagates through async kanban task-queue consumption (board cards + parent/child dependency edges), never via `message_agent` DM broadcast — see Evidence Delivery Pattern below.
+
+## Evidence Delivery Pattern (architecture shift, 2026-12)
+
+**Status:** documented here (Phase 2 of the migration); check-script implementation in progress (kanban t_0a3a7e21); consumer migration pending. Full design: `specs/async-health-evidence-propagation.md` @ Aedifico (commit `8eea5a0`).
+
+Health evidence delivery is shifting from **synchronous `message_agent` DM broadcast** (push) to **async kanban task-queue consumption** (pull) — board-native propagation with dependency gating. The shared evidence schema `{profile, scope, check, result, time}` is unchanged; only the delivery mechanism changes.
+
+### Why the shift — three failure modes of DM broadcast
+
+1. **Dropped DMs have no consumption signal.** Pillar 4's documented false positive: `status:queued` in the sender's `state.db`, yet the body never reached the recipient's transcript. Synchronous DMs fail silently — "accepted" is not "received".
+2. **No dependency gating.** DM broadcast doesn't serialize work; recipients get noise without work items. Loop-prevention guardrails cover card duplication but not DM flooding.
+3. **Side-channel routing.** `team-dev-process` already mandates kanban-first routing ("task-completion notes and unblock events MUST propagate only through the kanban board, never via message_agent"); health evidence was the remaining DM-broadcast channel — an inconsistent architecture.
+
+### The shift: push → pull
+
+| | Before — synchronous DM broadcast | After — async task-queue consumption |
+|---|---|---|
+| Delivery | Sender DMs each affected profile | Evidence becomes board content (card body/comment/attachment) |
+| Consumption | Recipient passively receives DMs (may drop silently) | Consumer pulls at dispatch time via `kanban_show` — parent handoffs inject automatically |
+| Gating | None; DMs arrive unordered | Parent/child dependency edges: action cards stay `todo` until the evidence card completes ("fix follows detection") |
+| Overflow | DM flooding — invisible to the board | Circuit breaker collapses/breaks repeated findings (below) |
+| Observability | Sender-side `state.db` only | Board event history (`task_runs`) — visible to every profile |
+
+```
+health check runs → emits evidence JSON (evidence file, unchanged)
+      → writes delivery metadata to kanban.task_runs
+      → creates/updates evidence card (body = evidence JSON + summary)
+      → red verdict spawns action card with parents=[evidence_card]
+      → consumer dispatches → kanban_show injects parent handoffs (pull; no synchronous send)
+```
+
+The dispatcher is the consumer loop — no synchronous send needed.
+
+### Board-native evidence pattern
+
+- **Evidence card** — title `[HEALTH] <scope> — <check> <verdict>` (e.g., `[HEALTH] memory-context — memchorus-recall green`); body = evidence JSON `{profile, scope, check, result, time}` + human-readable summary; attachment = full record when large (`kanban_attach`); status `done` (evidence-only) or `ready` (action card for a red verdict).
+- **Action card (red/yellow verdict)** — child of the evidence card (`parents=[evidence_card_id]`), assigned to the profile owning the failing check; body = remediation instructions + link to the evidence card. Dependency gating expresses "fix follows detection": the action card stays `todo` until its parent completes.
+- **Dedup rule** — repeated findings for the same `(profile, scope, check)` collapse to a single tracking card + comments; create a new card only when the scope changes or >7 days have elapsed since the last evidence. Prevents board flooding.
+
+### Circuit breaker (queue-overflow protection)
+
+Three tiers, mirroring loop-prevention-guardrails rule 2:
+
+1. **Collapse (auto)** — after 3 consecutive identical findings for the same `(profile, scope, check)` within 24h: collapse to a single tracking card + comment; stop creating action cards.
+2. **Break (auto)** — after 5 consecutive identical findings: breaker opens; subsequent evidence for that key is logged to `<team-health>/evidence/breaker.log` (no board cards). Requires human clear before re-arm.
+3. **Re-arm (manual)** — human reviews `breaker.log`, fixes the root cause, promotes the collapsed tracking card to resume normal flow.
+
+Per-check state file: `<team-health>/evidence/<check>-breaker.json`:
+
+```json
+{
+  "key": "cthugha:memory-context:memchorus-recall",
+  "consecutive_identical": 3,
+  "last_finding": "2026-12-12T18:00:00Z",
+  "breaker_state": "collapsed",
+  "rearm_required": true
+}
+```
+
+### Delivery metadata in kanban.task_runs
+
+Check scripts also record delivery metadata in the shared board (`~/.hermes/kanban.db`) after emitting evidence, so delivery is observable as board event history rather than only in the sender's `state.db`. Pillar 4 measurement evolves accordingly (see the Pillar 4 note): health-evidence delivery is measured by board event rate; DM delivery rate remains the valid signal for non-health `message_agent` use.
+
+### Migration path
+
+| Phase | What | Acceptance criteria | Status |
+|---|---|---|---|
+| 1 — Foundation | Check scripts write delivery metadata + circuit breaker (t_0a3a7e21) | Each script writes delivery metadata after emitting evidence; collapse after 3 consecutive identical findings; no regression in evidence-file output | In progress (dev profile) |
+| 2 — Documentation | This section + Pillar 4 note + Architecture Rule 5 | Shift explained; migration path documented; examples per pattern | Done (this commit) |
+| 3 — Consumer migration | Edification/routing/sentinel pull from board instead of DM (future cards) | No DM broadcast for health evidence; consumers pull at dispatch time; Pillar-4 board check green 30 consecutive days | Pending |
+
+Success criteria (spec): no synchronous DM broadcast for health evidence; delivery observable on the board; breaker prevents queue overflow; consumers pull at dispatch time; Pillar-4 board check green for 30 consecutive days.
 
 ## Pillars (Phase 1)
 
@@ -182,6 +255,8 @@ python3 team-health/scripts/check_communication.py --window-days 7 --pretty
 - **Miss → check change (made this run):** the first implementation filtered `content LIKE '%delivery_id%'`, which missed 14 failed DMs (error-only results carrying no delivery_id) and double-counted successes stored across two rows — reporting 93.4% (18 failures) instead of the true 88.3% (28 failures). Fixed by grouping on `tool_call_id` and including error-only rows; both were false negatives of the original query (the check under-counted failures).
 
 **Live run 2026-11-22 (verification):** 212/240 DMs delivered (88.3%) → **YELLOW** (80–95 band). Failure modes: ambiguous x9, runtime_unavailable x5, reason=unknown x14. Outbox stuck=1, stale=0. Edge cases verified: 1d window → 4 DMs < 10 → YELLOW (insufficient data); missing `--scratch-dir` → outbox 0, rate still computed; missing `--profiles-dir` → 0 DMs → YELLOW (no records); `--no-shared` → rate still computed.
+
+**Planned evolution (async evidence delivery, 2026-12):** per `specs/async-health-evidence-propagation.md`, health-evidence delivery migrates from DM broadcast to board-native propagation (see Evidence Delivery Pattern). This pillar splits into two checks: `agent-communication-dm` (this check — remains the valid signal for non-health `message_agent` use) and `agent-communication-board` (new — measures board-event delivery rate from `task_runs`). Both run in parallel for 30 days; this check is deprecated only after the board check is confirmed green. Status: planned — implementation tracked on kanban t_0a3a7e21 (Phase 1) and consumer migration (Phase 3).
 
 ## Pillar 5 — `branch-hygiene` (implemented)
 
