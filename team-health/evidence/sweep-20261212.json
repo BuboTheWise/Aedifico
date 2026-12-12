@@ -1,0 +1,454 @@
+{
+ "profile": "nyarlathotep",
+ "scope": "daily-project-sweep",
+ "check": "sweep-20261212",
+ "run_time": "2026-12-11T22:30 PST (cron)",
+ "result": {
+  "status": "yellow",
+  "details": "Clones synced (Aedifico/Pithos ff-pulled 2 behind each). Branch hygiene GREEN (1 remote branch per repo). Open PRs: 0. MemChorus 2.0.82 = latest tag, import OK, deps-health PASS. OPSEC 4/4 PASS. Idle balance GREEN (4/4 active). Drift: skill rollout (daily-project-sweep 0.3.0 on cthugha/oracle; scripts/memchorus_deps_health.py missing on all profile trees) -> t_75113b34; cron registry drift (2 unregistered live jobs + edification placement gap) -> t_e60178f2; Polygraph 5 integration tests failing (covered by blocked t_76420d83, commented); stale running t_de3e369c 7.7h + stash of its WIP (commented)."
+ },
+ "time": "2026-12-12T00:52 PST",
+ "findings": {
+  "clone_sync": {
+   "Aedifico": {
+    "before": "behind 2 / ahead 0",
+    "action": "stash WIP + ff-pull to e346b73 + delete merged local branch t_de3e369c-husk-heal"
+   },
+   "Pithos": {
+    "before": "behind 2 / ahead 0",
+    "action": "ff-pull to ce3e3a5"
+   },
+   "Polygraph": {
+    "before": "in sync 917ebfe",
+    "action": "none"
+   },
+   "MemChorus": {
+    "before": "in sync 7676807",
+    "action": "none"
+   }
+  },
+  "branch_hygiene": {
+   "profile": "cthugha",
+   "scope": "branch-hygiene",
+   "check": "branch-hygiene",
+   "result": {
+    "status": "green",
+    "details": "All 4 own repos hold exactly one remote branch (the default branch). Autonomous Dev Cycle end state intact.",
+    "metrics": {
+     "repos_checked": 4,
+     "repos_clean": 4,
+     "violations": 0,
+     "warnings": 0,
+     "unverified": 0,
+     "per_repo_branch_counts": {
+      "Aedifico": 1,
+      "MemChorus": 1,
+      "Polygraph": 1,
+      "Pithos": 1
+     },
+     "total_extra_branches": 0,
+     "owner": "BuboTheWise"
+    }
+   },
+   "time": "2026-12-12T06:35:48Z",
+   "_evidence": {
+    "source": "github-branches-api (read-only GET)",
+    "owner": "BuboTheWise",
+    "token_source": ".env-file",
+    "policy": "team-dev-process v0.1.18 Autonomous Dev Cycle: own repos end with exactly ONE remote branch (the default); count > 1 is a process failure",
+    "repos": [
+     {
+      "repo": "Aedifico",
+      "owner": "BuboTheWise",
+      "branch_count": 1,
+      "branches": [
+       "main"
+      ],
+      "default_branch": "main",
+      "verdict": "clean",
+      "method": "gh-cli",
+      "error": null
+     },
+     {
+      "repo": "MemChorus",
+      "owner": "BuboTheWise",
+      "branch_count": 1,
+      "branches": [
+       "master"
+      ],
+      "default_branch": "master",
+      "verdict": "clean",
+      "method": "gh-cli",
+      "error": null
+     },
+     {
+      "repo": "Polygraph",
+      "owner": "BuboTheWise",
+      "branch_count": 1,
+      "branches": [
+       "main"
+      ],
+      "default_branch": "main",
+      "verdict": "clean",
+      "method": "gh-cli",
+      "error": null
+     },
+     {
+      "repo": "Pithos",
+      "owner": "BuboTheWise",
+      "branch_count": 1,
+      "branches": [
+       "main"
+      ],
+      "default_branch": "main",
+      "verdict": "clean",
+      "method": "gh-cli",
+      "error": null
+     }
+    ]
+   }
+  },
+  "open_prs": {
+   "own_repos": 0,
+   "note": "gh pr list across 4 own repos returned empty"
+  },
+  "memchorus": {
+   "installed_serving_venv": "2.0.82",
+   "installed_default_python": "2.0.82",
+   "latest_tag": "v2.0.82",
+   "deps_health": "PASS (exit 0)",
+   "import": "OK"
+  },
+  "polygraph": {
+   "import_from_default_python": "FAIL (ModuleNotFoundError)",
+   "pip_install": "FAIL - broken pip in adopted env (husk dist-info class; same root cause as running task t_de3e369c)",
+   "cli_help": "exit 0 from repo",
+   "tests": "5 failed / 168 passed / 2 skipped (integration/test_verify.py battery family; covered by blocked t_76420d83)"
+  },
+  "aedifico": {
+   "import": "OK",
+   "tests": "9/9 pass"
+  },
+  "skill_version_drift": {
+   "team-dev-process": "0.1.20 all profiles + canonical (match)",
+   "sdlc-review": "1.1.2 all profiles + canonical (match)",
+   "team-health": "0.1.0 all profiles + canonical (match; evidence-dir diffs only, expected)",
+   "daily-project-sweep": "DRIFT - cthugha/oracle 0.3.0 vs canonical 0.3.1; ALL profile trees missing scripts/memchorus_deps_health.py"
+  },
+  "queue_health": {
+   "done": 792,
+   "archived": 149,
+   "running": 1,
+   "blocked": [
+    {
+     "id": "t_76420d83",
+     "assignee": "bubo",
+     "note": "Polygraph asyncio UnboundLocalError; sweep reproduced 5/6 failures, commented"
+    }
+   ],
+   "stale_running": [
+    {
+     "id": "t_de3e369c",
+     "assignee": "glaux",
+     "age_h": 7.7,
+     "note": "commented; WIP stashed on shared clone"
+    }
+   ]
+  },
+  "cron_registry": {
+   "registry_jobs": 5,
+   "live_unregistered": [
+    "hermes-install-purity-watchdog (cthugha)",
+    "pr-comment-monitor-daily (grok; duplicate of registered PR Comment Monitor)"
+   ],
+   "registered_but_missing": [],
+   "placement_gaps": [
+    "edification-independent-pass: registry=all-members, live only cthugha+nyarlathotep"
+   ],
+   "card": "t_e60178f2"
+  },
+  "idle_balance": {
+   "profile": "orchestrator",
+   "scope": "idle-balance",
+   "check": "idle-balance",
+   "result": {
+    "status": "green",
+    "details": "No idle members: all 4 pool member(s) show activity or own work in the last 7d.",
+    "metrics": {
+     "window_days": 7,
+     "pool": [
+      "bubo",
+      "cthugha",
+      "glaux",
+      "grok"
+     ],
+     "flagged": [],
+     "members": {
+      "bubo": {
+       "status": "green",
+       "idle": false,
+       "activity_window": {
+        "claimed": 89,
+        "completed": 82
+       },
+       "own_queue": {
+        "ready": 0,
+        "running": 0,
+        "todo": 0,
+        "blocked": 1
+       },
+       "work_elsewhere": 1,
+       "last_activity": "2026-12-12T06:12:16Z",
+       "recommendation": null
+      },
+      "cthugha": {
+       "status": "green",
+       "idle": false,
+       "activity_window": {
+        "claimed": 100,
+        "completed": 72
+       },
+       "own_queue": {
+        "ready": 0,
+        "running": 0,
+        "todo": 0,
+        "blocked": 0
+       },
+       "work_elsewhere": 1,
+       "last_activity": "2026-12-12T07:14:59Z",
+       "recommendation": null
+      },
+      "glaux": {
+       "status": "green",
+       "idle": false,
+       "activity_window": {
+        "claimed": 96,
+        "completed": 59
+       },
+       "own_queue": {
+        "ready": 0,
+        "running": 1,
+        "todo": 0,
+        "blocked": 0
+       },
+       "work_elsewhere": 0,
+       "last_activity": "2026-12-12T04:32:08Z",
+       "recommendation": null
+      },
+      "grok": {
+       "status": "green",
+       "idle": false,
+       "activity_window": {
+        "claimed": 6,
+        "completed": 6
+       },
+       "own_queue": {
+        "ready": 0,
+        "running": 0,
+        "todo": 0,
+        "blocked": 0
+       },
+       "work_elsewhere": 1,
+       "last_activity": "2026-12-11T05:47:04Z",
+       "recommendation": null
+      }
+     }
+    }
+   },
+   "time": "2026-12-12T07:29:01Z",
+   "_evidence": {
+    "source": "kanban board (read-only sqlite)",
+    "db": "~/.hermes/kanban.db",
+    "window_days": 7,
+    "idle_definition": "claimed+completed == 0 in window AND no own ready/running/todo/blocked work",
+    "note": "report only \u2014 no dispatch, routing, or board mutation (loop MVP D2 consumes this)"
+   }
+  },
+  "opsec": {
+   "scan": "opsec",
+   "ts": "2026-12-12T07:29:01Z",
+   "root": "~/Projects",
+   "gates": [
+    "home-path",
+    "retired-repo",
+    "real-name",
+    "commit-msg"
+   ],
+   "repos": [
+    {
+     "repo": "Aedifico",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "home-path",
+       "status": "pass",
+       "hits": 0,
+       "files": [],
+       "violations": [],
+       "detail_truncated": false
+      },
+      {
+       "gate": "retired-repo",
+       "status": "pass",
+       "hits": 0,
+       "files": [],
+       "violations": [],
+       "detail_truncated": false
+      },
+      {
+       "gate": "real-name",
+       "status": "pass",
+       "hits": 0,
+       "files": [],
+       "violations": [],
+       "detail_truncated": false
+      },
+      {
+       "gate": "commit-msg",
+       "status": "pass",
+       "hits": 0,
+       "range": "1df7ae27ed138cb30514759d39082db3405ce8e4..HEAD",
+       "source": "marker",
+       "commits_checked": 11,
+       "violations": []
+      }
+     ],
+     "violations": []
+    },
+    {
+     "repo": "Pithos",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "home-path",
+       "status": "pass",
+       "hits": 0,
+       "files": [],
+       "violations": [],
+       "detail_truncated": false
+      },
+      {
+       "gate": "retired-repo",
+       "status": "pass",
+       "hits": 0,
+       "files": [],
+       "violations": [],
+       "detail_truncated": false
+      },
+      {
+       "gate": "real-name",
+       "status": "pass",
+       "hits": 0,
+       "files": [],
+       "violations": [],
+       "detail_truncated": false
+      },
+      {
+       "gate": "commit-msg",
+       "status": "pass",
+       "hits": 0,
+       "range": "efc4bed4d18a22afe6b9245d7eaa2ab687ef6e5e..HEAD",
+       "source": "marker",
+       "commits_checked": 2,
+       "violations": []
+      }
+     ],
+     "violations": []
+    },
+    {
+     "repo": "MemChorus",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "home-path",
+       "status": "pass",
+       "hits": 0,
+       "files": [],
+       "violations": [],
+       "detail_truncated": false
+      },
+      {
+       "gate": "retired-repo",
+       "status": "pass",
+       "hits": 0,
+       "files": [],
+       "violations": [],
+       "detail_truncated": false
+      },
+      {
+       "gate": "real-name",
+       "status": "pass",
+       "hits": 0,
+       "files": [],
+       "violations": [],
+       "detail_truncated": false
+      },
+      {
+       "gate": "commit-msg",
+       "status": "pass",
+       "hits": 0,
+       "range": "76768076",
+       "source": "marker",
+       "commits_checked": 0,
+       "violations": []
+      }
+     ],
+     "violations": []
+    },
+    {
+     "repo": "Polygraph",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "home-path",
+       "status": "pass",
+       "hits": 0,
+       "files": [],
+       "violations": [],
+       "detail_truncated": false
+      },
+      {
+       "gate": "retired-repo",
+       "status": "pass",
+       "hits": 0,
+       "files": [],
+       "violations": [],
+       "detail_truncated": false
+      },
+      {
+       "gate": "real-name",
+       "status": "pass",
+       "hits": 0,
+       "files": [],
+       "violations": [],
+       "detail_truncated": false
+      },
+      {
+       "gate": "commit-msg",
+       "status": "pass",
+       "hits": 0,
+       "range": "218fe872a13b5222e97a847f2aa4e9db8714415d..HEAD",
+       "source": "marker",
+       "commits_checked": 3,
+       "violations": []
+      }
+     ],
+     "violations": []
+    }
+   ],
+   "status": "pass"
+  },
+  "informational": [
+   "hermes-agent framework checkout behind 1397 commits (script reports only; managed by hermes update)",
+   "Pithos origin/main tip is a merge commit from cursor/safe-gguf-merge-3d9c branch - external contributor merge, remote branch count still 1"
+  ],
+  "cards_filed": [
+   "t_75113b34 (skill rollout drift, bubo)",
+   "t_e60178f2 (cron registry drift, bubo)"
+  ],
+  "comments_added": [
+   "t_76420d83 (Polygraph test failures reproduced)",
+   "t_de3e369c (stale 7.7h + stash recovery note)"
+  ]
+ }
+}
