@@ -1,7 +1,7 @@
 ---
 name: daily-project-sweep
 description: "Nightly drift sweep: clone freshness, branch hygiene, open-PR audit, MemChorus/skill version drift, cron registry audit, queue health, idle-member balance, OPSEC leak gates."
-version: 0.3.0
+version: 0.3.1
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -34,10 +34,17 @@ When executing, perform ALL checks in order. Do not skip any step. If one projec
 ### Step 1: Check and Update MemChorus
 
 ```bash
-# Install latest from GitHub
+# Install/update latest from GitHub
 pip install git+https://github.com/BuboTheWise/MemChorus
 
-# Run natural-language test harness (hitting multiple decision points)
+# Ensure memchorus is healthy in the ADOPTED pm env — the one the gateway's
+# in-process plugin loader resolves entry points from (NOT the tools-venv).
+# This is the reliable healer that survives `hermes update` / re-provisioning:
+# it detects the adopted env (via a bootstrap probe) and reinstalls memchorus
+# there if a wipe removed it. Exit 0 = healthy, 1 = unhealthy (after heal attempt).
+python3 ~/Projects/Aedifico/stable/daily-project-sweep/scripts/memchorus_deps_health.py --auto-heal
+
+# Verify import (targets the same env the session host uses)
 python -c "import memchorus; print('MemChorus import OK')"
 ```
 
