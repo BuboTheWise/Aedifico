@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.21
+version: 0.1.22
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -191,6 +191,7 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 - Every card ends in exactly one of: **merged to main**, or **parked as a named, tracked open PR**. For an **upstream third-party repo** (one we do not control), a **complete open PR with green CI is the card's done state** — we do **not** wait for the maintainer to merge and never block the card on "awaiting merge" (see [development-process](../../development-process/SKILL.md) v0.5.3, *Upstream PR submission is complete*).
 - No uncommitted working-tree changes at end of a session; no orphaned local branches that exist in no issue or PR.
 - **Clone from origin; never `git init`.** Workers must obtain the repo via `git clone https://github.com/BuboTheWise/Aedifico.git` (or add origin as a remote to an existing checkout). An initialized scratch repo becomes an orphan root: every branch cut from it has an unrelated history to main, git refuses to merge it ("refusing to merge unrelated histories"), and QA'd work silently strands on the branch. Hit 2026-12-09: four QA'd loop branches stranded until content-integration recovery.
+- **origin must be the GitHub remote, never a local path.** A clone taken from a local shared checkout (`~/Projects/X`) sets `origin` to that local path, so `git push origin main` advances only the local copy while GitHub stays red. Before trusting a "pushed" completion, run `git remote get-url origin`; if it is not the GitHub URL, re-point or push explicitly to the GitHub remote. Coordinator QA always re-verifies with `git ls-remote https://github.com/BuboTheWise/<repo>.git <branch>`. Hit 2026-12-13: Polygraph fix worker cloned the shared checkout as origin.
 - **Verify lineage before cutting a branch:** `git merge-base HEAD origin/main` must succeed. If it fails, you are on an orphan root — stop and re-clone from origin. Never force-merge unrelated histories; recover by content-integration (path checkouts + cherry-picks) onto a branch cut from current origin/main.
 - **Own repos (autonomous dev cycle): work lands directly on the default branch — no remote branch is ever created. End state for an own repo is exactly ONE remote branch (the default). A branch count > 1 is a process failure: fold any unmerged work and delete the extras the same day. Verify mechanically after every QA ACCEPT:** `gh api repos/BuboTheWise/<repo>/branches --jq '.[].name'` must list only the default branch; include the count in QA evidence. GitHub does not auto-delete branches — deletion is part of the landing step, never a follow-up.
 - **Third-party PR flow: short-lived `fix/<issue>-<desc>` / `feature/<task>` branches; delete after merge — never before review.**
