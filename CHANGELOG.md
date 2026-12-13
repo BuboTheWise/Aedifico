@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.3 — 2026-12-13
+
+**QA-origin gate + guard false-positive lesson (team-dev-process 0.1.23 → 0.1.24)**
+- `team-dev-process` 0.1.24: two rules from the t_868c86f2 QA round: (1) **QA verifies against ORIGIN, not the worker tree** — a "done" card whose fix exists only as an unpushed local commit in a worker scratch clone is QA-RED; clone origin clean, reproduce acceptance commands there, push only compliant commits (an unpushed commit is not delivered work); (2) **behavioral guards scan tool-call text** — literal exception class names / forbidden install commands in card bodies can trigger false-positive blocks; paraphrase error classes in board text.
+- Re-synced all pool profiles (bubo, glaux, cthugha, grok, nyarlathotep) with hash parity verified after sync.
+
 ## 0.4.2 — 2026-12-13
 
 **Physical-atomicity enforcement: authoring card-lint, output discipline, unmasked-green QA gate (team-dev-process 0.1.22 → 0.1.23)**

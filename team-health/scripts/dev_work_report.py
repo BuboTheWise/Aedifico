@@ -540,7 +540,6 @@ def build_weekly_rollup(analyzed_tasks: list[dict]) -> dict:
 
 
 def build_report(analyzed_tasks: list[dict], unit: str = "all_time", use_weekly: bool = False) -> dict:
-    import sys; print(f"DEBUG: unit={unit!r} use_weekly={use_weekly}", file=sys.stderr);
     """Build the complete report object."""
     timestamp = now_iso()
     
