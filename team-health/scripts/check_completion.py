@@ -83,6 +83,17 @@ CONTENT_ISSUE_OUTCOMES = {"blocked", "changes_requested"}
 REWORK_OUTCOMES = (INFRA_FLAKY_OUTCOMES | CONTENT_ISSUE_OUTCOMES) | {"spawn_failed", "gave_up"}
 
 
+def as_tilde(value: str) -> str:
+    """Record a path in evidence in ~/ form (OPSEC: no absolute home paths).
+
+    Replaces this user's absolute home prefix with ``~`` wherever it occurs.
+    Built from Path.home() — no literal home path in the code, so the OPSEC
+    gate can never match this sanitizer itself (self-match convention).
+    """
+    home = str(Path.home())
+    return value.replace(home + "/", "~/").replace(home, "~")
+
+
 def connect(db_path: Path) -> sqlite3.Connection:
     """Open the kanban store READ-ONLY (check never mutates task data)."""
     if not db_path.is_file():
@@ -225,7 +236,7 @@ def build_evidence(profile: str, db_path: Path, analyzed: list[dict],
         "result": {"status": status, "details": details, "metrics": metrics},
         "time": now,
         "_evidence": {
-            "kanban_db": str(db_path),
+            "kanban_db": as_tilde(str(db_path)),
             "window": limit,
             "min_tasks": min_tasks,
             "definition": {

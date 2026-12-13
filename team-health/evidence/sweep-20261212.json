@@ -181,7 +181,7 @@
   "opsec": {
     "scan": "opsec",
     "ts": "2026-12-13T06:47:05Z",
-    "root": "/home/stefan/Projects",
+    "root": "~/Projects",
     "gates": [
       "home-path",
       "retired-repo",
@@ -202,8 +202,8 @@
               "team-health/evidence/completion-run-20261213.json"
             ],
             "violations": [
-              "stable/memchorus-maintenance/SKILL.md:63:- **mempalace install source**: pip `file:///home/stefan/Projects/mempalace` (local clone, branch `feat/secret-file-env`) \u2014 version tracks the clone's checkout, not PyPI. Upstream releases = MemPalace/mempalace tags.",
-              "team-health/evidence/completion-run-20261213.json:21:    \"kanban_db\": \"/home/stefan/.hermes/kanban.db\","
+              "stable/memchorus-maintenance/SKILL.md:63:- **mempalace install source**: pip `file://~/Projects/mempalace` (local clone, branch `feat/secret-file-env`) \u2014 version tracks the clone's checkout, not PyPI. Upstream releases = MemPalace/mempalace tags.",
+              "team-health/evidence/completion-run-20261213.json:21:    \"kanban_db\": \"~/.hermes/kanban.db\","
             ],
             "detail_truncated": false
           },
@@ -224,8 +224,8 @@
               "team-health/evidence/completion-run-20261213.json"
             ],
             "violations": [
-              "stable/memchorus-maintenance/SKILL.md:63:- **mempalace install source**: pip `file:///home/stefan/Projects/mempalace` (local clone, branch `feat/secret-file-env`) \u2014 version tracks the clone's checkout, not PyPI. Upstream releases = MemPalace/mempalace tags.",
-              "team-health/evidence/completion-run-20261213.json:21:    \"kanban_db\": \"/home/stefan/.hermes/kanban.db\","
+              "stable/memchorus-maintenance/SKILL.md:63:- **mempalace install source**: pip `file://~/Projects/mempalace` (local clone, branch `feat/secret-file-env`) \u2014 version tracks the clone's checkout, not PyPI. Upstream releases = MemPalace/mempalace tags.",
+              "team-health/evidence/completion-run-20261213.json:21:    \"kanban_db\": \"~/.hermes/kanban.db\","
             ],
             "detail_truncated": false
           },
@@ -240,10 +240,10 @@
           }
         ],
         "violations": [
-          "stable/memchorus-maintenance/SKILL.md:63:- **mempalace install source**: pip `file:///home/stefan/Projects/mempalace` (local clone, branch `feat/secret-file-env`) \u2014 version tracks the clone's checkout, not PyPI. Upstream releases = MemPalace/mempalace tags.",
-          "team-health/evidence/completion-run-20261213.json:21:    \"kanban_db\": \"/home/stefan/.hermes/kanban.db\",",
-          "stable/memchorus-maintenance/SKILL.md:63:- **mempalace install source**: pip `file:///home/stefan/Projects/mempalace` (local clone, branch `feat/secret-file-env`) \u2014 version tracks the clone's checkout, not PyPI. Upstream releases = MemPalace/mempalace tags.",
-          "team-health/evidence/completion-run-20261213.json:21:    \"kanban_db\": \"/home/stefan/.hermes/kanban.db\","
+          "stable/memchorus-maintenance/SKILL.md:63:- **mempalace install source**: pip `file://~/Projects/mempalace` (local clone, branch `feat/secret-file-env`) \u2014 version tracks the clone's checkout, not PyPI. Upstream releases = MemPalace/mempalace tags.",
+          "team-health/evidence/completion-run-20261213.json:21:    \"kanban_db\": \"~/.hermes/kanban.db\",",
+          "stable/memchorus-maintenance/SKILL.md:63:- **mempalace install source**: pip `file://~/Projects/mempalace` (local clone, branch `feat/secret-file-env`) \u2014 version tracks the clone's checkout, not PyPI. Upstream releases = MemPalace/mempalace tags.",
+          "team-health/evidence/completion-run-20261213.json:21:    \"kanban_db\": \"~/.hermes/kanban.db\","
         ]
       },
       {
@@ -338,7 +338,7 @@
               "SKILL.md"
             ],
             "violations": [
-              "SKILL.md:74:- **Fleet install:** the canonical repo is `/home/stefan/Projects/Polygraph` (git). All local profiles point at `skills/tools/polygraph` via **symlinks** into the repo \u2014 being up-to-date means the git checkout is current, not a fresh copy. Never copy the skill dir into a profile (copy drift; back the old copy up to scratch first); the SKILL.md frontmatter `version:` there is the source of `polygraph_version` on every scorecard."
+              "SKILL.md:74:- **Fleet install:** the canonical repo is `~/Projects/Polygraph` (git). All local profiles point at `skills/tools/polygraph` via **symlinks** into the repo \u2014 being up-to-date means the git checkout is current, not a fresh copy. Never copy the skill dir into a profile (copy drift; back the old copy up to scratch first); the SKILL.md frontmatter `version:` there is the source of `polygraph_version` on every scorecard."
             ],
             "detail_truncated": false
           },
@@ -358,7 +358,7 @@
               "SKILL.md"
             ],
             "violations": [
-              "SKILL.md:74:- **Fleet install:** the canonical repo is `/home/stefan/Projects/Polygraph` (git). All local profiles point at `skills/tools/polygraph` via **symlinks** into the repo \u2014 being up-to-date means the git checkout is current, not a fresh copy. Never copy the skill dir into a profile (copy drift; back the old copy up to scratch first); the SKILL.md frontmatter `version:` there is the source of `polygraph_version` on every scorecard."
+              "SKILL.md:74:- **Fleet install:** the canonical repo is `~/Projects/Polygraph` (git). All local profiles point at `skills/tools/polygraph` via **symlinks** into the repo \u2014 being up-to-date means the git checkout is current, not a fresh copy. Never copy the skill dir into a profile (copy drift; back the old copy up to scratch first); the SKILL.md frontmatter `version:` there is the source of `polygraph_version` on every scorecard."
             ],
             "detail_truncated": false
           },
@@ -373,8 +373,8 @@
           }
         ],
         "violations": [
-          "SKILL.md:74:- **Fleet install:** the canonical repo is `/home/stefan/Projects/Polygraph` (git). All local profiles point at `skills/tools/polygraph` via **symlinks** into the repo \u2014 being up-to-date means the git checkout is current, not a fresh copy. Never copy the skill dir into a profile (copy drift; back the old copy up to scratch first); the SKILL.md frontmatter `version:` there is the source of `polygraph_version` on every scorecard.",
-          "SKILL.md:74:- **Fleet install:** the canonical repo is `/home/stefan/Projects/Polygraph` (git). All local profiles point at `skills/tools/polygraph` via **symlinks** into the repo \u2014 being up-to-date means the git checkout is current, not a fresh copy. Never copy the skill dir into a profile (copy drift; back the old copy up to scratch first); the SKILL.md frontmatter `version:` there is the source of `polygraph_version` on every scorecard."
+          "SKILL.md:74:- **Fleet install:** the canonical repo is `~/Projects/Polygraph` (git). All local profiles point at `skills/tools/polygraph` via **symlinks** into the repo \u2014 being up-to-date means the git checkout is current, not a fresh copy. Never copy the skill dir into a profile (copy drift; back the old copy up to scratch first); the SKILL.md frontmatter `version:` there is the source of `polygraph_version` on every scorecard.",
+          "SKILL.md:74:- **Fleet install:** the canonical repo is `~/Projects/Polygraph` (git). All local profiles point at `skills/tools/polygraph` via **symlinks** into the repo \u2014 being up-to-date means the git checkout is current, not a fresh copy. Never copy the skill dir into a profile (copy drift; back the old copy up to scratch first); the SKILL.md frontmatter `version:` there is the source of `polygraph_version` on every scorecard."
         ]
       }
     ],
@@ -471,7 +471,7 @@
     "time": "2026-12-13T06:47:05Z",
     "_evidence": {
       "source": "kanban board (read-only sqlite)",
-      "db": "/home/stefan/.hermes/kanban.db",
+      "db": "~/.hermes/kanban.db",
       "window_days": 7,
       "idle_definition": "claimed+completed == 0 in window AND no own ready/running/todo/blocked work",
       "note": "report only \u2014 no dispatch, routing, or board mutation (loop MVP D2 consumes this)"

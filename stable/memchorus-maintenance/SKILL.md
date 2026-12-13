@@ -1,7 +1,7 @@
 ---
 name: memchorus-maintenance
 description: 'Standard procedure for reinstalling MemChorus, QA testing, and verifying memory injection.'
-version: 0.1.0
+version: 0.1.1
 author: BuboTheWise
 license: MIT
 platforms: [linux, macos, windows]
@@ -60,7 +60,7 @@ This is the critical step to ensure agents are starting every session with the r
 - **Junk user-site shadow**: stray files dumped into `~/.local/.../site-packages/memchorus/` (no `__init__.py`) create a phantom namespace package that breaks non-isolated interpreters' `import memchorus`. Quarantine/remove; the real install lives in `mempalace-mcp-venv`.
 - **Duplicate YAML keys in a profile config.yaml** (e.g. glaux had two `ollama:` mapping keys) → `Config conflicts detected`; gateway keeps pre-conflict platforms until fixed. DM the profile owner before touching live config.
 - **hermes-agent checkout can lag origin/main by hundreds of commits** after an "update" (observed 747): verify with `git rev-list --count HEAD..origin/main`; local branch may be `bubowise`, not tracking main.
-- **mempalace install source**: pip `file:///home/stefan/Projects/mempalace` (local clone, branch `feat/secret-file-env`) — version tracks the clone's checkout, not PyPI. Upstream releases = MemPalace/mempalace tags.
+- **mempalace install source**: pip install `~/Projects/mempalace` (local clone, branch `feat/secret-file-env`) — version tracks the clone's checkout, not PyPI. Upstream releases = MemPalace/mempalace tags.
 - **Bleed-test method**: write a unique token via MCP add_drawer, then `LIKE '%token%'` on `embedding_metadata.string_value` in every profile's `chroma.sqlite3` (grep on the binary file gives false negatives). Delete the probe drawer after.
 - **Doctor WARN tiers are expected**: shared legacy `memchorus_closets`/`memchorus_*` wings (two-class model), orphan-row warnings (#305), "data not flowing to all profiles" (#338). The FAIL tier is the gateway in-process import check.
 - **`memchorus-wing-migrate --profile default` does NOT target a default store**: there is no `default` profile dir, so `--profile <anything-unknown>` falls back to the ACTIVE profile's palace. For the real default store use `--palace-dir ~/.hermes/.mempalace/palace` (2406 rows, clean 2026-12-11). Legacy dupes (`~/.hermes/mempalace/palace`, glaux `chroma/` dirs) have no wing metadata rows; glaux `chroma/chroma.sqlite3` is corrupt (disk I/O error) — dead file, ignore.

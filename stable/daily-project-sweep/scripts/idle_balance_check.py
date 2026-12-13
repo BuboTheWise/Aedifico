@@ -45,6 +45,17 @@ NON_TERMINAL_STATUSES = ("ready", "running", "todo", "blocked")
 ACTIVITY_KINDS = ("claimed", "completed")
 
 
+def as_tilde(value: str) -> str:
+    """Record a path in evidence in ~/ form (OPSEC: no absolute home paths).
+
+    Replaces this user's absolute home prefix with ``~`` wherever it occurs.
+    Built from Path.home() — no literal home path in the code, so the OPSEC
+    gate can never match this sanitizer itself (self-match convention).
+    """
+    home = str(Path.home())
+    return value.replace(home + "/", "~/").replace(home, "~")
+
+
 def now_utc() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -222,7 +233,7 @@ def build_report(db: Path, pool: list[str], window_days: int, profile: str) -> d
         "time": now_utc(),
         "_evidence": {
             "source": "kanban board (read-only sqlite)",
-            "db": str(db),
+            "db": as_tilde(str(db)),
             "window_days": window_days,
             "idle_definition": "claimed+completed == 0 in window AND no own ready/running/todo/blocked work",
             "note": "report only — no dispatch, routing, or board mutation (loop MVP D2 consumes this)",

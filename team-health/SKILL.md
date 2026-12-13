@@ -1,7 +1,7 @@
 ---
 name: team-health
 description: 'Team health monitoring system — separates measurement from routing, uses shared evidence schema.'
-version: 0.2.0
+version: 0.2.1
 author: nyarlathotep
 license: MIT
 platforms: [linux, macos, windows]

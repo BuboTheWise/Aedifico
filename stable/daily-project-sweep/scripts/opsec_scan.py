@@ -16,6 +16,15 @@ ste[f]an, /hom[e]/...) so this script and any doc quoting the gates stays clean
 and every gate reads 0. The per-repo EXCLUDES dict below is the documented
 escape hatch for the rare file where bracket-splitting is impractical.
 
+Evidence-emission policy (2026-12-12, sweep card t_7f737c3e): SANITIZE, don't
+exclude. team-health/evidence/*.json is machine-generated telemetry that
+inherently carries machine paths (the DB it read, the scan root, quoted
+violation lines) — excluding the whole evidence directory would exempt every
+future emitter from the gate. So all emitters record home paths in ~/ form
+(as_tilde, built from Path.home() — no literal path in code) and the evidence
+directory stays under full gate coverage. EXCLUDES remains the escape hatch
+for one-off files, with a written reason.
+
 Usage:
   opsec_scan.py [--root DIR] [--repos NAME ...] [--json] [--no-state] [--reset-state]
 
@@ -82,6 +91,18 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def as_tilde(value: str) -> str:
+    """Record a path in evidence in ~/ form (gate 1: no absolute home paths).
+
+    Replaces this user's absolute home prefix with ``~`` wherever it occurs in
+    the string (covers quoted violation lines and the scan root). Built from
+    Path.home() — no literal home path in the code, so no gate can ever match
+    the sanitizer itself (self-match convention).
+    """
+    home = str(Path.home())
+    return value.replace(home + "/", "~/").replace(home, "~")
+
+
 def tracked_files(repo: Path) -> set[str]:
     rc, out, _ = git(repo, "ls-files")
     if rc != 0:
@@ -112,7 +133,7 @@ def content_gate(repo: Path, repo_name: str, label: str, pattern: str,
         for line in (out2.splitlines() if out2 else []):
             rel = line.split(":", 1)[0]
             if not excluded(rel, repo_name):
-                violations.append(line)
+                violations.append(as_tilde(line))
     return {
         "gate": label,
         "status": "pass" if not hits else "fail",
@@ -170,7 +191,8 @@ def commit_gate(repo: Path, repo_name: str, state: dict, use_state: bool) -> dic
         for line in body.splitlines():
             for label, pat in patterns:
                 if re.search(pat, line, re.IGNORECASE):
-                    violations.append({"commit": sha[:8], "gate": label, "line": line.strip()})
+                    violations.append({"commit": sha[:8], "gate": label,
+                                       "line": as_tilde(line.strip())})
                     break  # one hit per line is enough
 
     if use_state:
@@ -234,7 +256,7 @@ def main() -> int:
     doc = {
         "scan": "opsec",
         "ts": now_iso(),
-        "root": str(args.root),
+        "root": as_tilde(str(args.root)),
         "gates": ["home-path", "retired-repo", "real-name", "commit-msg"],
         "repos": results,
         "status": overall,

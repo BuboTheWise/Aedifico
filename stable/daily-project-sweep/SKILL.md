@@ -1,7 +1,7 @@
 ---
 name: daily-project-sweep
 description: "Nightly drift sweep: clone freshness, branch hygiene, open-PR audit, MemChorus/skill version drift, cron registry audit, queue health, idle-member balance, OPSEC leak gates."
-version: 0.3.1
+version: 0.3.2
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
