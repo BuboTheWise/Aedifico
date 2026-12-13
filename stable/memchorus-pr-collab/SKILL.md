@@ -54,7 +54,7 @@ List of external/internal repos whose open PRs we monitor and need to respond to
     "BuboTheWise/Aedifico"
   ],
   "external": [
-    "ollama/ollama"
+    "MemPalace/mempalace"
   ]
 }
 ```

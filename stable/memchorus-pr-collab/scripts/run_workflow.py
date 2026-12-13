@@ -20,7 +20,7 @@ LOCK_FILE = Path(__file__).parent / "workflow.lock"
 
 # Configuration
 MEMCHORUS_GIT_URL = "github.com/BuboTheWise/MemChorus"
-MONITORED_PR_REPOS = ["ollama/ollama"]
+MONITORED_PR_REPOS: list = ["MemPalace/mempalace"]  # only third-party repo where BuboTheWise has open PRs; verify via gh search prs; never add repos we don't contribute to (ollama/ollama + huggingface/transformers purged 2026-12-13)
 TARGET_AGENTS = ["bubo", "cthugha"]
 
 class StateManager:
@@ -249,7 +249,7 @@ def check_open_issues(label):
     results = {}
     now = datetime.now(timezone.utc)
     
-    for repo in ["ollama/ollama", "BuboTheWise/MemPalace"]:
+    for repo in MONITORED_PR_REPOS:  # dedup guard scoped to external contribution repos only
         try:
             # Use gh issue list with label filter; only return issues < 7 days old
             cmd = [

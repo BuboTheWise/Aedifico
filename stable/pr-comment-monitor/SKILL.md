@@ -16,7 +16,7 @@ Scan third-party open PRs for review comments needing a professional reply from 
 
 ## Problem Statement
 
-We contribute to third-party open-source repos (mainly `ollama/ollama`). Open PRs accumulate review comments that need our responses. Without monitoring, slow replies risk PR churn or stale conversations.
+We contribute to third-party open-source repos only where we actually have open PRs — scope is discovered, never hardcoded. Open PRs accumulate review comments that need our responses. Without monitoring, slow replies risk PR churn or stale conversations.
 
 ## Scope
 
@@ -42,11 +42,11 @@ pr-comment-monitor/
 
 ### Config: `config/repos.json`
 
-User-defined array of repos to monitor. Added/removed without code changes.
+User-defined array of repos to monitor. Added/removed without code changes. Currently: `MemPalace/mempalace` — the only third-party repo where BuboTheWise has open PRs. Verify scope with `gh search prs --author BuboTheWise --state open` (excluding BuboTheWise/* own-org repos); never hardcode repos we don't contribute to (stale `ollama/ollama` and `huggingface/transformers` entries from an old mistake were purged 2026-12-13).
 
 ```json
 {
-  "repos": ["ollama/ollama"]
+  "repos": ["MemPalace/mempalace"]
 }
 ```
 
@@ -150,7 +150,7 @@ For alternative cron systems (systemd timer, GitHub Actions), the same YAML conf
 ## Testing Checklist
 
 - [ ] `python3 scripts/pr_monitor.py --dry-run` — verify repo API accessibility
-- [ ] `python3 scripts/pr_monitor.py --repo ollama/ollama` — verify comment parsing on a known active repo
+- [ ] `python3 scripts/pr_monitor.py --repo <owner>/<repo>` — verify comment parsing on any repo with an active third-party PR (skip entirely when scope is empty)
 - [ ] Cron YAML valid: `hermes cron list` shows job at 04:00 PST
 - [ ] Rate-limit behavior verified: script reports and skips, does not crash
 
