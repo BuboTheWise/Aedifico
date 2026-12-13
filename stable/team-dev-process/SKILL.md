@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.22
+version: 0.1.23
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -95,6 +95,7 @@ The QA verdict is only as good as the verification behind it. A QA card must def
 - **Commands run + results**, pasted into the **QA card's comment** — durably, not in ephemeral session context. Evidence that exists only in a session's head is not evidence.
 - **Evidence is the gate.** A QA ACCEPT without pasted command output and results is a finding, not a verdict — treat it as a QA FAIL until the evidence is on the card.
 - This is the **only** gate between "code written" and "on main." Nothing else — no second review, no human click — stands between the ACCEPT and the push.
+- **Unmasked green is the only green (v0.1.23).** A "tests pass" QA claim is valid only when it reproduces from a clean clone of origin with zero masking flags: a bare test command on origin/main with no `--ignore`, no `--deselect`, no addopts suppression hiding test files. Any ignore/deselect/exclusion that hides a test file is a finding, not a fix — the hidden test is fixed or honestly gated in the same change, and the QA evidence pastes the bare-run command plus its exit status. A green that required masking is a red with extra steps.
 
 ### 3. CI on Push, Not PR-Only
 
@@ -171,6 +172,10 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 **Atomicity test (checkable):** a card is atomic only if the **weakest model on the team** can complete it verbatim from its four elements — Objective, Success Criteria, Required Testing, Verification Steps — with **zero unstated context or judgment calls**. If it needs a tradeoff decision, it is not atomic: split it, or route it to the stronger model. Test phrasing: "could the smallest model do this card from the text alone?"
 
 **Physical atomicity — the context window is part of the test (v0.1.21 — anchor: t_34b18826, 3× context death).** The test above is semantic; a card can pass it and still overflow the worker's context window — what kills small-model cards is **output volume** (diff + tests + a long execution step + report in one pass), not ambiguity. Physically atomic = the **weakest model** can execute in a single pass: one coherent change + its immediate regression tests. A long execution step (model battery, full suite) is a RUN card of its own; merge/handoff is the orchestrator's step. If the same card dies twice on context exhaustion (no blocker, no bug), that is a **decomposition defect, not a worker failure**: recover the branch work (often already committed) and re-cut the card smaller — retrying an oversized card just burns budget.
+
+**Card-lint at authoring time (v0.1.23).** Before dispatch, the author runs a mechanical lint on every card body and pastes the result as the first line of the body: (1) **change count** — enumerate the distinct coherent changes the card requires; more than one → split before it reaches the dispatcher; (2) **window budget** — clone + read + edit + test + report must fit one pass of the weakest profile's window (65,536 tokens on the current small-model fleet); if the card's own step list contains a long-running step (full battery, full suite, multi-defect-class triage), it is two cards: a RUN for the long step and a FIX for the change; (3) **verdict line** — `lint: N coherent changes, ~M k tokens estimated` — written into the body so the dispatcher and the worker can see the author's own estimate. A card that crashes twice on context with no blocker and no bug is an authoring-lint failure, never a worker failure: the fix is a smaller re-cut, not a retry.
+
+**Standing output-discipline clause (v0.1.23).** Every card body assigned to a small-window profile carries this clause verbatim: paste ≤40 lines of raw command output per evidence block (head/tail plus counts for the rest); never paste full diffs, full suites, or full logs — summarize with counts, exit status, and file paths; evidence of absence (what did NOT appear) is stated as a count, not as raw output. Volume, not ambiguity, is what kills the window: a worker that pastes everything reproduces the crash it is fixing.
 
 **Spec-first gate:** any new feature or behavior change starts as a `spec:` card that merges on its own. Dev cards cite their spec card. See [development-process](../../development-process/SKILL.md) for detailed development standard, quality gates, and git discipline. "Read the current specs" is one step short of "specs updated and merged before dev starts" — the latter is the gate.
 

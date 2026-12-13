@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2 — 2026-12-13
+
+**Physical-atomicity enforcement: authoring card-lint, output discipline, unmasked-green QA gate (team-dev-process 0.1.22 → 0.1.23)**
+- `team-dev-process` 0.1.23: three rules in response to the t_6cfcc5cb context-death class (workers dying at 65,512/65,536 tokens on bundled cards): (1) **Card-lint at authoring time** — the author mechanically lints every card body before dispatch (change count >1 → split before dispatch; window-budget estimate; `lint:` verdict line pasted into the body); a card that dies twice on context with no blocker is an authoring-lint failure, never a worker failure; (2) **Standing output-discipline clause** on every small-window-profile card (≤40 lines raw output per evidence block; no full diffs/suites/logs; absence stated as counts); (3) **Unmasked-green QA gate** — a "tests pass" claim is valid only when a bare test command on a clean clone of origin reproduces it with zero `--ignore`/`--deselect`/addopts masking; masking that hides a test file is a finding, not a fix.
+- Re-synced all pool profiles (bubo, glaux, cthugha, grok, nyarlathotep) with hash parity verified after sync.
+
 ## 0.4.1 — 2026-12-12
 
 **Evidence Delivery Pattern docs (team-health 0.1.0 → 0.2.0)**

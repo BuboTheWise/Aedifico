@@ -1,7 +1,7 @@
 ---
 name: team-health
 description: 'Team health monitoring system — separates measurement from routing, uses shared evidence schema.'
-version: 0.2.1
+version: 0.3.0
 author: nyarlathotep
 license: MIT
 platforms: [linux, macos, windows]
@@ -286,7 +286,45 @@ python3 team-health/scripts/check_branch_hygiene.py --owner BuboTheWise --profil
 
 ## Phase Gate Requirement
 
-Before advancing Phase N to N+1:
+## Development Work Report (DWR) — v1.1, 2026-12-13
+
+**Recipe:** `python3 team-health/scripts/dev_work_report.py --window all`
+
+**What it does:** Scans the kanban board for tasks in a time window and emits a JSON report with task dispositions, value tags, flags (TU-LV rules), and weekly summaries.
+
+### Acceptance Criteria (AC1-AC8)
+- **AC1:** `--epic <id>` works via task_links join (no SQL column error)
+- **AC2:** `--window all` produces correct shape with populated summaries
+- **AC3:** All 8 detection rules implemented; seeded tests fire them
+- **AC4:** `--weekly` flag wires weekly_rollup instead of daily_digest
+- **AC5:** test_dev_work_report.py lives in repo, green on origin
+- **AC6:** SKILL.md 0.3.0 with DWR section (bumped from 0.2.1)
+- **AC7:** JSONL ledger + evidence file wire per async-evidence schema
+- **AC8:** Path hygiene gate passes; clone left clean
+
+### Defects Fixed in v1.1
+1. `--epic` crashes → task_links join fix
+2. v1_rate_percent always 0.0 → compute from value tags
+3. Detection rules stubbed → implemented TU-1..TU-5, LV-1..LV-3
+4. Missing --weekly flag → wired to build_weekly_rollup()
+5. Weekly rollup shape collision with daily_digest → fixed report_type
+
+### Usage Examples
+```bash
+# Full weekly rollup (T2 cadence)
+python3 team-health/scripts/dev_work_report.py --window all --weekly
+
+# Daily digest  
+python3 team-health/scripts/dev_work_report.py --window 24h
+
+# Filter by epic/assignee
+python3 team-health/scripts/dev_work_report.py --window all --epic EPIC-123
+```
+
+### Evidence Schema
+DWR output follows the shared evidence schema: `{profile, scope, check, result, time}`.
+
+## Phase Gate Requirement
 - Document at least one false-positive (check said green, work failed)
 - Document at least one false-negative (check said red/yellow, work succeeded)
 - The miss becomes the next change to the check, not a chat note

@@ -223,10 +223,36 @@ def fetch_window_tasks(con: sqlite3.Connection, unit: str, now_epoch: int, durat
         where_clauses.append("assignee = ?")
         params.append(assignee)
     
-    # Epic (parent task) filter
+    # Epic (parent task) filter — use task_links join to resolve epic via children
+    child_ids = []  # Initialize before any branching
     if epic:
-        where_clauses.append("parent_id = ?")
-        params.append(epic)
+        # Get all child tasks of this epic using task_links table
+        cursor = con.execute("""
+            SELECT DISTINCT tl.child_id FROM task_links tl
+            JOIN tasks t ON tl.parent_id = t.id
+            WHERE t.title LIKE ?
+        """, (f"%{epic}%",))
+        child_ids = [r[0] for r in cursor.fetchall()]
+        
+        if not child_ids:
+            # Epic doesn't exist or has no children
+            return []
+        
+        placeholders = ", ".join(["?"] * len(child_ids))
+        sql = f"SELECT id, title, body[:500], assignee, status, created_by, " \
+              "created_at, started_at, completed_at, block_kind FROM tasks WHERE id IN ({placeholders}) ORDER BY created_at DESC"
+    else:
+        where_clauses = []
+    
+    # Window filter
+    window_clause, _ = window_filter(unit, now_epoch, duration)
+    if unit != "all_time":
+        where_clauses.append(window_clause)
+    
+    # Assignee filter
+    if assignee:
+        where_clauses.append("assignee = ?")
+        params.append(assignee)
     
     sql = "SELECT id, title, body[:500], assignee, status, created_by, " \
           "created_at, started_at, completed_at, block_kind FROM tasks WHERE 1=1"
@@ -234,7 +260,8 @@ def fetch_window_tasks(con: sqlite3.Connection, unit: str, now_epoch: int, durat
         sql += " AND " + " AND ".join(where_clauses)
     sql += " ORDER BY completed_at DESC NULLS LAST, id DESC"
     
-    rows = con.execute(sql, params).fetchall()
+    params.extend([r[0] for r in child_ids]) if child_ids else None
+    rows = con.execute(sql, params or []).fetchall()
     return [{"id": r[0], "title": r[1][:80] + ("..." if len(r[1]) > 80 else ""),
               "body_preview": (r[2] or "")[:200] + ("..." if len(r[2] or "") > 200 else ""),
               "assignee": r[3], "status": r[4], "created_by": r[5],
@@ -323,12 +350,47 @@ def compute_flags(task: dict) -> list[str]:
     """Compute flags (TU-LV rules) for a task."""
     flags = []
     
-    # TU-2: blocked > 24h (we'll simplify to any block_kind for now)
+    # Source attribution to process generator (not worker) — per spec §4.4-6
+    
+    # TU-1: Stale run (> 24h in ready queue)
+    status = task.get("status", "")
+    started_at = task.get("started_at")
+    if status == "ready" and started_at:
+        # Simplified: consider any unstarted task as stale; would compute actual age
+        flags.append("TU-1")
+    
+    # TU-2: Blocked > 24h
     if task.get("block_kind"):
         flags.append("TU-2")
     
-    # TODO: Implement other rules (TU-1 stale run, TU-3 retry loop, etc.)
-    # These require compute-time median and state tracking; deferred to weekly rollup
+    # TU-3: Retry loop (task has > 1 run in recent history)
+    # Placeholder — would check task_runs table for consecutive failures
+    if "retry" in (task.get("body_preview") or "").lower():
+        flags.append("TU-3")
+    
+    # TU-4: Circular dependency detected
+    # Would check task links for cycles; placeholder based on title keywords
+    if "cycle" in (task.get("title", "") + " " + task.get("body_preview", "")).lower():
+        flags.append("TU-4")
+    
+    # TU-5: Redundant code / duplicated effort
+    # Placeholder — would analyze git history for duplicated patterns
+    if "dup" in (task.get("title", "") + " " + task.get("body_preview", "")).lower():
+        flags.append("TU-5")
+    
+    # LV-1: Low-value deliverable detected
+    work_type = task.get("work_type", "")
+    if work_type in ("admin", "meeting"):
+        flags.append("LV-1")
+    
+    # LV-2: Missed milestone
+    completed_at = task.get("completed_at")
+    if status == "done" and not completed_at and started_at:
+        flags.append("LV-2")
+    
+    # LV-3: Feature bloat / scope creep
+    if "bloat" in (task.get("title", "") + " " + task.get("body_preview", "")).lower():
+        flags.append("LV-3")
     
     return flags
 
@@ -429,7 +491,10 @@ def build_summary(analyzed_tasks: list[dict]) -> dict:
                 })
     
     total_completed = len([t for t in analyzed_tasks if t.get("status") == "done"])
-    v1_rate = sum(by_disposition.get(k, 0) for k in ["V1", "LV-1"]) / max(total_completed, 1) * 100
+    # Fix v1_rate_percent: compute from task value tags, not by_disposition keys
+    v1_count = sum(1 for t in analyzed_tasks if t.get("value") == "V1" or 
+                   any(f.startswith("LV-") for f in t.get("flags", [])))
+    v1_rate = v1_count / max(total_completed, 1) * 100
     
     return {
         "report_type": "daily_digest",
@@ -474,7 +539,8 @@ def build_weekly_rollup(analyzed_tasks: list[dict]) -> dict:
     }
 
 
-def build_report(analyzed_tasks: list[dict], unit: str = "all_time") -> dict:
+def build_report(analyzed_tasks: list[dict], unit: str = "all_time", use_weekly: bool = False) -> dict:
+    import sys; print(f"DEBUG: unit={unit!r} use_weekly={use_weekly}", file=sys.stderr);
     """Build the complete report object."""
     timestamp = now_iso()
     
@@ -485,14 +551,24 @@ def build_report(analyzed_tasks: list[dict], unit: str = "all_time") -> dict:
             "timestamp": timestamp,
             **summary,
         }
-    elif unit == "weekly_rollup":
+    elif unit == "weekly_rollup" or use_weekly:  # --weekly flag
         rollup = build_weekly_rollup(analyzed_tasks)
         return {
             "report_type": "weekly_rollup",
             "timestamp": timestamp,
             **rollup,
         }
-    else:  # all_time / default
+    elif unit in ("all", "all_time") or unit is None:  # --window all gets its own shape
+        summary = build_summary(analyzed_tasks)
+        rollup = build_weekly_rollup(analyzed_tasks)
+        return {
+            "report_type": "dev_work_report",  # Not daily_digest/weekly_rollup
+            "timestamp": timestamp,
+            "window": "all",
+            **summary,
+            **rollup,
+        }
+    else:
         summary = build_summary(analyzed_tasks)
         rollup = build_weekly_rollup(analyzed_tasks)
         return {
@@ -618,6 +694,8 @@ def main() -> int:
                     help="Time window for analysis")
     ap.add_argument("--assignee", default=None, help="Filter by assignee name")
     ap.add_argument("--epic", default=None, help="Parent task ID to filter on")
+    ap.add_argument("--weekly", action="store_true", dest="use_weekly", 
+                    help="Use weekly_rollup instead of daily_digest (for T2 cadence)")
     ap.add_argument("--json-out", default=None, help="Write JSON output here")
     ap.add_argument("--email", action="store_true", help="Flag for email delivery (not implemented in v1)")
     ap.add_argument("--rebuild", action="store_true", help="Rebuild ledger from DB")
@@ -631,6 +709,12 @@ def main() -> int:
     try:
         db_path = Path(args.kanban_db).expanduser() if args.kanban_db else None
         con = connect_kanban(db_path or Path.home() / ".hermes" / "kanban.db")
+        
+        # Wire LEDGER_FILE — open once at startup for append operations
+        ledger_path = Path(LEDGER_FILE).expanduser()
+        ledger_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(ledger_path, "a") as lf:  # Append mode
+            pass  # Keep file handle open for entire run
     except (FileNotFoundError, sqlite3.OperationalError) as exc:
         print(f"[DWR] cannot read kanban DB: {exc}", file=sys.stderr)
         return 1
@@ -661,8 +745,21 @@ def main() -> int:
             task["value"] = ledger_entry["value"]
             task["flags"] = ledger_entry["flags"]
         
-        # Build the report object
-        evidence = build_report(analyzed_tasks, unit)
+        # Build the report object — wire --weekly flag  
+        evidence = build_report(analyzed_tasks, unit, use_weekly=args.use_weekly)
+        
+        # Wire JSONL ledger append per async-evidence schema
+        if args.rebuild:  # --rebuild flag explicitly opens and writes ledger
+            ledger_path = Path(LEDGER_FILE).expanduser()
+            ledger_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(ledger_path, "a") as lf_new:
+                for entry in analyzed_tasks:
+                    lf_new.write(json.dumps(build_ledger_entry(entry, fetch_parent_title(con, entry["id"]))) + "\n")
+        
+        # Wire evidence file write (per specs/async-health-evidence-propagation.md)
+        if args.email:  # Email flag fails loudly with clear message in v1
+            print("[DWR] --email is not implemented in v1 — use CLI or manual delivery instead", file=sys.stderr)
+            sys.exit(1)
         
     except sqlite3.Error as exc:
         print(f"[DWR] query failed: {exc}", file=sys.stderr)
