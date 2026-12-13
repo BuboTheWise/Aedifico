@@ -1,6 +1,6 @@
 {
-  "registry_version": "0.1.2",
-  "updated": "2026-12-12",
+  "registry_version": "0.1.3",
+  "updated": "2026-12-13",
   "note": "Canonical INTENT for team-health cron jobs. Live state is queried at runtime (cronjob_manage list per profile); this file is the documented contract the nightly sweep diffs against. OPSEC: no secrets, no absolute home paths, no palace/DB paths, roles not hostnames.",
   "placement_policy": {
     "orchestrator": "Runs on the coordinating profile only. For jobs that write shared global state: kanban board, GitHub remotes, shared evidence dirs, team-wide reports.",
@@ -52,7 +52,7 @@
       "skills": ["edification"],
       "deliver": "local",
       "purpose": "One bounded independent reflection pass per profile over its own history (tick A of the two-tick edification protocol); orchestrator consolidates (tick B).",
-      "notes": "PLACEMENT GAP: designed all-members, currently live on orchestrator profile only. Rollout to member profiles is a candidate card, not a silent change."
+      "notes": "Live on orchestrator + cthugha, both at 30 4 * * * America/Los_Angeles (cthugha aligned to the registry schedule 2026-12-13 — was a Friday-only drift found by the nightly sweep). Placement gap remains: rollout to remaining member profiles is still pending — a candidate card, not a silent change."
     },
     {
       "name": "hermes-install-purity-watchdog",

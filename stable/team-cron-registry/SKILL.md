@@ -1,7 +1,7 @@
 ---
 name: team-cron-registry
 description: Canonical registry of team-health cron jobs — placement policy (orchestrator vs all-members) and drift prevention.
-version: 0.1.2
+version: 0.1.3
 author: BuboTheWise, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -58,7 +58,7 @@ See `config/registry.json` (canonical). Summary as of v0.1.1:
 
 ### Known placement gap
 
-`edification-independent-pass` is an all-members job by design (each profile reflects on its own history) but is currently live on the orchestrator profile only. Member-side instances are a rollout candidate — file a card when the team is ready; do not silently expand scope.
+`edification-independent-pass` is an all-members job by design (each profile reflects on its own history). It is live on the orchestrator + cthugha profiles, both at `30 4 * * *` America/Los_Angeles (cthugha's instance was a Friday-only drift and was aligned to the registry schedule on 2026-12-13). Rollout to the remaining member profiles is still a candidate card — file one when the team is ready; do not silently expand scope.
 
 ## Drift-prevention rules
 
@@ -80,6 +80,9 @@ The registry JSON is read by the `daily-project-sweep` cron job (step: cron regi
 - Cron first-call prompt = system + tool schemas + memory + FULL bodies of every skill in the job's skill list. Profile context is pinned (65K for nyarlathotep); a skill rewrite can push the assembled prompt over and kill every run with "Prompt used X of 65536 ... no room". Keep cron job skill lists minimal (one skill); trim with `hermes cron edit <id> --remove-skill <name>` when a job starts failing on context overflow.
 
 ## Changelog
+
+### v0.1.3 (2026-12-13)
+- `edification-independent-pass` notes update: live on orchestrator + cthugha, both at `30 4 * * *` America/Los_Angeles. cthugha's instance was drifted (Friday-only, 04:15) and was aligned to the registry schedule via the cron CLI on 2026-12-13 (nightly-sweep drift card). Rollout to remaining member profiles is still pending — a candidate card, not a silent change. No schedule or placement changes.
 
 ### v0.1.2 (2026-12-12)
 - Registered one-shot `pending-discussion-health-sink-pattern` (orchestrator, `once at 2026-12-13 09:00` America/Los_Angeles, deliver inbox, no skills): user-requested discussion opener on the [HEALTH] evidence-sink pattern — state-of-play plus open questions, explicitly no board mutation. One-shot job: retires from the live scheduler after its single run; retire this registry entry when the job drops off the live list at the next sweep. Registered retroactively from the 2026-12-12 nightly sweep drift finding (unregistered live job on orchestrator).
