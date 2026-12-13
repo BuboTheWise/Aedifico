@@ -255,6 +255,10 @@ def main() -> int:
     ap.add_argument("--evidence-out", default=None,
                     help="Write evidence JSON here "
                          "(default: <team-health>/evidence/completion-run-<date>.json)")
+    ap.add_argument("--no-board", action="store_true",
+                    help="run circuit breaker only; skip kanban delivery writes")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="resolve delivery, but skip the task_runs write")
     args = ap.parse_args()
 
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -291,6 +295,19 @@ def main() -> int:
 
     canonical = {k: v for k, v in evidence.items() if k != "_evidence"}
     print(json.dumps(canonical, indent=2))
+
+    # Async evidence-delivery (spec: async-health-evidence-propagation.md):
+    # run the per-key circuit breaker, then write a delivery row to the shared
+    # board. Best-effort — a board failure never changes this check's output
+    # or exit code (evidence-file output is unchanged; AC "no regression").
+    try:
+        import evidence_delivery
+        evidence_delivery.report(evidence, evidence_file=str(out),
+                                 kanban_db=args.kanban_db,
+                                 no_board=args.no_board, dry_run=args.dry_run)
+    except Exception as exc:
+        if not args.no_board:
+            print(f"[delivery] {exc}", file=sys.stderr)
     return 0
 
 

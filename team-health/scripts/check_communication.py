@@ -407,6 +407,14 @@ def main(argv=None):
     p.add_argument("--profile", default=None,
                    help="profile name to report in evidence (default $HERMES_PROFILE or cthugha)")
     p.add_argument("--pretty", action="store_true", help="pretty-print JSON")
+    p.add_argument("--kanban-db",
+                   default=os.environ.get("HERMES_KANBAN_DB",
+                                         os.path.expanduser("~/.hermes/kanban.db")),
+                   help="Path to the shared kanban SQLite store (delivery rows)")
+    p.add_argument("--no-board", action="store_true",
+                   help="run circuit breaker only; skip kanban delivery writes")
+    p.add_argument("--dry-run", action="store_true",
+                   help="resolve delivery, but skip the task_runs write")
     args = p.parse_args(argv)
 
     ev = build_evidence(args)
@@ -414,6 +422,16 @@ def main(argv=None):
         print(json.dumps(ev, indent=2, ensure_ascii=False))
     else:
         print(json.dumps(ev, ensure_ascii=False))
+
+    # Async evidence-delivery (spec: async-health-evidence-propagation.md).
+    # Best-effort: a board failure never changes this check's output/exit code.
+    try:
+        import evidence_delivery
+        evidence_delivery.report(ev, kanban_db=args.kanban_db,
+                                 no_board=args.no_board, dry_run=args.dry_run)
+    except Exception as exc:
+        if not args.no_board:
+            print(f"[delivery] {exc}", file=sys.stderr)
     return 0
 
 

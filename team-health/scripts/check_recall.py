@@ -322,6 +322,14 @@ def main(argv: list[str] | None = None) -> int:
                     "this (default 72h); older landings downgrade green to yellow")
     ap.add_argument("--out", default=None, help="write JSON result to this file")
     ap.add_argument("--pretty", action="store_true", help="pretty-print JSON")
+    ap.add_argument("--kanban-db",
+                    default=os.environ.get("HERMES_KANBAN_DB",
+                                          os.path.expanduser("~/.hermes/kanban.db")),
+                    help="Path to the shared kanban SQLite store (delivery rows)")
+    ap.add_argument("--no-board", action="store_true",
+                    help="run circuit breaker only; skip kanban delivery writes")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="resolve delivery, but skip the task_runs write")
     args = ap.parse_args(argv)
 
     profiles: list[str] = []
@@ -349,6 +357,20 @@ def main(argv: list[str] | None = None) -> int:
         outp = Path(args.out)
         outp.parent.mkdir(parents=True, exist_ok=True)
         outp.write_text(text + "\n")
+    evidence_file = str(outp) if args.out and len(results) == 1 else None
+
+    # Async evidence-delivery (spec: async-health-evidence-propagation.md):
+    # one delivery record per profile, gated by the per-key circuit breaker.
+    # Best-effort: never changes this check's exit code (evidence output unchanged).
+    try:
+        import evidence_delivery
+        for rec in results:
+            evidence_delivery.report(rec, evidence_file=evidence_file,
+                                     kanban_db=args.kanban_db,
+                                     no_board=args.no_board, dry_run=args.dry_run)
+    except Exception as exc:
+        if not args.no_board:
+            print(f"[delivery] {exc}", file=sys.stderr)
 
     statuses = [r["result"]["status"] for r in results]
     if any(s == "red" for s in statuses):

@@ -256,6 +256,14 @@ def main() -> int:
     ap.add_argument("--evidence-out", default=None,
                     help="Write evidence JSON to this path (default: <team-health>/evidence/polygraph-run-<date>.json)")
     ap.add_argument("--timeout", type=int, default=30, help="--help timeout seconds (default 30)")
+    ap.add_argument("--kanban-db",
+                    default=os.environ.get("HERMES_KANBAN_DB",
+                                          os.path.expanduser("~/.hermes/kanban.db")),
+                    help="Path to the shared kanban SQLite store (delivery rows)")
+    ap.add_argument("--no-board", action="store_true",
+                    help="run circuit breaker only; skip kanban delivery writes")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="resolve delivery, but skip the task_runs write")
     args = ap.parse_args()
 
     polygraph_repo = Path(args.polygraph_repo).expanduser()
@@ -281,6 +289,17 @@ def main() -> int:
 
     canonical = {k: v for k, v in evidence.items() if k != "_evidence"}
     print(json.dumps(canonical, indent=2))
+
+    # Async evidence-delivery (spec: async-health-evidence-propagation.md).
+    # Best-effort: a board failure never changes this check's output/exit code.
+    try:
+        import evidence_delivery
+        evidence_delivery.report(evidence, evidence_file=str(out),
+                                 kanban_db=args.kanban_db,
+                                 no_board=args.no_board, dry_run=args.dry_run)
+    except Exception as exc:
+        if not args.no_board:
+            print(f"[delivery] {exc}", file=sys.stderr)
     return 0
 
 

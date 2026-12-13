@@ -300,6 +300,10 @@ def main() -> int:
     ap.add_argument("--out", default=None,
                     help="Write JSON result to this file")
     ap.add_argument("--pretty", action="store_true", help="Pretty-print JSON")
+    ap.add_argument("--no-board", action="store_true",
+                    help="run circuit breaker only; skip kanban delivery writes")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="resolve delivery, but skip the task_runs write")
     args = ap.parse_args()
 
     base = Path(args.base).expanduser()
@@ -357,6 +361,20 @@ def main() -> int:
         outp = Path(args.out)
         outp.parent.mkdir(parents=True, exist_ok=True)
         outp.write_text(text + "\n")
+    evidence_file = str(outp) if args.out and len(results) == 1 else None
+
+    # Async evidence-delivery (spec: async-health-evidence-propagation.md):
+    # one delivery record per profile, gated by the per-key circuit breaker.
+    # Best-effort: never changes this check's exit code (evidence output unchanged).
+    try:
+        import evidence_delivery
+        for rec in results:
+            evidence_delivery.report(rec, evidence_file=evidence_file,
+                                     kanban_db=str(db_path),
+                                     no_board=args.no_board, dry_run=args.dry_run)
+    except Exception as exc:
+        if not args.no_board:
+            print(f"[delivery] {exc}", file=sys.stderr)
 
     # Exit code: 0=green, 1=yellow, 2=red
     statuses = [r["result"]["status"] for r in results]

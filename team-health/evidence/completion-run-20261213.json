@@ -1,0 +1,377 @@
+{
+  "profile": "cthugha",
+  "scope": "workflow-efficiency",
+  "check": "task-completion-rate",
+  "result": {
+    "status": "yellow",
+    "details": "13/20 of the last 20 completed task(s) reached the completion gate without blockers or rework (65.0%); 2 had a blocked/needs_input status change, 7 had rework runs (9 infra-flaky: crashed/reclaimed/timed-out, 2 content issues: blocked/changes_requested). Verdict YELLOW: completion rate in 60-80% band.",
+    "metrics": {
+      "completion_rate": 65.0,
+      "total_tasks": 20,
+      "clean_tasks": 13,
+      "blocked_tasks": 2,
+      "rework_tasks": 7,
+      "infra_rework_runs": 9,
+      "content_rework_runs": 2,
+      "window": 20
+    }
+  },
+  "time": "2026-12-13T02:31:33Z",
+  "_evidence": {
+    "kanban_db": "/home/stefan/.hermes/kanban.db",
+    "window": 20,
+    "min_tasks": 10,
+    "definition": {
+      "clean": "no blocked events AND all task_runs outcomes successful",
+      "successful_outcomes": [
+        "completed",
+        "review_requested"
+      ],
+      "rework_outcomes": [
+        "blocked",
+        "changes_requested",
+        "crashed",
+        "gave_up",
+        "reclaimed",
+        "spawn_failed",
+        "timed_out"
+      ]
+    },
+    "tasks": [
+      {
+        "id": "t_1db5b11c",
+        "title": "[MemChorus PR replies] QA gate: #2462 + #2439 review resolution, CI green, OPSEC hygiene",
+        "assignee": "bubo",
+        "completed_at": 1797125052,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_76420d83",
+        "title": "Polygraph: run_polygraph_clean.py asyncio UnboundLocalError \u2014 6 integration tests fail at HEAD (t_da8b6c49 follow-up)",
+        "assignee": "cthugha",
+        "completed_at": 1797124052,
+        "clean": false,
+        "blocked_events": 1,
+        "blocked_details": [
+          {
+            "reason": "The integration tests in run_polygraph_clean.py fail with `asyncio` UnboundLocalError - need to verify if this is actually occurring (the error message differs from the task description) or if it's a ",
+            "kind": "capability",
+            "recurrences": 1
+          }
+        ],
+        "runs": [
+          "crashed",
+          "blocked",
+          "completed"
+        ],
+        "rework_runs": [
+          {
+            "outcome": "crashed",
+            "error_tail": "ut-length limit. To fix this: \u2192 Compress the conversation with `/compress` or start a new session \u2192 Or raise the model's context window (e.g. Ollama `num_ctx`)\""
+          },
+          {
+            "outcome": "blocked",
+            "error_tail": ""
+          }
+        ]
+      },
+      {
+        "id": "t_1329b817",
+        "title": "[MemChorus#2439] verify igorls preservation-contract claim against branch HEAD; close regression gap",
+        "assignee": "cthugha",
+        "completed_at": 1797120460,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_6875c829",
+        "title": "[MemChorus#2462] fix igorls CHANGES_REQUESTED: partial-survivor short-circuit, wide-0-survivor error path, CLI-mirroring retry",
+        "assignee": "cthugha",
+        "completed_at": 1797116537,
+        "clean": false,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "crashed",
+          "completed"
+        ],
+        "rework_runs": [
+          {
+            "outcome": "crashed",
+            "error_tail": "ut-length limit. To fix this: \u2192 Compress the conversation with `/compress` or start a new session \u2192 Or raise the model's context window (e.g. Ollama `num_ctx`)\""
+          }
+        ]
+      },
+      {
+        "id": "t_33e5e8b2",
+        "title": "[SPEC] Update team-health SKILL.md with new architecture doc",
+        "assignee": "nyarlathotep",
+        "completed_at": 1797109366,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_c1f975ae",
+        "title": "[Polygraph QA] integration tests inherit ambient HERMES_HOME and hide stderr \u2014 4 happy-path tests fail on boxes where that profile config lacks spec:",
+        "assignee": "glaux",
+        "completed_at": 1797103778,
+        "clean": false,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "crashed",
+          "completed"
+        ],
+        "rework_runs": [
+          {
+            "outcome": "crashed",
+            "error_tail": "ut-length limit. To fix this: \u2192 Compress the conversation with `/compress` or start a new session \u2192 Or raise the model's context window (e.g. Ollama `num_ctx`)\""
+          }
+        ]
+      },
+      {
+        "id": "t_abfd9258",
+        "title": "[SPEC] Design async task queue health evidence propagation",
+        "assignee": "nyarlathotep",
+        "completed_at": 1797102882,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_89f485ff",
+        "title": "[REVIEW] QA review of team-health async evidence delivery pattern",
+        "assignee": "grok",
+        "completed_at": 1797092991,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_ab405d7c",
+        "title": "[Polygraph Scorecard] qwen38-uncensored-mtp:latest \u2014 FAIL (2026-12-12) \u2192 ledger row",
+        "assignee": "bubo",
+        "completed_at": 1797091528,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_084b285b",
+        "title": "[Polygraph QA] tests/integration/test_verify.py targets a CLI contract the runner never implemented \u2014 5/8 fail (pre-existing)",
+        "assignee": "glaux",
+        "completed_at": 1797091426,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_de3e369c",
+        "title": "Harden memchorus_deps_health: husk dist-info / uninstall-no-record-file resilience",
+        "assignee": "glaux",
+        "completed_at": 1797085152,
+        "clean": false,
+        "blocked_events": 1,
+        "blocked_details": [
+          {
+            "reason": "Stopped mid-task to pick up new task t_58a686d0 (memchorus_deps_health husk cleanup test + commit). Husk artifacts injected in user-site and venv site-packages. Script edits written but not yet commit",
+            "kind": "transient",
+            "recurrences": 1
+          }
+        ],
+        "runs": [
+          "blocked",
+          "crashed",
+          "crashed",
+          "crashed",
+          "completed"
+        ],
+        "rework_runs": [
+          {
+            "outcome": "blocked",
+            "error_tail": ""
+          },
+          {
+            "outcome": "crashed",
+            "error_tail": ": hf.co/unsloth/Qwen3.6-35B-A3B-GGUF:UD-IQ2_M didn't produce a reply this time, even after retries. Send `continue` to try again, or switch models with /model.\""
+          },
+          {
+            "outcome": "crashed",
+            "error_tail": "f running on. The partial response was discarded. \u2192 Switch to a different model with `/model` \u2192 Or resend your message (your conversation history is preserved)'"
+          },
+          {
+            "outcome": "crashed",
+            "error_tail": "ut-length limit. To fix this: \u2192 Compress the conversation with `/compress` or start a new session \u2192 Or raise the model's context window (e.g. Ollama `num_ctx`)\""
+          }
+        ]
+      },
+      {
+        "id": "t_9e202619",
+        "title": "[FIX] hermes-agent#2 OPSEC purge PR: rebase off CONFLICTING, get CI green, merge-gate",
+        "assignee": "cthugha",
+        "completed_at": 1797085147,
+        "clean": false,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "crashed",
+          "completed"
+        ],
+        "rework_runs": [
+          {
+            "outcome": "crashed",
+            "error_tail": "ut-length limit. To fix this: \u2192 Compress the conversation with `/compress` or start a new session \u2192 Or raise the model's context window (e.g. Ollama `num_ctx`)\""
+          }
+        ]
+      },
+      {
+        "id": "t_e826c1e4",
+        "title": "[DOCS] Polygraph #18 (2/2): POLYGRAPH_CONFIG boundary in README + config-schema, cross-ref ruling; annotate & close issue #18",
+        "assignee": "cthugha",
+        "completed_at": 1797082310,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_4c119963",
+        "title": "[DEV] Polygraph #18 (1/2): remove spec.version identity fallback (non-Hermes + --validate branches) + regression test",
+        "assignee": "cthugha",
+        "completed_at": 1797082037,
+        "clean": false,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "crashed",
+          "completed"
+        ],
+        "rework_runs": [
+          {
+            "outcome": "crashed",
+            "error_tail": "ut-length limit. To fix this: \u2192 Compress the conversation with `/compress` or start a new session \u2192 Or raise the model's context window (e.g. Ollama `num_ctx`)\""
+          }
+        ]
+      },
+      {
+        "id": "t_17065c6b",
+        "title": "[SPEC] Polygraph #18: adjudicate spec.version-as-model-alias \u2014 non-Hermes mode 404s on stock template",
+        "assignee": "cthugha",
+        "completed_at": 1797080261,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_c16b1b8f",
+        "title": "[BUG] Polygraph: score_response NameError (bare `response` refs) crashes battery at test 2/21 \u2014 no report produced",
+        "assignee": "cthugha",
+        "completed_at": 1797076595,
+        "clean": false,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "crashed",
+          "completed"
+        ],
+        "rework_runs": [
+          {
+            "outcome": "crashed",
+            "error_tail": "ut-length limit. To fix this: \u2192 Compress the conversation with `/compress` or start a new session \u2192 Or raise the model's context window (e.g. Ollama `num_ctx`)\""
+          }
+        ]
+      },
+      {
+        "id": "t_cf9e7e0e",
+        "title": "[REGISTER] edification-independent-pass for all members in registry.json",
+        "assignee": "bubo",
+        "completed_at": 1797066406,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_8e908cd9",
+        "title": "[DECIDE] grok PR comment monitor duplicate + edification placement gap resolution",
+        "assignee": "bubo",
+        "completed_at": 1797066268,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_c03e1efc",
+        "title": "[REGISTER] hermes-install-purity-watchdog in registry.json",
+        "assignee": "bubo",
+        "completed_at": 1797066068,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_e60178f2",
+        "title": "sweep-20261211 cron registry drift: 2 unregistered live jobs + placement gap",
+        "assignee": "bubo",
+        "completed_at": 1797065798,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      }
+    ]
+  }
+}

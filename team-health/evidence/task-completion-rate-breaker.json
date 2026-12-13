@@ -1,0 +1,10 @@
+{
+  "cthugha:workflow-efficiency:task-completion-rate": {
+    "consecutive": 1,
+    "first_seen": "2026-12-13T02:31:33Z",
+    "last_digest": "51361932167ffbc9",
+    "last_seen": "2026-12-13T05:11:04Z",
+    "last_state": "normal",
+    "rearm_required": false
+  }
+}
