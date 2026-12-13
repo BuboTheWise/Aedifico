@@ -1,7 +1,7 @@
 ---
 name: edification
 description: "Weekly retrospective and cross-agent reconciliation: reflects on recent sessions and history, consolidates durable skills and memory, prunes stale or superseded facts, and reconciles state across agents. Use when asked to reflect, run a retrospective, do a weekly or cross-agent pass — or on a scheduled tick."
-version: 0.2.0
+version: 0.2.1
 author: BuboTheWise, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -150,6 +150,7 @@ Copy the skill into the profile's skills tree (one copy per profile) — the rep
 - **Memory add does not dedupe.** The memory tool appends even when a semantically identical entry exists. Before adding a standing rule, read the store back and consolidate (patch/remove the stale or duplicate entry in the same batch). (2026-12-08 run: batch added a duplicate KANBAN rule; consolidated same pass.)
 - **OPSEC leak** in any artifact that lands in a public repo.
 - **Pruned tool output is not evidence.** Context compression evicts large tool results mid-pass (session_search dumps, skill bodies, probe outputs) — and an evicted result can be misread as verified when it was never seen. Re-verify every load-bearing state claim with a fresh targeted check before writing the report; keep probes small so they survive.
+- **Interruption mid-pass strands partial artifacts** — a run cut between consolidate and verify leaves half-applied fixes (2026-12-04 run: purity-script patch attempted, watchdog left paused, no report). The next pass starts with a sweep for unlanded work: cron jobs with failure streaks, uncommitted changes in the skills repo, scripts referenced in memory that disagree with ground truth — and finishes or explicitly re-decides each one before classifying new findings.
 
 ## Verification
 
@@ -160,6 +161,10 @@ Copy the skill into the profile's skills tree (one copy per profile) — the rep
 - [ ] Net-change line present (skills ±, memory ±, kg superseded).
 - [ ] Collaborative: questions were lane-scoped; two-tick separation observed; team artifacts have shared-space handles.
 - [ ] Aedifico Guard ran before any `skill_manage` on a shared skill.
+
+## Version history
+
+- **v0.2.1** — added the "Interruption mid-pass strands partial artifacts" pitfall (folded back from cthugha's 2026-12-04 pass; a run cut between consolidate and verify leaves half-applied fixes — next pass starts with a sweep for unlanded work). Retains the v0.2.0 "Pruned tool output is not evidence" pitfall.
 
 ## Files
 
