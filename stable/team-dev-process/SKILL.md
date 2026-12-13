@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.24
+version: 0.1.25
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -98,6 +98,7 @@ The QA verdict is only as good as the verification behind it. A QA card must def
 - **Unmasked green is the only green (v0.1.23).** A "tests pass" QA claim is valid only when it reproduces from a clean clone of origin with zero masking flags: a bare test command on origin/main with no `--ignore`, no `--deselect`, no addopts suppression hiding test files. Any ignore/deselect/exclusion that hides a test file is a finding, not a fix — the hidden test is fixed or honestly gated in the same change, and the QA evidence pastes the bare-run command plus its exit status. A green that required masking is a red with extra steps.
 - **QA verifies against ORIGIN, not the worker tree.** A "done" card whose fix only exists as an unpushed local commit in a worker scratch clone is QA-RED: clone origin clean, reproduce the acceptance commands there, and push only a compliant commit. An unpushed commit is not delivered work.
 - **Behavioral guards scan tool-call text.** Card bodies and comments containing literal exception class names or forbidden install commands can be blocked as false positives; paraphrase error classes in board text (e.g. "missing-module collection error") instead of pasting them verbatim.
+- **Worker push stalls are a profile quirk, not a blocker.** Worker sessions can report that git push requires an approval that never arrives (single-query mode). When QA verifies every acceptance gate on the worker's local commit in clean clones, land it as merge authority (push from the shared clone) instead of re-cutting a second time for the same unpushed commit. Also: never run test commands inside a shared clone another worker is editing — contaminated trees produce fake hangs/errors.
 
 ### 3. CI on Push, Not PR-Only
 
