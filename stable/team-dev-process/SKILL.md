@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.20
+version: 0.1.21
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -169,6 +169,8 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 - **Unclear = RUN.** This is the rule that prevents scope drift on small models.
 
 **Atomicity test (checkable):** a card is atomic only if the **weakest model on the team** can complete it verbatim from its four elements — Objective, Success Criteria, Required Testing, Verification Steps — with **zero unstated context or judgment calls**. If it needs a tradeoff decision, it is not atomic: split it, or route it to the stronger model. Test phrasing: "could the smallest model do this card from the text alone?"
+
+**Physical atomicity — the context window is part of the test (v0.1.21 — anchor: t_34b18826, 3× context death).** The test above is semantic; a card can pass it and still overflow the worker's context window — what kills small-model cards is **output volume** (diff + tests + a long execution step + report in one pass), not ambiguity. Physically atomic = the **weakest model** can execute in a single pass: one coherent change + its immediate regression tests. A long execution step (model battery, full suite) is a RUN card of its own; merge/handoff is the orchestrator's step. If the same card dies twice on context exhaustion (no blocker, no bug), that is a **decomposition defect, not a worker failure**: recover the branch work (often already committed) and re-cut the card smaller — retrying an oversized card just burns budget.
 
 **Spec-first gate:** any new feature or behavior change starts as a `spec:` card that merges on its own. Dev cards cite their spec card. See [development-process](../../development-process/SKILL.md) for detailed development standard, quality gates, and git discipline. "Read the current specs" is one step short of "specs updated and merged before dev starts" — the latter is the gate.
 
