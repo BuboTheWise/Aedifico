@@ -1,7 +1,7 @@
 ---
 name: team-health
 description: 'Team health monitoring system — separates measurement from routing, uses shared evidence schema.'
-version: 0.3.1
+version: 0.3.1+DWR
 author: nyarlathotep
 license: MIT
 platforms: [linux, macos, windows]
