@@ -213,11 +213,24 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 - **Python code:** derive paths from `__file__` (`Path(__file__).resolve().parent`) or `Path.home()` / `os.path.expanduser('~/...')` — never hardcode the home directory. A hardcoded absolute path breaks portability (CI, other machines, other users) as well as leaking.
 - **Audit gate:** `git grep -lE '/home/[a-z]' <repo>` over tracked content must return 0 files — the regex matches real home paths, so rule/placeholder docs (`/home/<user>`) stay clean. The nightly sweep runs this (daily-project-sweep Step 10). Drift → same-day FIX card.
 
-## Workload Balance (Idle-First Routing)
+## Workload Balance (Idle-First Routing + No-Assignee Default)
 
-The dev pool is **bubo / cthugha / glaux** (nyarlathotep orchestrates, not in the pool). **Grok is NOT a dev-pool member** — he costs money: engaged ad-hoc for special advisement or to rescue the team when something breaks, never for routine dev routing (user directive 2026-12-14). No member should sit idle while work waits on the board — idle capacity with ready work elsewhere is a routing failure, and it is measured, not assumed:
+The dev pool is **bubo / cthugha / glaux** (nyarlathotep orchestrates, not in the pool). **Grok is NOT a dev-pool member** — he costs money: engaged ad-hoc for special advisement or to rescue the team when something breaks, never for routine dev routing (user directive 2026-12-14). No member should sit idle while work waits on the board — idle capacity with ready work elsewhere is a routing failure, and it is measured, not assumed.
 
-- **Idle-first routing:** before creating or dispatching NEW ready work, check whether any pool member is idle — zero claimed/completed tasks in the trailing 7 days with no own work in any non-terminal status — while ready/running tasks sit on other members' queues. If so, **prefer that idle member for the new work** (assign or steer to it) before giving more to already-busy members. The nightly `daily-project-sweep` (Step 8) emits this balance report with the rebalance recommendation; the check is REPORT-ONLY (no dispatch, no board mutation) — routing consumes the report at assignment time.
+**DEFAULT: create dev cards with NO assignee (pool).** New dev cards are created without a pre-baked assignee. The dispatcher routes to an assigned profile at dispatch time. Exceptions at creation are documented below.
+
+**ROUTING APPLIES THE PICK:** the routing layer (capability-router) resolves "no-assignee → idle qualified pool member" and ASSIGNS it to the card. **Idle qualified = zero claimed/completed in trailing 7 days + no non-terminal work + meets scope fence.** The nightly `daily-project-sweep` (Step 8) emits this balance report; the dispatcher uses it to assign no-assignee cards to idle members first.
+
+**DISPATCHER ENFORCES CAPS:** `max_in_progress_per_profile` prevents any one member from over-allocating; the dispatcher routes to the named member at dispatch time.
+
+**EXCEPTIONS (explicit assignee at creation):**
+1. **Box-specific work** (bubo's hardware/GPU/local model)
+2. **Credential/secret-gated work** (only one profile holds the key)
+3. **Reviewer gates** (sdlc-review)
+4. **Explicit user assignment**
+
+This replaces the previous "orchestrator reads report-only balance report and hand-assigns at creation" model. The routing layer now actively assigns no-assignee cards to qualified idle pool members, and the dispatcher enforces per-profile concurrency caps. The capability-router's routing_pool_rules (e.g., `dev_work: [bubo, cthugha, glaux]`) are now acted upon, not just reported.
+
 - **Member scope fences:** assign scope by demonstrated capability (see *Roles & Priority*). Heavy dev work routes to dev-pool members. A scope fence is a routing default, not a hard ban: promote a member's scope when evidence shows capability. **Grok sits outside routine routing entirely** — ad-hoc special advisement or breakage rescue only, at the user's discretion (he costs money; user directive 2026-12-14).
 - **Failures surface, never silent:** a failure or uncertainty on any card becomes a **blocked (needs_input/capability) or review card** with the reason — never a silent stall. This includes being *stuck idle while your own queue holds ready work*: that is a flag in the balance report, not a quiet state; the member (or the next assignment) must surface it.
 - **Balance is not a scoreboard:** the check reports state and a recommendation; it does not score members against each other. The evidence line uses the shared schema (`{profile, scope, check, result, time}`) and lands in `team-health/evidence/` like every other health check.

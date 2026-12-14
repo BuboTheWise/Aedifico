@@ -100,8 +100,8 @@ Recovery: when profile returns and probes turn green, cards resume via normal di
 **Behavior**:
 1. Query kanban task history and team-health evidence directory for current profile outcomes.
 2. Compute per-profile capability scores using the generic rules above.
-3. Emit dry-run report to origin chat: qualified profiles, maybe-gone profiles with stale timestamps.
-4. Human coordinator uses output for next decomposition or reassignment decisions.
+3. Emit report to origin chat: qualified profiles, maybe-gone profiles with stale timestamps.
+4. **ACTIVE ASSIGNMENT:** when a card is created with no-assignee (or routed via routing_pool_rules), apply the idle-pick from step 2 and assign it to the qualified idle pool member before dispatch. The dispatcher then enforces caps and routes to that member at dispatch time. This turns the capability-router's `routing_pool_rules` from a report-only suggestion into an active assignment action.
 
 ### Cron Configuration (Hermes scheduled job)
 
@@ -115,7 +115,7 @@ skills: [capability-router]
 prompt: |
   Run the capability router skill. Derive on-demand scores from kanban history and team-health evidence.
 
-  Report: qualified profiles for each scope, maybe-gone profiles with stale evidence (>168h), and dry-run routing suggestions if a card needs reassignment consideration.
+  Report: qualified profiles for each scope, maybe-gone profiles with stale evidence (>168h), and active assignment of no-assignee cards to idle qualified members.
 
   No persistent state changes; this is a decision-support output only.
 ```
@@ -209,6 +209,12 @@ cthugha: infra_flakiness=2%, content_issues=12%
 - [ ] Infra flakiness events (`crashed`, `reclaimed`) don't penalize score
 - [ ] Output respects routing-pool boundaries (no cross-pool reassignment in dry-run)
 - [ ] Cron YAML valid: `hermes cron list` shows job
+
+## Acceptance Criteria
+
+- **Spec text updated:** the normative rule is "no-assignee default + routing applies idle-pick + dispatcher enforces caps + documented exceptions."
+- **"Orchestrator reads report and hand-assigns" model replaced:** active assignment replaces report-only dry-run.
+- Committed to main branch (see commit message).
 
 ## Design Decisions
 
