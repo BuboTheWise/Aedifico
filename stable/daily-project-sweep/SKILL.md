@@ -1,7 +1,7 @@
 ---
 name: daily-project-sweep
 description: "Nightly drift sweep: clone freshness, branch hygiene, open-PR audit, MemChorus/skill version drift, cron registry audit, queue health, idle-member balance, OPSEC leak gates."
-version: 0.3.2
+version: 0.3.3
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -144,7 +144,7 @@ Own repos should hold ZERO open PRs (direct-push policy). Any open PR: review th
 
 ### Step 8: Idle-Member Balance Check
 
-Per-profile workload balance over a trailing 7-day window for the dev pool (bubo/cthugha/glaux/grok). **Report only — no dispatch, routing, or board mutation**: the loop MVP (D2 liveness + routing) consumes this report; do not duplicate its logic here.
+Per-profile workload balance over a trailing 7-day window for the dev pool (bubo/cthugha/glaux). **Report only — no dispatch, routing, or board mutation**: the loop MVP (D2 liveness + routing) consumes this report; do not duplicate its logic here.
 
 ```bash
 # Human report; exit 0 = green (no idle flags), 1 = idle member(s) flagged, 2 = env error

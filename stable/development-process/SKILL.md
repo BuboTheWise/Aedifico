@@ -1,7 +1,7 @@
 ---
 name: development-process
 description: 'Atomic card workflow: spec-first, QA gates, git discipline, OPSEC, install-from-GitHub.'
-version: 0.5.6
+version: 0.5.7
 author: BuboTheWise, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -39,7 +39,7 @@ sha256sum $AED/stable/development-process/SKILL.md \
 
 **Before any dev work**, verify all team members' profiles have the same version as the repo:
 ```bash
-for p in bubo cthugha grok nyarlathotep; do
+for p in bubo cthugha glaux nyarlathotep; do
   sha256sum ~/.hermes/profiles/$p/skills/development-process/SKILL.md \
             $AED/stable/development-process/SKILL.md
 done

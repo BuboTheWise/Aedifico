@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.25
+version: 0.1.26
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -215,10 +215,10 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 
 ## Workload Balance (Idle-First Routing)
 
-The dev pool is **bubo / cthugha / glaux / grok** (nyarlathotep orchestrates, not in the pool). No member should sit idle while work waits on the board — idle capacity with ready work elsewhere is a routing failure, and it is measured, not assumed:
+The dev pool is **bubo / cthugha / glaux** (nyarlathotep orchestrates, not in the pool). **Grok is NOT a dev-pool member** — he costs money: engaged ad-hoc for special advisement or to rescue the team when something breaks, never for routine dev routing (user directive 2026-12-14). No member should sit idle while work waits on the board — idle capacity with ready work elsewhere is a routing failure, and it is measured, not assumed:
 
 - **Idle-first routing:** before creating or dispatching NEW ready work, check whether any pool member is idle — zero claimed/completed tasks in the trailing 7 days with no own work in any non-terminal status — while ready/running tasks sit on other members' queues. If so, **prefer that idle member for the new work** (assign or steer to it) before giving more to already-busy members. The nightly `daily-project-sweep` (Step 8) emits this balance report with the rebalance recommendation; the check is REPORT-ONLY (no dispatch, no board mutation) — routing consumes the report at assignment time.
-- **Member scope fences:** assign scope by demonstrated capability (see *Roles & Priority*). Standing fence: **grok = lightweight validator/QA only** — validation passes, QA runs, small RUN cards; heavy dev work routes to the other pool members. A scope fence is a routing default, not a hard ban: promote a member's scope when evidence shows capability.
+- **Member scope fences:** assign scope by demonstrated capability (see *Roles & Priority*). Heavy dev work routes to dev-pool members. A scope fence is a routing default, not a hard ban: promote a member's scope when evidence shows capability. **Grok sits outside routine routing entirely** — ad-hoc special advisement or breakage rescue only, at the user's discretion (he costs money; user directive 2026-12-14).
 - **Failures surface, never silent:** a failure or uncertainty on any card becomes a **blocked (needs_input/capability) or review card** with the reason — never a silent stall. This includes being *stuck idle while your own queue holds ready work*: that is a flag in the balance report, not a quiet state; the member (or the next assignment) must surface it.
 - **Balance is not a scoreboard:** the check reports state and a recommendation; it does not score members against each other. The evidence line uses the shared schema (`{profile, scope, check, result, time}`) and lands in `team-health/evidence/` like every other health check.
 

@@ -39,7 +39,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-DEFAULT_POOL = ["bubo", "cthugha", "glaux", "grok"]
+DEFAULT_POOL = ["bubo", "cthugha", "glaux"]
 DEFAULT_WINDOW_DAYS = 7
 NON_TERMINAL_STATUSES = ("ready", "running", "todo", "blocked")
 ACTIVITY_KINDS = ("claimed", "completed")
