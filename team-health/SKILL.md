@@ -1,7 +1,7 @@
 ---
 name: team-health
 description: 'Team health monitoring system — separates measurement from routing, uses shared evidence schema.'
-version: 0.3.0
+version: 0.3.1
 author: nyarlathotep
 license: MIT
 platforms: [linux, macos, windows]
@@ -24,6 +24,7 @@ Lightweight health monitoring that separates measurement (health) from routing/c
 3. **Auto-correction limits:** Health opens comments/cards only. Never modifies another profile's model, skills, or MemChorus config directly.
 4. **Shared evidence schema:** All checks output `{profile, scope, check, result, time}` — no second scoreboard.
 5. **Board-native delivery:** health evidence propagates through async kanban task-queue consumption (board cards + parent/child dependency edges), never via `message_agent` DM broadcast — see Evidence Delivery Pattern below.
+6. **Sink lifecycle is terminal-state-driven:** a sink completes when a disposition is recorded (routed action child or logged no-action — T1), when the board-consumption migration is superseded (30 consecutive days board-green — T2), or by explicit user decision (T3). No indefinite `needs_input` parking without a named exit condition; a sink may only be closed by its owning profile, the user, or the coordinator's QA gate — health auto-correction may open cards but never close another profile's. Full rules: `specs/async-health-evidence-propagation.md` §Sink Terminal State.
 
 ## Evidence Delivery Pattern (architecture shift, 2026-12)
 
@@ -61,7 +62,11 @@ The dispatcher is the consumer loop — no synchronous send needed.
 
 - **Evidence card** — title `[HEALTH] <scope> — <check> <verdict>` (e.g., `[HEALTH] memory-context — memchorus-recall green`); body = evidence JSON `{profile, scope, check, result, time}` + human-readable summary; attachment = full record when large (`kanban_attach`); status `done` (evidence-only) or `ready` (action card for a red verdict).
 - **Action card (red/yellow verdict)** — child of the evidence card (`parents=[evidence_card_id]`), assigned to the profile owning the failing check; body = remediation instructions + link to the evidence card. Dependency gating expresses "fix follows detection": the action card stays `todo` until its parent completes.
-- **Dedup rule** — repeated findings for the same `(profile, scope, check)` collapse to a single tracking card + comments; create a new card only when the scope changes or >7 days have elapsed since the last evidence. Prevents board flooding.
+- **Sink card (observation point)** — durable card per `(profile, scope, check)` key: one open sink per key (dedup). A sink accumulates emission records (shared schema), breaker state, and disposition — it is not a work item. A sink tracks one *episode* (first emission → recorded disposition); a new episode (later re-failure of the same key) gets a new sink, with breaker state carried across episodes.
+- **Sink terminal state (mechanical)** — a sink completes when a disposition is recorded (routed action child or logged no-action — T1), when the migration is verified green for 30 consecutive days (T2), or by explicit user decision (T3). No indefinite `needs_input` parking: a blocked sink must name T1/T2/T3 in its block reason. Closure is mechanical — verifiable by execution, not by discussion. Full rules: `specs/async-health-evidence-propagation.md` §Sink Terminal State.
+- **Routing chain** — sink (owner = the profile named in the key) → action card (`parents=[sink_id]`, assignee = owning profile; "fix follows detection") → QA-gate card (`parents=[action_id]`, assignee = QA reviewer) → epic/root gated on the QA gate (the epic lists the QA gate as a parent). No epic/root closes while a QA gate is pending.
+- **Authority** — a sink is unblocked/closed only by its owning profile (T1/T2, evidence cited), an explicit user decision (T3), or the coordinator's QA gate on a gated chain. Health auto-correction may open cards but never close another profile's; a human breaker re-arm re-arms the key, it does not close the sink.
+- **Dedup rule** — repeated findings for the same `(profile, scope, check)` collapse to a single tracking card + comments; create a new card only when the scope changes or >7 days have elapsed since the last evidence. Prevents board flooding. Sink obligations: while **collapsed** (3 consecutive identical findings in 24h) the sink is the single tracking card for the key — no new action card, new emissions are comment-only; while **broken** (5 consecutive) the sink is marked broken, new findings log only to `breaker.log`, and no comments or action cards until human re-arm (re-arm logged with actor + timestamp).
 
 ### Circuit breaker (queue-overflow protection)
 
@@ -283,8 +288,6 @@ python3 team-health/scripts/check_branch_hygiene.py --owner BuboTheWise --profil
 - **False negative (reading rule):** count == 1 but the single branch is not the default (default renamed/deleted) is flagged **YELLOW**, not red, until confirmed — verify the default branch before deleting anything. A lone non-default branch is a naming/deletion concern, not the usual "extra branch left behind" failure.
 
 **Relationship to the Autonomous Dev Cycle:** this pillar is the mechanical verifier for the `team-dev-process` "Branch hygiene" rule (own repos land direct on the default branch; no remote branch is created; end state = exactly 1 remote branch; count > 1 is a process failure). It complements the `daily-project-sweep` procedure, which runs this check and turns any red verdict into a process-failure line + cleanup card.
-
-## Phase Gate Requirement
 
 ## Development Work Report (DWR) — v1.1, 2026-12-13
 

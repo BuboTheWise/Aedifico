@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.4 — 2026-12-13
+
+### Added
+- `specs/async-health-evidence-propagation.md` — v2 "Sink Terminal State, Routing, and Authority" section (cthugha, user decision 2026-12-13, option B): sink definition + episode semantics; mechanical closure (T1 disposition recorded / T2 migration superseded at 30 days board-green / T3 explicit user decision); no-indefinite-parking rule (blocked sink must name T1/T2/T3); fixed routing chain sink → action → QA-gate → epic/root with "fix follows detection"; dedup + circuit-breaker obligations on the sink (collapse → comment-only, break → `breaker.log`-only until human re-arm); closure authority (owning profile / user / coordinator QA gate — health may open cards but never close another profile's). Closes the t_ee923fbf placeholder loop (superseded under T3). Verification steps 6–8 added (terminal-state, routing-chain, T2 supersede checks).
+- `team-health/SKILL.md` 0.3.0 → 0.3.1 — Architecture Rule 6 (sink lifecycle is terminal-state-driven); sink card / terminal state / routing chain / authority bullets in the board-native evidence pattern; dedup rule extended with sink obligations.
+
+### Fixed
+- `team-health/SKILL.md` — removed orphaned duplicate "Phase Gate Requirement" heading before the DWR section.
+
 ## 0.4.3 — 2026-12-13
 
 **QA-origin gate + guard false-positive lesson (team-dev-process 0.1.23 → 0.1.24)**
