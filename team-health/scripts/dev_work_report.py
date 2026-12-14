@@ -213,10 +213,11 @@ def fetch_window_tasks(con: sqlite3.Connection, unit: str, now_epoch: int, durat
     where_clauses = []
     params = []
     
-    # Window filter
-    window_clause, _ = window_filter(unit, now_epoch, duration)
-    if unit != "all_time":
-        where_clauses.append(window_clause)
+    # Window filter — parse unit to get condition string and its parameter value
+    condition_str, param_value = window_filter(unit, now_epoch, duration)
+    if condition_str != "1=1":  # Skip adding no-op conditions (all_time returns "1=1")
+        where_clauses.append(condition_str)
+        params.append(param_value)
     
     # Assignee filter
     if assignee:
@@ -226,47 +227,41 @@ def fetch_window_tasks(con: sqlite3.Connection, unit: str, now_epoch: int, durat
     # Epic (parent task) filter — use task_links join to resolve epic via children
     child_ids = []  # Initialize before any branching
     if epic:
-        # Get all child tasks of this epic using task_links table
+        # Get all child tasks of this epic using task_links table - FIXED: filter by parent_id directly
         cursor = con.execute("""
             SELECT DISTINCT tl.child_id FROM task_links tl
-            JOIN tasks t ON tl.parent_id = t.id
-            WHERE t.title LIKE ?
-        """, (f"%{epic}%",))
+            WHERE tl.parent_id = ?
+        """, (epic,))
         child_ids = [r[0] for r in cursor.fetchall()]
         
         if not child_ids:
-            # Epic doesn't exist or has no children
+            # Epic doesn't exist or has no children — return empty list
             return []
         
         placeholders = ", ".join(["?"] * len(child_ids))
-        sql = f"SELECT id, title, body[:500], assignee, status, created_by, " \
-              "created_at, started_at, completed_at, block_kind FROM tasks WHERE id IN ({placeholders}) ORDER BY created_at DESC"
-    else:
-        where_clauses = []
-    
-    # Window filter
-    window_clause, _ = window_filter(unit, now_epoch, duration)
-    if unit != "all_time":
-        where_clauses.append(window_clause)
-    
-    # Assignee filter
-    if assignee:
-        where_clauses.append("assignee = ?")
-        params.append(assignee)
-    
-    sql = "SELECT id, title, body[:500], assignee, status, created_by, " \
-          "created_at, started_at, completed_at, block_kind FROM tasks WHERE 1=1"
-    if where_clauses:
-        sql += " AND " + " AND ".join(where_clauses)
-    sql += " ORDER BY completed_at DESC NULLS LAST, id DESC"
-    
-    params.extend([r[0] for r in child_ids]) if child_ids else None
-    rows = con.execute(sql, params or []).fetchall()
+        sql = "SELECT id, title, body[:500], assignee, status, created_by, created_at, started_at, completed_at, block_kind FROM tasks WHERE id IN (" + placeholders + ") ORDER BY completed_at DESC NULLS LAST, id DESC"
+        params = child_ids  # Set params for epic's children
+    # Build final SQL based on available filters
+    if child_ids:  # Epic filter case — already built IN clause with ORDER BY above
+        # SQL and params are already set at lines 241-244, just execute them
+        rows = con.execute(sql, params).fetchall()
+    elif where_clauses:  # Window/assignee filters only (no epic)
+        where_clause_str = " AND ".join(where_clauses)
+        sql = "SELECT id, title, body[:500], assignee, status, created_by, " \
+              "created_at, started_at, completed_at, block_kind FROM tasks WHERE 1=1 AND " \
+              f"{where_clause_str} ORDER BY completed_at DESC NULLS LAST, id DESC"
+        rows = con.execute(sql, params).fetchall()
+    else:  # No filters at all
+        sql = "SELECT id, title, body[:500], assignee, status, created_by, " \
+              "created_at, started_at, completed_at, block_kind FROM tasks ORDER BY completed_at DESC NULLS LAST, id DESC"
+        rows = con.execute(sql, params).fetchall()
+
     return [{"id": r[0], "title": r[1][:80] + ("..." if len(r[1]) > 80 else ""),
               "body_preview": (r[2] or "")[:200] + ("..." if len(r[2] or "") > 200 else ""),
               "assignee": r[3], "status": r[4], "created_by": r[5],
               "created_at": r[6], "started_at": r[7], "completed_at": r[8],
               "block_kind": r[9]} for r in rows]
+
 
 
 
