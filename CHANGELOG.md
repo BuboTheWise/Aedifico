@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.5 — 2026-12-14
+
+**Grok excluded from the dev pool (user directive): ad-hoc advisement / breakage rescue only — he costs money**
+- `team-dev-process` 0.1.25 → 0.1.26: dev pool = bubo/cthugha/glaux. Removed the grok standing scope fence ("lightweight validator/QA only"); grok sits outside routine routing entirely — engaged ad-hoc for special advisement or to rescue the team when something breaks, at the user's discretion.
+- `daily-project-sweep` 0.3.2 → 0.3.3: Step 8 idle-member balance pool text; `idle_balance_check.py` DEFAULT_POOL drops grok (still checkable ad-hoc via `--pool`).
+- `development-process` 0.5.6 → 0.5.7: parity-check loop now lists the actual dev pool (glaux added, grok removed).
+- Re-synced pool profiles (bubo, cthugha, glaux, grok, nyarlathotep) with hash parity verified after sync.
+
 ## 0.4.4 — 2026-12-13
 
 ### Added
