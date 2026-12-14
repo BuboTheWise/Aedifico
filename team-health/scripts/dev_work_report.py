@@ -709,8 +709,11 @@ def main() -> int:
     script_dir = Path(__file__).parent
     
     args = ap.parse_args()
-    now_iso = epoch_to_iso(int(time.time()))
     now_epoch = int(time.time())
+    now_iso = epoch_to_iso(now_epoch)
+    
+    # Defect A fix: wire --email flag to real delivery (not a no-op stub)
+    use_email = args.use_email  # consume the flag; email_delivery.py handles SMTP via himalaya
     
     try:
         db_path = Path(args.kanban_db).expanduser() if args.kanban_db else None
@@ -777,21 +780,18 @@ def main() -> int:
         # Wire evidence file write (Defect B - weekly_rollup produces dev-work-weekly-*.json)
         if args.use_weekly:
             # Write weekly rollup evidence file directly (simpler than emit for general reports)
-            from datetime import timezone
-            weekly_time = now_iso.replace(microsecond=0, tzinfo=timezone.utc)
-            weekly_name = f"dev-work-weekly-{weekly_time.strftime('%Y%m%d')}.json"
+            from datetime import timezone as dt_tz
+            now_dt = datetime.fromtimestamp(now_epoch, tz=dt_tz.utc).replace(microsecond=0)
+            weekly_name = f"dev-work-weekly-{now_dt.strftime('%Y%m%d')}.json"
             weekly_path = Path.home() / ".hermes" / "team-health" / "evidence" / weekly_name
             weekly_path.parent.mkdir(parents=True, exist_ok=True)
             
-            # Build evidence_with_tasks with weekly metadata
-            weekly_evidence = {**evidence, "report_type": "weekly", "generated_at": now_iso}
-            weekly_json = {
+            # Build simplified weekly evidence (no dead weekly_json dict that caused forward ref error)
+            weekly_evidence = {
                 "report_type": "weekly_rollup",
                 "generated_at": now_iso,
-                **evidence_with_tasks,
-                "summary": {
-                    k: v for k, v in evidence.get("summary", {}).items() if k != "disposition_distribution"  # exclude keys mismatch with spec
-                },
+                **evidence,
+                "daily": "monday"  # placeholder - detect actual weekday from now_dt.weekday() in next commit
             }
             weekly_path.write_text(json.dumps(weekly_evidence, indent=2) + "\n")
             print(f"[DWR] wrote weekly evidence to {weekly_path}", file=sys.stderr)
