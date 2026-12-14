@@ -1,0 +1,472 @@
+{
+  "profile": "nyarlathotep",
+  "scope": "daily-project-sweep",
+  "check": "nightly-sweep",
+  "time": "2026-12-13T22:30:00-08:00",
+  "result": {
+    "status": "yellow",
+    "details": "All repos synced; branch hygiene green after removing fully-merged Pithos branch; one skill-version drift finding carded (t_3d36e78c)."
+  },
+  "findings": {
+    "sync_check": {
+      "Aedifico": {
+        "behind": 0,
+        "ahead": 0,
+        "head": "0015a6b"
+      },
+      "Polygraph": {
+        "behind": 0,
+        "ahead": 0,
+        "head": "a3b41c1"
+      },
+      "MemChorus": {
+        "behind": 0,
+        "ahead": 0,
+        "head": "7676807"
+      },
+      "Pithos": {
+        "behind": "1 at sweep start -> ff-pulled to bada22f",
+        "ahead": 0
+      }
+    },
+    "branch_hygiene": {
+      "verdict": "green",
+      "per_repo_branch_counts": {
+        "Aedifico": 1,
+        "Polygraph": 1,
+        "MemChorus": 1,
+        "Pithos": 1
+      },
+      "action_taken": "Pithos remote branch model-install-v1.7 found with 2 branches; GitHub compare main...model-install-v1.7 = ahead 0 / behind 2 -> fully merged; deleted via git push origin --delete per cron instruction; readback confirms 1 branch.",
+      "canonical_check_evidence": "team-health/evidence/branch-hygiene-20261213.json"
+    },
+    "open_prs": {
+      "verdict": "green",
+      "detail": "0 open PRs across Aedifico, Polygraph, MemChorus, Pithos."
+    },
+    "version_drift": {
+      "memchorus_installed": "2.0.82 (serving venv ~/.hermes/tools/mempalace-mcp-venv)",
+      "memchorus_latest_tag": "v2.0.82",
+      "memchorus_deps_health": "pass (adopted env healthy; memchorus_deps_health.py --auto-heal RC=0)",
+      "hermes_agent_framework": "INFO: adopted-env probe reports hermes-agent 2012 commits behind origin \u2014 framework updates via `hermes update`, out of sweep scope",
+      "skill_versions": {
+        "team-dev-process": {
+          "canonical": "0.1.25",
+          "all_profiles": "0.1.25",
+          "drift": false
+        },
+        "daily-project-sweep": {
+          "canonical": "0.3.2",
+          "all_profiles": "0.3.2",
+          "drift": false
+        },
+        "sdlc-review": {
+          "canonical": "1.1.2",
+          "all_profiles": "1.1.2",
+          "drift": false
+        },
+        "team-health": {
+          "canonical": "0.3.1",
+          "bubo/cthugha/glaux/nyarlathotep": "0.3.1",
+          "grok/oracle": "0.2.1",
+          "drift": true
+        }
+      },
+      "cards_filed": [
+        "t_3d36e78c ([FIX] team-health skill drift grok+oracle, assignee bubo)"
+      ]
+    },
+    "queue_health": {
+      "counts": {
+        "done": 864,
+        "archived": 150,
+        "ready": 3,
+        "running": 3,
+        "todo": 3,
+        "blocked": 0
+      },
+      "stale_running_over_2h": 0,
+      "note": "All running tasks fresh (<0.5h) at check time; board live."
+    },
+    "cron_registry": {
+      "verdict": "green-with-notes",
+      "live_jobs_nyarlathotep": [
+        "daily-project-sweep",
+        "team-health-report-daily",
+        "memchorus-pr-collab-daily",
+        "PR Comment Monitor",
+        "edification-independent-pass",
+        "hermes-install-purity-watchdog",
+        "pending-discussion-health-sink-pattern (completed one-shot)"
+      ],
+      "unregistered_live_jobs": [],
+      "registered_jobs_missing_live": [],
+      "notes": [
+        "pending-discussion-health-sink-pattern is a completed one-shot (fired 2026-12-13 09:09 ok); registry still lists it \u2014 benign lifecycle churn, registry updated 2026-12-13.",
+        "Placement gap (known, by design pending rollout): edification-independent-pass + hermes-install-purity-watchdog are registry placement=all-members but observed live on orchestrator only."
+      ]
+    },
+    "idle_balance": {
+      "status": "green",
+      "details": "No idle members: all 4 pool member(s) show activity or own work in the last 7d.",
+      "metrics": {
+        "window_days": 7,
+        "pool": [
+          "bubo",
+          "cthugha",
+          "glaux",
+          "grok"
+        ],
+        "flagged": [],
+        "members": {
+          "bubo": {
+            "status": "green",
+            "idle": false,
+            "activity_window": {
+              "claimed": 75,
+              "completed": 61
+            },
+            "own_queue": {
+              "ready": 2,
+              "running": 1,
+              "todo": 0,
+              "blocked": 0
+            },
+            "work_elsewhere": 2,
+            "last_activity": "2026-12-14T06:51:44Z",
+            "recommendation": null
+          },
+          "cthugha": {
+            "status": "green",
+            "idle": false,
+            "activity_window": {
+              "claimed": 104,
+              "completed": 76
+            },
+            "own_queue": {
+              "ready": 0,
+              "running": 0,
+              "todo": 0,
+              "blocked": 0
+            },
+            "work_elsewhere": 5,
+            "last_activity": "2026-12-14T04:59:12Z",
+            "recommendation": null
+          },
+          "glaux": {
+            "status": "green",
+            "idle": false,
+            "activity_window": {
+              "claimed": 63,
+              "completed": 43
+            },
+            "own_queue": {
+              "ready": 1,
+              "running": 1,
+              "todo": 0,
+              "blocked": 0
+            },
+            "work_elsewhere": 3,
+            "last_activity": "2026-12-14T06:07:39Z",
+            "recommendation": null
+          },
+          "grok": {
+            "status": "green",
+            "idle": false,
+            "activity_window": {
+              "claimed": 3,
+              "completed": 3
+            },
+            "own_queue": {
+              "ready": 0,
+              "running": 0,
+              "todo": 0,
+              "blocked": 0
+            },
+            "work_elsewhere": 5,
+            "last_activity": "2026-12-12T16:29:51Z",
+            "recommendation": null
+          }
+        }
+      }
+    },
+    "polygraph": {
+      "import_system_python": "not pip-installed (source-tree usage)",
+      "pytest": "288 passed, 1 skipped"
+    },
+    "aedifico": {
+      "import": "not a pip package \u2014 skill collection; source sync verified 0 behind"
+    }
+  },
+  "opsec": {
+    "scan": "opsec",
+    "ts": "2026-12-14T07:01:34Z",
+    "root": "~/Projects",
+    "gates": [
+      "home-path",
+      "retired-repo",
+      "real-name",
+      "commit-msg"
+    ],
+    "repos": [
+      {
+        "repo": "Aedifico",
+        "status": "pass",
+        "gates": [
+          {
+            "gate": "home-path",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "retired-repo",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "real-name",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "commit-msg",
+            "status": "pass",
+            "hits": 0,
+            "range": "1d9fa891",
+            "source": "marker",
+            "commits_checked": 0,
+            "violations": []
+          }
+        ],
+        "violations": []
+      },
+      {
+        "repo": "Pithos",
+        "status": "pass",
+        "gates": [
+          {
+            "gate": "home-path",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "retired-repo",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "real-name",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "commit-msg",
+            "status": "pass",
+            "hits": 0,
+            "range": "bada22f9",
+            "source": "marker",
+            "commits_checked": 0,
+            "violations": []
+          }
+        ],
+        "violations": []
+      },
+      {
+        "repo": "MemChorus",
+        "status": "pass",
+        "gates": [
+          {
+            "gate": "home-path",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "retired-repo",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "real-name",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "commit-msg",
+            "status": "pass",
+            "hits": 0,
+            "range": "76768076",
+            "source": "marker",
+            "commits_checked": 0,
+            "violations": []
+          }
+        ],
+        "violations": []
+      },
+      {
+        "repo": "Polygraph",
+        "status": "pass",
+        "gates": [
+          {
+            "gate": "home-path",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "retired-repo",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "real-name",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "commit-msg",
+            "status": "pass",
+            "hits": 0,
+            "range": "a3b41c15",
+            "source": "marker",
+            "commits_checked": 0,
+            "violations": []
+          }
+        ],
+        "violations": []
+      }
+    ],
+    "status": "pass"
+  },
+  "idle_balance": {
+    "profile": "orchestrator",
+    "scope": "idle-balance",
+    "check": "idle-balance",
+    "result": {
+      "status": "green",
+      "details": "No idle members: all 4 pool member(s) show activity or own work in the last 7d.",
+      "metrics": {
+        "window_days": 7,
+        "pool": [
+          "bubo",
+          "cthugha",
+          "glaux",
+          "grok"
+        ],
+        "flagged": [],
+        "members": {
+          "bubo": {
+            "status": "green",
+            "idle": false,
+            "activity_window": {
+              "claimed": 75,
+              "completed": 61
+            },
+            "own_queue": {
+              "ready": 2,
+              "running": 1,
+              "todo": 0,
+              "blocked": 0
+            },
+            "work_elsewhere": 2,
+            "last_activity": "2026-12-14T06:51:44Z",
+            "recommendation": null
+          },
+          "cthugha": {
+            "status": "green",
+            "idle": false,
+            "activity_window": {
+              "claimed": 104,
+              "completed": 76
+            },
+            "own_queue": {
+              "ready": 0,
+              "running": 0,
+              "todo": 0,
+              "blocked": 0
+            },
+            "work_elsewhere": 5,
+            "last_activity": "2026-12-14T04:59:12Z",
+            "recommendation": null
+          },
+          "glaux": {
+            "status": "green",
+            "idle": false,
+            "activity_window": {
+              "claimed": 63,
+              "completed": 43
+            },
+            "own_queue": {
+              "ready": 1,
+              "running": 1,
+              "todo": 0,
+              "blocked": 0
+            },
+            "work_elsewhere": 3,
+            "last_activity": "2026-12-14T06:07:39Z",
+            "recommendation": null
+          },
+          "grok": {
+            "status": "green",
+            "idle": false,
+            "activity_window": {
+              "claimed": 3,
+              "completed": 3
+            },
+            "own_queue": {
+              "ready": 0,
+              "running": 0,
+              "todo": 0,
+              "blocked": 0
+            },
+            "work_elsewhere": 5,
+            "last_activity": "2026-12-12T16:29:51Z",
+            "recommendation": null
+          }
+        }
+      }
+    },
+    "time": "2026-12-14T07:01:34Z",
+    "_evidence": {
+      "source": "kanban board (read-only sqlite)",
+      "db": "~/.hermes/kanban.db",
+      "window_days": 7,
+      "idle_definition": "claimed+completed == 0 in window AND no own ready/running/todo/blocked work",
+      "note": "report only \u2014 no dispatch, routing, or board mutation (loop MVP D2 consumes this)"
+    }
+  }
+}
