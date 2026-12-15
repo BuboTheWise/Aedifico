@@ -712,8 +712,9 @@ def main() -> int:
     now_epoch = int(time.time())
     now_iso = epoch_to_iso(now_epoch)
     
-    # Defect A fix: wire --email flag to real delivery (not a no-op stub)
-    use_email = args.use_email  # consume the flag; email_delivery.py handles SMTP via himalaya
+    # Defect A fix: --email is consumed at the end of main() — real delivery
+    # via the himalaya CLI (account bubo), never a silent no-op.
+    use_email = args.use_email
     
     try:
         db_path = Path(args.kanban_db).expanduser() if args.kanban_db else None
@@ -831,7 +832,40 @@ def main() -> int:
                   "timestamp": evidence.get("timestamp"),
                   **evidence.get("summary", {})}
     print(json.dumps(canonical, indent=2))
-    
+
+    # Defect A: --email does real delivery via the himalaya CLI (account bubo).
+    # Never silent: exit 0 with a logged delivery line on success; explicit
+    # non-zero exit with a clear reason when delivery cannot happen.
+    if use_email:
+        import subprocess
+        subject = f"[DWR] dev work report {now_iso[:10]} (window={args.window})"
+        raw = (
+            "From: BuboTheWise <bubo.the.wise@gmail.com>\r\n"
+            "To: bubo.the.wise@gmail.com\r\n"
+            f"Subject: {subject}\r\n\r\n"
+            f"{json.dumps(canonical, indent=2)}\r\n"
+        )
+        try:
+            proc = subprocess.run(
+                ["himalaya", "message", "send"],
+                input=raw.encode("utf-8"), capture_output=True, timeout=120,
+            )
+        except FileNotFoundError:
+            print("[DWR] email delivery failed: himalaya CLI not found on PATH",
+                  file=sys.stderr)
+            return 1
+        except subprocess.TimeoutExpired:
+            print("[DWR] email delivery failed: himalaya send timed out (120s)",
+                  file=sys.stderr)
+            return 1
+        if proc.returncode != 0:
+            err = proc.stderr.decode("utf-8", "replace").strip()
+            print(f"[DWR] email delivery failed: himalaya exit {proc.returncode}: {err}",
+                  file=sys.stderr)
+            return 1
+        print(f"[DWR] email delivered via himalaya (account bubo) "
+              f"to bubo.the.wise@gmail.com: {subject}", file=sys.stderr)
+
     return 0
 
 
