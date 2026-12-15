@@ -1,5 +1,5 @@
 {
-  "registry_version": "0.1.3",
+  "registry_version": "0.1.4",
   "updated": "2026-12-13",
   "note": "Canonical INTENT for team-health cron jobs. Live state is queried at runtime (cronjob_manage list per profile); this file is the documented contract the nightly sweep diffs against. OPSEC: no secrets, no absolute home paths, no palace/DB paths, roles not hostnames.",
   "placement_policy": {
@@ -72,6 +72,26 @@
       "deliver": "orchestrator-inbox",
       "purpose": "User-requested one-shot discussion opener on the [HEALTH] evidence-sink pattern: state-of-play on auto-created health-evidence cards (evidence sink by design, monitor-only verdicts) plus open questions on card origin/routing, evidence-consumption guarantees, and inefficiencies such as sink-card board noise; for the coordinator's user to decide. Explicitly no board mutation, reassignment, or new cards.",
       "notes": "One-shot job (scheduler kind 'once', repeat 1) — retires from the live scheduler after its single 2026-12-13 09:00 run; expected to drop off the live list at the next sweep, at which point this entry should be retired. Registered retroactively from the 2026-12-12 nightly sweep drift finding (unregistered live job on orchestrator)."
+    },
+    {
+      "name": "dwr-daily-digest",
+      "schedule": "30 7 * * *",
+      "timezone": "America/Los_Angeles",
+      "placement": "orchestrator",
+      "skills": [],
+      "deliver": "local",
+      "purpose": "DWR daily digest (T1 cadence, DWR epic t_a3923334): runs team-health/scripts/dev_work_report.py --window 24h --email from the Aedifico clone; himalaya delivery to the dev team email. Job id 050fbdbfa129 on nyarlathotep.",
+      "notes": "Registered 2026-12-14 via hermes cron CLI (card t_56ee3516). Manual-run verified: exit 0 + Sent envelope readback."
+    },
+    {
+      "name": "dwr-weekly-rollup",
+      "schedule": "0 9 * * 1",
+      "timezone": "America/Los_Angeles",
+      "placement": "orchestrator",
+      "skills": [],
+      "deliver": "local",
+      "purpose": "DWR weekly rollup (T2 cadence, DWR epic t_a3923334): runs team-health/scripts/dev_work_report.py --window 7d --weekly --email from the Aedifico clone; himalaya delivery to the dev team email. Job id 45365d42c38b on nyarlathotep.",
+      "notes": "Registered 2026-12-14 via hermes cron CLI (card t_56ee3516). Manual-run verified: exit 0 + Sent envelope readback + weekly evidence JSON."
     }
   ]
 }
