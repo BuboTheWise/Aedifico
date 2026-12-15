@@ -1,7 +1,7 @@
 ---
 name: memchorus-pr-collab
 description: 'General-purpose work intake and PR responsiveness workflow — detect bugs, file issues, track via kanban, handle PRs professionally.'
-version: 1.0.2
+version: 1.0.3
 author: BuboTheWise
 license: MIT
 platforms: [linux, macos, windows]
@@ -282,3 +282,11 @@ After a full-suite run post-fix, a remaining failure may be **pre-existing on th
 2. `git worktree add /tmp/base upstream/develop` (or the PR base) → run the same test there with the same venv → if it fails on the base tip too, it is **pre-existing** and out of scope for this PR; say so in the review reply with the base commit hash as evidence.
 
 Only then exclude it from the fix scope (e.g. `--ignore` for the green run), and keep the target-suite evidence separate so the green run is not silently smaller than it looks.
+
+### Gateway Restart Is a User Action Item (safety hook blocks from inside)
+
+The safety hook blocks ANY terminal command containing a gateway restart intent from within the gateway's process tree — including `hermes gateway restart` in any form (even `--help`) and `systemd-run`-scheduled `systemctl --user restart hermes-gateway.service`. There is no sanctioned in-agent restart path and no hermes auto-restart timer exists (`systemctl --user list-timers` shows none). Do not fight the hook or obfuscate patterns: report the restart as a user action item with the exact command (`hermes gateway restart` from a shell outside the gateway) and grade severity from evidence, not assumption.
+
+### Simulated Strict-Env Import Probes Are Not Production Evidence
+
+`env -i <tools-python> -I -c "import memchorus"` reporting MISSING does NOT mean gateway hooks are broken — the live hook runtime is not that simulated environment. Verify hook health from `~/.hermes/logs/agent.log`: successful `memchorus.mempalace_memory_source: connect` + `hooks: batch-saved content` lines prove the live write path. Conversely, an aging `embeddings_queue` backlog in palace chroma.sqlite3 (check min/max `created_at` in both profile and default palaces) IS a real finding: live recall of recently written content misses until the queue drains — track it run-over-run; if it persists post-restart, dedup-check existing issues, then file.
