@@ -1,7 +1,7 @@
 ---
 name: edification
 description: "Weekly retrospective and cross-agent reconciliation: reflects on recent sessions and history, consolidates durable skills and memory, prunes stale or superseded facts, and reconciles state across agents. Use when asked to reflect, run a retrospective, do a weekly or cross-agent pass — or on a scheduled tick."
-version: 0.2.1
+version: 0.2.2
 author: BuboTheWise, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -123,9 +123,10 @@ Collaborative mode runs in **two ticks, +24h apart** — not in one long session
 
 ## Aedifico Guard (hash parity)
 
-Before any `skill_manage` on a skill: check whether the skill also exists in the team's shared stable tree (`~/.hermes/skills/stable/`).
+Before any `skill_manage` on a skill: check whether the skill also exists in the team's shared stable tree — on this deployment the canonical tree is `stable/` in the Aedifico repo (`~/Projects/Aedifico/stable/`), mirrored into each profile's `skills/aedifico/stable/` (generic fallback path: `~/.hermes/skills/stable/`).
 
 - **Found in stable/** → Aedifico-owned: do not edit the local copy. Create an issue/PR brief (with the sha256 diff between the local and stable copies) against the stable repo instead, and let the stable owner review.
+- **Mirror refresh ≠ local edit.** Copying the canonical version into a profile (repo `stable/` → `skills/aedifico/stable/`, byte-identical, `__pycache__`/runtime files skipped) is a normal pass artifact that *restores* parity, not a guard violation — the guard forbids local content edits that *diverge* from stable. After a refresh, re-run `diff -r` and prove the tree is clean (the 2026-12-13, 12-14 and 12-15 passes all refreshed mirrors this way).
 - **Not found** → community-maintained: proceed with the local edit.
 
 Why: a stable copy is byte-identical by contract — a silent local drift breaks parity across every profile that links it.
@@ -151,6 +152,7 @@ Copy the skill into the profile's skills tree (one copy per profile) — the rep
 - **OPSEC leak** in any artifact that lands in a public repo.
 - **Pruned tool output is not evidence.** Context compression evicts large tool results mid-pass (session_search dumps, skill bodies, probe outputs) — and an evicted result can be misread as verified when it was never seen. Re-verify every load-bearing state claim with a fresh targeted check before writing the report; keep probes small so they survive.
 - **Interruption mid-pass strands partial artifacts** — a run cut between consolidate and verify leaves half-applied fixes (2026-12-04 run: purity-script patch attempted, watchdog left paused, no report). The next pass starts with a sweep for unlanded work: cron jobs with failure streaks, uncommitted changes in the skills repo, scripts referenced in memory that disagree with ground truth — and finishes or explicitly re-decides each one before classifying new findings.
+- **Parity at pass N does not survive to N+1.** The team keeps committing to the canonical stable tree between passes, so a clean `diff -r` in one pass drifts again by the next (2026-12-14 13:59 check: 0 drift; 2026-12-15 04:30 pass: 6 files had drifted, incl. capability-router 0.1.0→0.2.0, team-cron-registry 0.1.3→0.1.5). Re-diff every pass — never trust the last pass's parity claim.
 
 ## Verification
 
@@ -164,6 +166,7 @@ Copy the skill into the profile's skills tree (one copy per profile) — the rep
 
 ## Version history
 
+- **v0.2.2** — Aedifico Guard: corrected the stable-tree location for this deployment (Aedifico repo `stable/`, mirrored to profile `skills/aedifico/stable/`); added "Mirror refresh ≠ local edit" (a byte-identical repo→profile copy is a normal pass artifact, distinct from the local-content edits the guard forbids); added the "Parity at pass N does not survive to N+1" pitfall (2026-12-15 pass: 6 files drifted between the Dec 14 13:59 zero-drift check and the Dec 15 04:30 pass).
 - **v0.2.1** — added the "Interruption mid-pass strands partial artifacts" pitfall (folded back from cthugha's 2026-12-04 pass; a run cut between consolidate and verify leaves half-applied fixes — next pass starts with a sweep for unlanded work). Retains the v0.2.0 "Pruned tool output is not evidence" pitfall.
 
 ## Files
