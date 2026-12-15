@@ -1,0 +1,10 @@
+{
+  "cthugha:tooling:polygraph-health": {
+    "consecutive": 1,
+    "first_seen": "2026-12-15T08:03:19Z",
+    "last_digest": "26254b900cbd3546",
+    "last_seen": "2026-12-15T08:03:19Z",
+    "last_state": "normal",
+    "rearm_required": false
+  }
+}

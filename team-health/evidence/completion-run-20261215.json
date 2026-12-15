@@ -1,0 +1,412 @@
+{
+  "profile": "cthugha",
+  "scope": "workflow-efficiency",
+  "check": "task-completion-rate",
+  "result": {
+    "status": "yellow",
+    "details": "13/20 of the last 20 completed task(s) reached the completion gate without blockers or rework (65.0%); 1 had a blocked/needs_input status change, 7 had rework runs (14 infra-flaky: crashed/reclaimed/timed-out, 4 content issues: blocked/changes_requested). Verdict YELLOW: completion rate in 60-80% band.",
+    "metrics": {
+      "completion_rate": 65.0,
+      "total_tasks": 20,
+      "clean_tasks": 13,
+      "blocked_tasks": 1,
+      "rework_tasks": 7,
+      "infra_rework_runs": 14,
+      "content_rework_runs": 4,
+      "window": 20
+    }
+  },
+  "time": "2026-12-15T09:15:35Z",
+  "_evidence": {
+    "kanban_db": "~/.hermes/kanban.db",
+    "window": 20,
+    "min_tasks": 10,
+    "definition": {
+      "clean": "no blocked events AND all task_runs outcomes successful",
+      "successful_outcomes": [
+        "completed",
+        "review_requested"
+      ],
+      "rework_outcomes": [
+        "blocked",
+        "changes_requested",
+        "crashed",
+        "gave_up",
+        "reclaimed",
+        "spawn_failed",
+        "timed_out"
+      ]
+    },
+    "tasks": [
+      {
+        "id": "t_7d68615a",
+        "title": "[HEALTH] tooling \u2014 polygraph-health (evidence tracking)",
+        "assignee": "cthugha",
+        "completed_at": 1797323651,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed",
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_c634a7b8",
+        "title": "[HEALTH-ACTION] cthugha branch-hygiene \u2014 branch-hygiene",
+        "assignee": "cthugha",
+        "completed_at": 1797323555,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_d82255a8",
+        "title": "[Pithos] QA-RED rework \u2014 fix D1 ollama_version_ge inversion + smoketest message (gate t_0ce96bc7)",
+        "assignee": "cthugha",
+        "completed_at": 1797321684,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_56ee3516",
+        "title": "[DWR] cadence wiring \u2014 T1 daily digest + T2 weekly rollup cron (v1 follow-up)",
+        "assignee": "nyarlathotep",
+        "completed_at": 1797319934,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_0ce96bc7",
+        "title": "[QA] Pithos hw-acceptance runner gate \u2014 D1-D6 coverage vs origin (gated on t_3a60b875)",
+        "assignee": "cthugha",
+        "completed_at": 1797318389,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_3a60b875",
+        "title": "[Pithos] Author pithos-hw-acceptance.sh \u2014 D1-D6 hardware acceptance runner per issue #116 (headless)",
+        "assignee": "glaux",
+        "completed_at": 1797311152,
+        "clean": false,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "crashed",
+          "crashed",
+          "crashed",
+          "crashed",
+          "completed"
+        ],
+        "rework_runs": [
+          {
+            "outcome": "crashed",
+            "error_tail": "pid 828570 exited with code 1 Worker's last output: 'Kanban owner refused: Kanban owner silent for 190s: Gateway draining: update_paused'"
+          },
+          {
+            "outcome": "crashed",
+            "error_tail": "wner refused: Kanban owner silent for 190s: Gateway draining: update_paused Kanban owner refused: Kanban owner silent for 181s: Gateway draining: update_paused'"
+          },
+          {
+            "outcome": "crashed",
+            "error_tail": "ut-length limit. To fix this: \u2192 Compress the conversation with `/compress` or start a new session \u2192 Or raise the model's context window (e.g. Ollama `num_ctx`)\""
+          },
+          {
+            "outcome": "crashed",
+            "error_tail": "d8ff1abfdaa5f051061781857fffcef All grounding secured. Now authoring the script: 0.40.21 confirmed (Qwen4 requirement in model-install.sh). Writing the script:\""
+          }
+        ]
+      },
+      {
+        "id": "t_e3415bf4",
+        "title": "test-guard-probe",
+        "assignee": "cthugha",
+        "completed_at": 1797310867,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_a3923334",
+        "title": "Development work rerporting",
+        "assignee": "nyarlathotep",
+        "completed_at": 1797309431,
+        "clean": false,
+        "blocked_events": 1,
+        "blocked_details": [
+          {
+            "reason": "DWR v1 failed spec \u00a78 AC-2/AC-3/AC-4/AC-6 (QA-verified empirically; full defect list in comment 1059 here and 1058 on t_52e74d4c). Rework routed to t_161ceb2b (bubo). Epic resumes when rework complete",
+            "kind": "needs_input",
+            "recurrences": 1
+          }
+        ],
+        "runs": [
+          "blocked",
+          "blocked",
+          "crashed",
+          "blocked",
+          "blocked",
+          "completed"
+        ],
+        "rework_runs": [
+          {
+            "outcome": "blocked",
+            "error_tail": ""
+          },
+          {
+            "outcome": "blocked",
+            "error_tail": ""
+          },
+          {
+            "outcome": "crashed",
+            "error_tail": "e 791 but not defined until line 814 \u2014 another latent bug in the same `--weekly` code path. The shared clone is now clean (0 dirty, main == origin == a16cf56).'"
+          },
+          {
+            "outcome": "blocked",
+            "error_tail": ""
+          },
+          {
+            "outcome": "blocked",
+            "error_tail": ""
+          }
+        ]
+      },
+      {
+        "id": "t_8b24d6a1",
+        "title": "[QA] DWR rework v1.4 gate \u2014 --weekly + --email verification on origin (gated on t_9b59d143)",
+        "assignee": "cthugha",
+        "completed_at": 1797308314,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_bde1b3f4",
+        "title": "[DWR] rework v1.4 REDO \u2014 defects A+B must land on origin (prior t_9b59d143 lost unpushed)",
+        "assignee": "nyarlathotep",
+        "completed_at": 1797306166,
+        "clean": false,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "crashed",
+          "crashed",
+          "completed",
+          "crashed",
+          "crashed",
+          "completed"
+        ],
+        "rework_runs": [
+          {
+            "outcome": "crashed",
+            "error_tail": "pid 826051 exited with code 1 Worker's last output: 'Kanban owner refused: Kanban owner silent for 192s: Gateway draining: update_paused'"
+          },
+          {
+            "outcome": "crashed",
+            "error_tail": "wner refused: Kanban owner silent for 192s: Gateway draining: update_paused Kanban owner refused: Kanban owner silent for 185s: Gateway draining: update_paused'"
+          },
+          {
+            "outcome": "crashed",
+            "error_tail": "ml Exit code: 0 ``` Both defects are resolved and the file is ready for commit. Session: local-7f8e8db4872e7cb1b18772a7dc3b908beead2b159227a86539e2df1796841cc2'"
+          },
+          {
+            "outcome": "crashed",
+            "error_tail": "2df1796841cc2 Session: local-5504af9adfcf9ff1b9f1343f01ee2bb3d023054128adcc8a07de562cc721cc55 Kanban owner refused: Kanban execution unknown; retained by owner'"
+          }
+        ]
+      },
+      {
+        "id": "t_1ed4b156",
+        "title": "probe-pool-card",
+        "assignee": "nyarlathotep",
+        "completed_at": 1797298557,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_4daabf3c",
+        "title": "[Pithos #107] Power tuning phase 1 \u2014 measurement harness + tuning matrix (headless)",
+        "assignee": "cthugha",
+        "completed_at": 1797293726,
+        "clean": false,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "crashed",
+          "completed"
+        ],
+        "rework_runs": [
+          {
+            "outcome": "crashed",
+            "error_tail": "ut-length limit. To fix this: \u2192 Compress the conversation with `/compress` or start a new session \u2192 Or raise the model's context window (e.g. Ollama `num_ctx`)\""
+          }
+        ]
+      },
+      {
+        "id": "t_c32e7ba4",
+        "title": "[Aedifico] SPEC: no-assignee default + routing applies idle-pick + dispatcher caps",
+        "assignee": "bubo",
+        "completed_at": 1797286226,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_bea1657b",
+        "title": "[Pithos] Remote-QA sweep \u2014 disposition 19 open GitHub issues (verify vs origin, close w/ evidence or rework)",
+        "assignee": "glaux",
+        "completed_at": 1797281619,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_6b44f871",
+        "title": "[DWR] rework v1.3 \u2014 sole gate blocker: origin/__init__.py:3 breaks DWR test suite on origin",
+        "assignee": "bubo",
+        "completed_at": 1797274976,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed",
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_d06d5342",
+        "title": "[DWR] QA gate v1.2 \u2014 verify A\u2013E closure on origin",
+        "assignee": "cthugha",
+        "completed_at": 1797270322,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_de539ff7",
+        "title": "[DWR] v1.2 rework: close 5 open defects from QA gate v1.1",
+        "assignee": "bubo",
+        "completed_at": 1797266532,
+        "clean": false,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "crashed",
+          "completed",
+          "completed"
+        ],
+        "rework_runs": [
+          {
+            "outcome": "crashed",
+            "error_tail": "ut-length limit. To fix this: \u2192 Compress the conversation with `/compress` or start a new session \u2192 Or raise the model's context window (e.g. Ollama `num_ctx`)\""
+          }
+        ]
+      },
+      {
+        "id": "t_dfca4a86",
+        "title": "[Aedifico] QA-RED rework \u2014 board live server: 6 defects (D1-D6) from t_ace34be0 gate",
+        "assignee": "cthugha",
+        "completed_at": 1797266209,
+        "clean": false,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "completed",
+          "reclaimed",
+          "completed"
+        ],
+        "rework_runs": [
+          {
+            "outcome": "reclaimed",
+            "error_tail": "manual_reclaim: manual reassign to cthugha per user request"
+          }
+        ]
+      },
+      {
+        "id": "t_2129646d",
+        "title": "[bug] MemPalace #3157 \u2014 add_drawer silently forks unknown wings (Wings data integrity)",
+        "assignee": "nyarlathotep",
+        "completed_at": 1797259851,
+        "clean": true,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "review_requested",
+          "completed"
+        ],
+        "rework_runs": []
+      },
+      {
+        "id": "t_8ccc1ea5",
+        "title": "[DWR] QA gate v1.1 \u2014 re-verify dev_work_report.py against origin (9-defect list)",
+        "assignee": "cthugha",
+        "completed_at": 1797255752,
+        "clean": false,
+        "blocked_events": 0,
+        "blocked_details": [],
+        "runs": [
+          "crashed",
+          "crashed",
+          "completed"
+        ],
+        "rework_runs": [
+          {
+            "outcome": "crashed",
+            "error_tail": "ut-length limit. To fix this: \u2192 Compress the conversation with `/compress` or start a new session \u2192 Or raise the model's context window (e.g. Ollama `num_ctx`)\""
+          },
+          {
+            "outcome": "crashed",
+            "error_tail": "(e.g. Ollama `num_ctx`) Session: local-80e28a44b5a5dc44d4da95e1ee00290fd6d6583fb174a52020cf34b2714b29a5 I'll finish the verification and issue the verdict now.\""
+          }
+        ]
+      }
+    ]
+  }
+}

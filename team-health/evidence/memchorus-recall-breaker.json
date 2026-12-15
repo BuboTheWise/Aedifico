@@ -1,0 +1,58 @@
+{
+  "bubo:memory-context:memchorus-recall": {
+    "consecutive": 1,
+    "first_seen": "2026-12-15T09:15:42Z",
+    "last_digest": "20575971d2c20735",
+    "last_seen": "2026-12-15T09:15:42Z",
+    "last_state": "normal",
+    "rearm_required": false
+  },
+  "cthugha:memory-context:memchorus-recall": {
+    "consecutive": 1,
+    "first_seen": "2026-12-15T09:15:43Z",
+    "last_digest": "57d6f08c7def2894",
+    "last_seen": "2026-12-15T09:15:43Z",
+    "last_state": "normal",
+    "rearm_required": false
+  },
+  "default:memory-context:memchorus-recall": {
+    "consecutive": 1,
+    "first_seen": "2026-12-15T09:15:51Z",
+    "last_digest": "02c6be0a332c6701",
+    "last_seen": "2026-12-15T09:15:51Z",
+    "last_state": "normal",
+    "rearm_required": false
+  },
+  "glaux:memory-context:memchorus-recall": {
+    "consecutive": 1,
+    "first_seen": "2026-12-15T09:15:45Z",
+    "last_digest": "b4413372c4c4cff1",
+    "last_seen": "2026-12-15T09:15:45Z",
+    "last_state": "normal",
+    "rearm_required": false
+  },
+  "grok:memory-context:memchorus-recall": {
+    "consecutive": 1,
+    "first_seen": "2026-12-15T09:15:46Z",
+    "last_digest": "d4138b14b3696357",
+    "last_seen": "2026-12-15T09:15:46Z",
+    "last_state": "normal",
+    "rearm_required": false
+  },
+  "nyarlathotep:memory-context:memchorus-recall": {
+    "consecutive": 1,
+    "first_seen": "2026-12-15T09:15:48Z",
+    "last_digest": "0d85a3f3a4bc00c5",
+    "last_seen": "2026-12-15T09:15:48Z",
+    "last_state": "normal",
+    "rearm_required": false
+  },
+  "oracle:memory-context:memchorus-recall": {
+    "consecutive": 1,
+    "first_seen": "2026-12-15T09:15:49Z",
+    "last_digest": "4e5f3421a7b86fe1",
+    "last_seen": "2026-12-15T09:15:49Z",
+    "last_state": "normal",
+    "rearm_required": false
+  }
+}

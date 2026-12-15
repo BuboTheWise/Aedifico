@@ -1,0 +1,42 @@
+{
+  "timestamp": "2026-12-15T09:50:31.619135+00:00",
+  "sweep_date": "2026-12-15",
+  "profile": "nyarlathotep",
+  "checks": [
+    {
+      "check": "branch_hygiene",
+      "status": "pass",
+      "details": "All repos have exactly 1 remote branch after sweep cleanup (3 cursor branches deleted from Pithos, verified as ancestors of origin/main via git merge-base --is-ancestor)"
+    },
+    {
+      "check": "opsec_paths",
+      "status": "pass",
+      "details": "All repos scanned; 0 total violations (all clean)"
+    },
+    {
+      "check": "idle_balance",
+      "status": "green",
+      "details": "No idle members: all 3 pool member(s) show activity or own work in the last 7d."
+    },
+    {
+      "check": "kanban_queue",
+      "status": "info",
+      "details": "Status counts: {'archived': 152, 'blocked': 2, 'done': 894, 'ready': 6, 'running': 5}"
+    },
+    {
+      "check": "cron_registry_drift",
+      "status": "fail",
+      "details": "Registry drift: {'in_registry_not_live': ['pending-discussion-health-sink-pattern'], 'live_not_in_registry': []}"
+    },
+    {
+      "check": "memchorus_version",
+      "status": "pass",
+      "details": "Serving venv memchorus version: 2.0.82 (latest tag: v2.0.82)"
+    },
+    {
+      "check": "skill_version_drift",
+      "status": "fail",
+      "details": "oracle profile: daily-project-sweep 0.3.2 (canonical 0.3.3), team-dev-process 0.1.25 (canonical 0.1.26); all profiles: team-health 0.3.1 (canonical 0.3.1+DWR with DWR section)"
+    }
+  ]
+}
