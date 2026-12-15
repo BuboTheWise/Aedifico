@@ -1,7 +1,7 @@
 ---
 name: team-cron-registry
 description: Canonical registry of team-health cron jobs — placement policy (orchestrator vs all-members) and drift prevention.
-version: 0.1.4
+version: 0.1.5
 author: BuboTheWise, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -80,6 +80,9 @@ The registry JSON is read by the `daily-project-sweep` cron job (step: cron regi
 - Cron first-call prompt = system + tool schemas + memory + FULL bodies of every skill in the job's skill list. Profile context is pinned (65K for nyarlathotep); a skill rewrite can push the assembled prompt over and kill every run with "Prompt used X of 65536 ... no room". Keep cron job skill lists minimal (one skill); trim with `hermes cron edit <id> --remove-skill <name>` when a job starts failing on context overflow.
 
 ## Changelog
+
+### v0.1.5 (2026-12-15)
+- Retired one-shot `pending-discussion-health-sink-pattern` from `config/registry.json`: its single scheduled run (2026-12-13 09:00 PST) completed and the job dropped off the live scheduler as designed; this card (t_7bb698b5, nightly-sweep drift finding) removes the now-stale registry entry per the v0.1.2 retirement note. Live-vs-registry diff re-verified same day: all 8 live orchestrator jobs match the registry exactly, no other drift. No schedule or placement changes to any live job.
 
 ### v0.1.4 (2026-12-14)
 - Registered DWR cadence jobs (epic t_a3923334 follow-up, card t_56ee3516), both on nyarlathotep (orchestrator placement): `dwr-daily-digest` (`30 7 * * *` America/Los_Angeles, job 050fbdbfa129) runs `team-health/scripts/dev_work_report.py --window 24h --email`; `dwr-weekly-rollup` (`0 9 * * 1` America/Los_Angeles, job 45365d42c38b) runs the same script with `--window 7d --weekly --email`. Both deliver locally; the report email itself goes to the dev team email via himalaya. Registered via hermes cron CLI; manual-run verified exit 0 + Sent-envelope readback. No schedule or placement changes to existing jobs.

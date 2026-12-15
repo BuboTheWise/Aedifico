@@ -1,6 +1,6 @@
 {
-  "registry_version": "0.1.4",
-  "updated": "2026-12-13",
+  "registry_version": "0.1.5",
+  "updated": "2026-12-15",
   "note": "Canonical INTENT for team-health cron jobs. Live state is queried at runtime (cronjob_manage list per profile); this file is the documented contract the nightly sweep diffs against. OPSEC: no secrets, no absolute home paths, no palace/DB paths, roles not hostnames.",
   "placement_policy": {
     "orchestrator": "Runs on the coordinating profile only. For jobs that write shared global state: kanban board, GitHub remotes, shared evidence dirs, team-wide reports.",
@@ -62,16 +62,6 @@
       "skills": ["team-health"],
       "deliver": "local",
       "purpose": "Monitor profile installation purity, dependency health, and environment drift; alerts on untracked changes or stale dependencies in tools venv."
-    },
-    {
-      "name": "pending-discussion-health-sink-pattern",
-      "schedule": "once at 2026-12-13 09:00",
-      "timezone": "America/Los_Angeles",
-      "placement": "orchestrator",
-      "skills": [],
-      "deliver": "orchestrator-inbox",
-      "purpose": "User-requested one-shot discussion opener on the [HEALTH] evidence-sink pattern: state-of-play on auto-created health-evidence cards (evidence sink by design, monitor-only verdicts) plus open questions on card origin/routing, evidence-consumption guarantees, and inefficiencies such as sink-card board noise; for the coordinator's user to decide. Explicitly no board mutation, reassignment, or new cards.",
-      "notes": "One-shot job (scheduler kind 'once', repeat 1) — retires from the live scheduler after its single 2026-12-13 09:00 run; expected to drop off the live list at the next sweep, at which point this entry should be retired. Registered retroactively from the 2026-12-12 nightly sweep drift finding (unregistered live job on orchestrator)."
     },
     {
       "name": "dwr-daily-digest",
