@@ -1,5 +1,5 @@
 """Entry point for running the board server."""
-from aedifico.board_server import app
+from aedifico_board.board_server import app
 
 if __name__ == "__main__":
     import uvicorn
