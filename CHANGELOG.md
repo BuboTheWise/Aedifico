@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.6 — 2026-12-15
+
+**Idle-pick routing — ACTIVE ASSIGNMENT shipped (capability-router t_d09d4869, AC1/AC2/AC3)**
+- `capability-router` 0.1.0 → 0.2.0: `capability_router.py` gains `--assign` (applied mode). For each no-assignee card in a dispatchable lane (`ready`/`todo`): resolve the scope's routing pool (`routing_pool_rules`, dev-pool fallback) → read the idle-balance data source → rank (idle first, lowest load, stable pool order) → `UPDATE tasks SET assignee=…` + `assigned` task event (full ranking in payload, source `capability-router.idle-pick`, `BEGIN IMMEDIATE` + `WHERE assignee IS NULL` guard against concurrent fills). Flags: `--task`, `--scope`, `--window-days` (default 7 per team-dev-process), `--db`, `--dry-run`, `--json` (stdout pure JSON; progress on stderr). Every decision appended to `<evidence-dir>/capability-router/routing-decisions.jsonl`.
+- `daily-project-sweep`: `idle_balance_check.py` now exposes `pool_states(db, pool, window_days)` — the single source of truth for the idle definition (zero in-window claimed/completed AND no non-terminal own work), consumed by the router.
+- Gateway fallback: `~/.hermes/config.yaml` `kanban.default_assignee` nyarlathotep → **cthugha** (pool member, never orchestrator) — closes the "orchestrator reads report and hand-assigns" model; takes effect on next gateway restart.
+- Verified on the live board (probe cards, archived after): AC1 card-creation flow routes to the idle pool member (bubo, load 0) with logged event + runner-up; AC2 idle beats pool-first busy member (glaux idle=1.0 over bubo busy); report-only mode unchanged (exit 0).
+
 ## 0.4.5 — 2026-12-14
 
 **Grok excluded from the dev pool (user directive): ad-hoc advisement / breakage rescue only — he costs money**

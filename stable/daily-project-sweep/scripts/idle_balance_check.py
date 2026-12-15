@@ -7,8 +7,10 @@ completed tasks in the window, and nothing of their own on the board) while
 ready/running work exists on other pool members' queues, and emits a
 rebalance recommendation.
 
-This check REPORTS. It does not dispatch, route, or mutate board state —
-routing consumes this report (loop MVP: D2 liveness + routing).
+This check REPORTS. It does not dispatch, route, or mutate board state.
+It exposes `pool_states()` as the idle-balance data source consumed by
+capability-router's ACTIVE ASSIGNMENT (the router performs the routing and
+the board mutation; this module owns the idle definition).
 
 Definitions
 -----------
@@ -173,6 +175,34 @@ def overall_status(members: dict[str, dict]) -> str:
     if "yellow" in statuses:
         return "yellow"
     return "green"
+
+
+def pool_states(db: Path, pool: list[str], window_days: int) -> dict[str, dict]:
+    """Idle-balance data source for a member pool (consumed by capability-router).
+
+    Single source of truth for the idle definition (team-dev-process Workload
+    Balance): zero claimed/completed in the trailing window AND no non-terminal
+    work of their own. Returns {member: {activity_window, own_queue, load,
+    last_activity, idle, status}}.
+    """
+    cutoff = int(datetime.now(timezone.utc).timestamp()) - window_days * 86400
+    con = connect_ro(db)
+    try:
+        members = {name: {"state": member_state(con, norm(name), cutoff)} for name in pool}
+    finally:
+        con.close()
+    evaluate(members)
+    return {
+        name: {
+            "activity_window": m["state"]["activity_window"],
+            "own_queue": m["state"]["own_queue"],
+            "load": sum(m["state"]["own_queue"].values()),
+            "last_activity": m["state"]["last_activity"],
+            "idle": m["idle"],
+            "status": m["status"],
+        }
+        for name, m in members.items()
+    }
 
 
 def build_report(db: Path, pool: list[str], window_days: int, profile: str) -> dict:

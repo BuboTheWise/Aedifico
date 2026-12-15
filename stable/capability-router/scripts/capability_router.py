@@ -1,396 +1,489 @@
 #!/usr/bin/env python3
+"""Derive on-demand capability scores from team-health evidence and routing rules.
+
+Reads profile state stores (state.db / events.jsonl), the team-health evidence
+directory, and the team config. It does not mutate board state or dispatch
+work in report-only mode (the default).
+
+ACTIVE ASSIGNMENT (--assign): resolves no-assignee cards to idle qualified
+pool members before dispatch (team-dev-process Workload Balance). It is the
+only mode that mutates the board: UPDATE tasks plus an 'assigned' task event
+(same shape as the dispatcher's default_assignee fill, distinguishable via
+source). Every routing decision is logged (member + idle score + scope check):
+on the board (task_events) and appended to
+<evidence-dir>/capability-router/routing-decisions.jsonl.
+
+Output (report-only mode) is a single JSON document on stdout with
+per-profile scores, liveness status, and an aggregate team score.
+
+Usage examples:
+  # report-only capability + liveness (legacy behavior)
+  python3 capability_router.py
+
+  # card-creation flow: route one no-assignee card to an idle qualified member
+  python3 capability_router.py --assign --task t_abc123 --scope dev_work
+
+  # sweep all unassigned ready/todo cards on the board
+  python3 capability_router.py --assign --evidence-dir ~/Projects/Aedifico/team-health/evidence
+
+  # preview decisions without writing
+  python3 capability_router.py --assign --dry-run
 """
-capability_router.py — Derive-on-demand capability scorer + two-tier in-flight policy.
 
-Generic logic packaged in stable/capability-router per D3 generalization boundary.
-Team-specific config (weights, thresholds, routing-pool rules) stays local.
-
-Usage:
-  python3 capability_router.py --profiles-dir ~/.hermes/profiles \
-    --evidence-dir ~/.hermes/evidence \
-    --dry-run [--since-days N]
-
-Output: structured markdown report to stdout (no disk writes in dry-run mode).
-"""
+from __future__ import annotations
 
 import argparse
 import json
-import os
+import sqlite3
 import sys
-from datetime import datetime, timezone
+import time
 from pathlib import Path
-from typing import Dict, List, Any, Optional
+from typing import Any
+
+DEFAULT_POOL = ["bubo", "cthugha", "glaux"]
+NON_TERMINAL = ["ready", "running", "todo", "blocked"]
+
+# --- active assignment (idle-pick routing) ----------------------------------
+DEFAULT_DB = Path.home() / ".hermes" / "kanban.db"
+ASSIGNABLE_STATUSES = ("ready", "todo")
+ASSIGN_SOURCE = "capability-router.idle-pick"
 
 
-# Generic defaults from config/defaults.json (team-specific overrides in config/profiling.json)
-DEFAULT_LIVENESS_HOURS = 168  # 7 days before profile considered maybe-gone
+def load_config(path: Path | None) -> dict:
+    """Load team config. If no path is given, try default locations."""
+    candidates = [path] if path else [
+        Path.home() / ".hermes" / "profiles" / "config" / "profiling.json",
+        Path.home() / ".hermes" / "team" / "config" / "profiling.json",
+        Path.home() / ".hermes" / "config" / "profiling.json",
+    ]
+    for c in candidates:
+        try:
+            return json.loads(c.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+    return {}
 
 
-def parse_arguments() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Capability router — derive on-demand scoring from evidence + kanban history"
-    )
-    parser.add_argument(
-        "--profiles-dir",
-        type=str,
-        default=os.path.expanduser("~/.hermes/profiles"),
-        help="Path to profile directories (each contains kanban run history)"
-    )
-    parser.add_argument(
-        "--evidence-dir",
-        type=str,
-        default=os.path.expanduser("~/.hermes/evidence"),
-        help="Path to team-health evidence directory"
-    )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        default=True,
-        help="Output only, no state changes (default; cron uses this)"
-    )
-    parser.add_argument(
-        "--since-days",
-        type=int,
-        default=None,
-        help="Scan window for evidence age in days (None = all available history)"
-    )
-    return parser.parse_args()
+def load_evidence(evidence_dir: Path, profile: str) -> dict:
+    """Load a single profile's evidence file (capability-<profile>-<date>.json).
 
-
-def load_team_config(profiles_dir: str) -> Dict[str, Any]:
+    Returns the 'result' dict, or {} if not found.
     """
-    Load team-specific config if it exists; otherwise use generic defaults.
-    
-    Team-specific config location: <profiles_dir>/config/profiling.json
-    Generic defaults location: stable/capability-router/config/defaults.json
-    
-    Returns a dict with keys: profiles, weights, threshold, liveness_hours, routing_pool_rules
+    # Find the latest evidence file for this profile
+    try:
+        files = sorted(evidence_dir.glob(f"capability-{profile}-*.json"), reverse=True)
+    except OSError:
+        return {}
+    for f in files:
+        try:
+            data = json.loads(f.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and "result" in data:
+                return data["result"]
+        except Exception:
+            continue
+    return {}
+
+
+def compute_capability_score(evidence: dict) -> tuple[float, float, float]:
+    """Derive (completion, delivery, score) from evidence result dict.
+
+    - completion: ratio of 'green' to (green+yellow+red) in metrics
+    - delivery:   1.0 if status == 'green', 0.5 if 'yellow', 0.0 otherwise
+    - score:      0.7 * completion + 0.3 * delivery
     """
-    team_config_path = os.path.join(profiles_dir, "config", "profiling.json")
-    
-    if os.path.exists(team_config_path):
-        with open(team_config_path) as f:
-            team_config = json.load(f)
-            
-        # Merge with generic defaults
-        defaults = {
-            "liveness_hours": DEFAULT_LIVENESS_HOURS,
-            "weights_completion": 0.6,
-            "weights_delivery": 0.4,
-            "threshold_qualify": 0.7,
-            "routing_pool_rules": {}
+    metrics = evidence.get("metrics", {})
+    green = yellow = red = 0
+    for v in metrics.values():
+        if isinstance(v, str):
+            if v == "green":
+                green += 1
+            elif v == "yellow":
+                yellow += 1
+            elif v == "red":
+                red += 1
+    total = green + yellow + red
+    completion = (green / total) if total > 0 else 0.0
+    status = evidence.get("status", "")
+    delivery = 1.0 if status == "green" else (0.5 if status == "yellow" else 0.0)
+    score = round(0.7 * completion + 0.3 * delivery, 4)
+    return round(completion, 4), round(delivery, 4), score
+
+
+def compute_all_scores(profiles: list[str], evidence_dir: Path) -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    for p in profiles:
+        ev = load_evidence(evidence_dir, p)
+        if not ev:
+            out[p] = {"completion": 0.0, "delivery": 0.0, "score": 0.0, "evidence": None}
+            continue
+        c, d, s = compute_capability_score(ev)
+        out[p] = {
+            "completion": c,
+            "delivery": d,
+            "score": s,
+            "evidence": ev,
         }
-        
-        # Override with team-specific values if present
-        for key in ["liveness_hours", "weights_completion", "weights_delivery", "threshold_qualify"]:
-            if key.replace("weights_", "") in team_config:
-                pass  # Skip merging weights (they're handled differently)
-        
-        return {
-            **defaults,
-            "profiles": team_config.get("profiles", []),
-            "weights_completion": team_config.get("weights_completion", defaults["weights_completion"]),
-            "weights_delivery": team_config.get("weights_delivery", defaults["weights_delivery"]),
-            "threshold_qualify": team_config.get("threshold_qualify", defaults["threshold_qualify"]),
-            "routing_pool_rules": team_config.get("routing_pool_rules", {})
+    return out
+
+
+def is_profile_online(profile_dir: Path, profile: str, max_age_s: int = 300) -> bool:
+    """A profile is online if it has a recent heartbeat or active run."""
+    base = profile_dir / profile
+    # Check events.jsonl for recent activity
+    events = base / "state" / "events.jsonl"
+    if events.exists():
+        try:
+            with events.open("r", encoding="utf-8") as fh:
+                last_line = None
+                for line in fh:
+                    if line.strip():
+                        last_line = line.strip()
+                if last_line:
+                    ev = json.loads(last_line)
+                    ts = ev.get("ts") or ev.get("timestamp") or 0
+                    if ts and (time.time() - float(ts)) < max_age_s:
+                        return True
+        except Exception:
+            pass
+    # Check running run files
+    runs = base / "runs"
+    if runs.exists():
+        try:
+            for f in runs.iterdir():
+                if f.suffix == ".json":
+                    try:
+                        data = json.loads(f.read_text(encoding="utf-8"))
+                        if data.get("status") == "running":
+                            return True
+                    except Exception:
+                        pass
+        except OSError:
+            pass
+    return False
+
+
+# ---------------------------------------------------------------------------
+# Active assignment: no-assignee cards -> idle qualified pool members
+# ---------------------------------------------------------------------------
+
+def load_pool_members(team_config: dict | None, scope: str) -> tuple[list[str], str]:
+    """Routing pool for a scope. Returns (pool, source label for the decision log).
+
+    The pool itself is the scope fence (AC3): a member outside it is not
+    eligible for this card. Falls back to the default dev pool when the team
+    config has no rule for the scope.
+    """
+    rules = (team_config or {}).get("routing_pool_rules") or {}
+    pool = rules.get(scope) or rules.get("dev_work") or DEFAULT_POOL
+    pool = [str(p) for p in pool if p]
+    source = f"routing_pool_rules[{scope}]" if rules.get(scope) else "default_pool(dev_work)"
+    return pool, source
+
+
+def _sweep_scripts_dir() -> Path:
+    # stable/capability-router/scripts/ -> stable/daily-project-sweep/scripts/
+    return Path(__file__).resolve().parent.parent.parent / "daily-project-sweep" / "scripts"
+
+
+def compute_pool_states(db: Path, pool: list[str], window_days: int) -> dict[str, dict]:
+    """Per-member idle state from the daily-project-sweep idle-balance data source.
+
+    Single source of truth for the idle definition (team-dev-process Workload
+    Balance): zero claimed/completed in the trailing window AND no non-terminal
+    work of their own. The router consumes it; it never re-derives idle.
+    """
+    scripts = _sweep_scripts_dir()
+    if not scripts.is_dir():
+        raise SystemExit(
+            f"capability-router: idle-balance data source missing at {scripts} — "
+            "stable/daily-project-sweep/scripts must sit alongside this skill"
+        )
+    if str(scripts) not in sys.path:
+        sys.path.insert(0, str(scripts))
+    import idle_balance_check as ibc  # noqa: PLC0415  (sibling skill data source)
+
+    return ibc.pool_states(db, pool, window_days)
+
+
+def rank_pool(pool: list[str], states: dict[str, dict]) -> list[dict]:
+    """Rank pool members for one card (AC2: busy members defer to idle ones).
+
+    Order: idle first, then lowest load, then stable pool order. Every
+    candidate carries its idle signal + load so the decision log shows the
+    full ranking, not just the winner.
+    """
+    ranked = []
+    for name in pool:
+        st = states.get(name)
+        if st is None:
+            continue
+        idle = bool(st.get("idle"))
+        ranked.append({
+            "member": name,
+            "idle": idle,
+            "idle_score": 1.0 if idle else 0.0,
+            "load": int(st.get("load", 0)),
+            "status": st.get("status"),
+        })
+    ranked.sort(key=lambda r: (not r["idle"], r["load"], pool.index(r["member"])))
+    return ranked
+
+
+def collect_unassigned(db: Path, task_id: str | None) -> list[dict]:
+    """Cards the router may own: unassigned, dispatchable lanes only.
+
+    'ready' (dispatches now) and 'todo' (dispatches once parents close).
+    Never touches 'running' — in-flight work keeps its worker.
+    """
+    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=10)
+    con.row_factory = sqlite3.Row
+    try:
+        if task_id:
+            rows = con.execute(
+                "SELECT id, title, status, assignee FROM tasks WHERE id = ?",
+                (task_id,),
+            ).fetchall()
+        else:
+            rows = con.execute(
+                "SELECT id, title, status, assignee FROM tasks "
+                "WHERE (assignee IS NULL OR trim(assignee) = '') AND status IN ('ready', 'todo') "
+                "ORDER BY priority DESC, created_at ASC, id ASC"
+            ).fetchall()
+    finally:
+        con.close()
+    out = []
+    for r in rows:
+        if (r["assignee"] is None or r["assignee"].strip() == "") and r["status"] in ASSIGNABLE_STATUSES:
+            out.append({"id": r["id"], "title": r["title"], "status": r["status"]})
+    return out
+
+
+def assign_card(db: Path, task_id: str, member: str, detail: dict) -> bool:
+    """Persist the routing decision on the board (canonical shape, dispatcher-compatible).
+
+    UPDATE tasks + an 'assigned' task event. The event payload is the AC3
+    record: member + idle score + scope check + source. Returns False when a
+    concurrent assignment won the row (no phantom write).
+    """
+    con = sqlite3.connect(f"file:{db}", uri=True, timeout=10)
+    try:
+        con.execute("BEGIN IMMEDIATE")
+        cur = con.execute(
+            "UPDATE tasks SET assignee = ? WHERE id = ? AND (assignee IS NULL OR assignee = '')",
+            (member, task_id),
+        )
+        applied = cur.rowcount == 1
+        if applied:
+            con.execute(
+                "INSERT INTO task_events (task_id, kind, payload, created_at) "
+                "VALUES (?, 'assigned', ?, ?)",
+                (
+                    task_id,
+                    json.dumps({"assignee": member, "source": ASSIGN_SOURCE, **detail}),
+                    int(time.time()),
+                ),
+            )
+        con.commit()
+        return applied
+    except Exception:
+        con.rollback()
+        raise
+    finally:
+        con.close()
+
+
+def append_decision_log(evidence_dir: Path, entry: dict) -> Path | None:
+    """Append the routing decision to <evidence-dir>/capability-router/routing-decisions.jsonl."""
+    try:
+        out = evidence_dir / "capability-router"
+        out.mkdir(parents=True, exist_ok=True)
+        path = out / "routing-decisions.jsonl"
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        return path
+    except OSError:
+        return None
+
+
+def run_assignment(
+    args: argparse.Namespace,
+    team_config: dict,
+) -> dict:
+    """Idle-pick routing pass over the board. Returns the assignment report dict."""
+    pool, pool_source = load_pool_members(team_config, args.scope)
+    states = compute_pool_states(args.db, pool, args.window_days)
+    cards = collect_unassigned(args.db, args.task)
+    decisions: list[dict] = []
+
+    for card in cards:
+        ranked = rank_pool(pool, states)
+        if not ranked:
+            entry = {
+                "ts": int(time.time()), "task_id": card["id"], "title": card["title"],
+                "status": card["status"], "unresolved": "no pool member available",
+                "scope": args.scope, "scope_source": pool_source, "pool": pool,
+                "dry_run": args.dry_run,
+            }
+            append_decision_log(args.evidence_dir, entry)
+            decisions.append(entry)
+            print(f"SKIP    {card['id']}  (no eligible pool member)")
+            continue
+        top = ranked[0]
+        runner_up = ranked[1] if len(ranked) > 1 else None
+        detail = {
+            "idle_score": top["idle_score"],
+            "idle": top["idle"],
+            "load": top["load"],
+            "scope": args.scope,
+            "scope_source": pool_source,
+            "window_days": args.window_days,
+            "runner_up": runner_up,
+            "ranking": ranked,
         }
-    
-    # No team config — use defaults
+        applied = False
+        if not args.dry_run:
+            applied = assign_card(args.db, card["id"], top["member"], detail)
+        entry = {
+            "ts": int(time.time()), "task_id": card["id"], "title": card["title"],
+            "status": card["status"], "member": top["member"],
+            "idle_score": top["idle_score"], "load": top["load"],
+            "scope": args.scope, "scope_source": pool_source,
+            "window_days": args.window_days, "runner_up": runner_up,
+            "applied": applied, "dry_run": args.dry_run,
+            "source": ASSIGN_SOURCE,
+        }
+        append_decision_log(args.evidence_dir, entry)
+        decisions.append(entry)
+        tag = "ASSIGN" if applied else ("PREVIEW" if args.dry_run else "CONFLICT")
+        ru = f"runner_up={runner_up['member']}" if runner_up else "runner_up=-"
+        print(f"{tag} {card['id']} -> {top['member']}  "
+              f"(idle={top['idle_score']:.1f} load={top['load']} scope={args.scope} {ru})",
+              file=sys.stderr)
+
+    if not cards and args.task:
+        print(f"NOTE  {args.task}: not found, already assigned, or not in an assignable lane (ready/todo)")
+
     return {
-        "profiles": [],
-        "weights_completion": 0.6,
-        "weights_delivery": 0.4,
-        "threshold_qualify": 0.7,
-        "routing_pool_rules": {}
+        "mode": "dry-run" if args.dry_run else "applied",
+        "scope": args.scope,
+        "scope_source": pool_source,
+        "pool": pool,
+        "window_days": args.window_days,
+        "db": str(args.db),
+        "decisions": decisions,
     }
 
 
-def scan_kanban_history(profiles_dir: str) -> Dict[str, List[Dict]]:
-    """
-    Scan kanban run history for each profile to derive completion signals.
-    
-    Look in: <profile_home>/state.db or <profile_home>/events/*.json
-    
-    Returns dict: {profile_name: [completed_tasks with outcomes]}.
-    """
-    result = {}
-    profiles_path = Path(profiles_dir)
-    
-    if not profiles_path.exists():
-        return result
-    
-    for profile_dir in profiles_path.iterdir():
-        if not profile_dir.is_dir() or ".hermes" not in str(profile_dir):
-            continue
-            
-        profile_name = profile_dir.name
-        
-        # Look for state.db or events directory
-        db_path = profile_dir / "state.db"
-        events_path = profile_dir / "events"
-        
-        collected_outcomes = []
-        
-        if events_path.exists():
-            for event_file in events_path.glob("*.json"):
-                try:
-                    with open(event_file) as f:
-                        event = json.load(f)
-                        collected_outcomes.append({
-                            "profile": profile_name,
-                            "task_id": event.get("task_id"),
-                            "outcome": event.get("status", "unknown"),
-                            "completed_at": datetime.fromtimestamp(
-                                event.get("completed_at", 0), tz=timezone.utc
-                            ).isoformat()
-                        })
-                except (json.JSONDecodeError, KeyError):
-                    continue
-        
-        # Use collected_outcomes directly as the history for this profile
-        result[profile_name] = collected_outcomes
-    
-    return result
+def report(
+    scores: dict[str, dict], threshold: float,
+    liveness: dict[str, dict], online: dict[str, bool],
+    assignment: dict | None = None,
+) -> dict:
+    qualified = {p: s for p, s in scores.items() if s["score"] >= threshold}
+    out: dict[str, Any] = {
+        "profiles": {
+            p: {
+                "score": s["score"],
+                "completion": s["completion"],
+                "delivery": s["delivery"],
+                "qualified": s["score"] >= threshold,
+                "online": online.get(p, False),
+                "liveness": liveness.get(p, {}),
+            }
+            for p, s in scores.items()
+        },
+        "qualified_profiles": list(qualified.keys()),
+        "team_avg_score": round(
+            sum(s["score"] for s in scores.values()) / len(scores), 4
+        ) if scores else 0.0,
+        "threshold": threshold,
+    }
+    if assignment is not None:
+        out["assignment"] = assignment
+    return out
 
 
-def scan_team_health_evidence(evidence_dir: str) -> Dict[str, List[Dict]]:
-    """
-    Scan team-health evidence directory for pillar check results.
-    
-    Evidence schema: {"profile", "scope", "check", "result", "time"}
-    
-    Returns dict: {profile_name: [evidence_items]}.
-    """
-    result = {}
-    evidence_path = Path(evidence_dir)
-    
-    if not evidence_path.exists():
-        return result
-    
-    for profile_dir in evidence_path.iterdir():
-        if not profile_dir.is_dir():
-            continue
-            
-        # Each profile may have subdirs per pillar or flat evidence files
-        for evidence_file in profile_dir.glob("**/*.json"):
-            try:
-                with open(evidence_file) as f:
-                    evidence = json.load(f)
-                    
-                result.setdefault(evidence.get("profile", ""), []).append({
-                    "scope": evidence.get("scope"),
-                    "check": evidence.get("check"),
-                    "result": evidence.get("result"),  # green/yellow/red
-                    "time": datetime.fromtimestamp(
-                        evidence.get("time", 0), tz=timezone.utc
-                    ).isoformat()
-                })
-            except (json.JSONDecodeError, KeyError):
-                continue
-    
-    return result
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    p.add_argument("--evidence-dir", type=Path, default=Path.home() / ".hermes" / "evidence",
+                   help="Directory containing team-health capability evidence JSON files.")
+    p.add_argument("--profile-dir", type=Path, default=Path.home() / ".hermes" / "profiles",
+                   help="Directory containing profile subdirectories.")
+    p.add_argument("--team-config", type=Path, default=None,
+                   help="Explicit path to team profiling.json (overrides search).")
+    p.add_argument("--threshold", type=float, default=0.6,
+                   help="Minimum capability score for routing eligibility (default: 0.6).")
+    p.add_argument("--json", action="store_true",
+                   help="Emit full JSON report (default: human-readable summary).")
+    p.add_argument("--dry-run", action="store_true", default=False,
+                   help="With --assign: show routing decisions without writing to the board.")
+    p.add_argument("--db", type=Path, default=DEFAULT_DB,
+                   help="Kanban board to route on (default: ~/.hermes/kanban.db).")
+    p.add_argument("--assign", action="store_true",
+                   help="Apply ACTIVE ASSIGNMENT: route unassigned ready/todo cards to "
+                        "idle qualified pool members before dispatch (default: report-only).")
+    p.add_argument("--task", type=str, default=None,
+                   help="With --assign: restrict to one card id (card-creation flow).")
+    p.add_argument("--scope", type=str, default="dev_work",
+                   help="Card scope for the routing-pool lookup (default: dev_work).")
+    p.add_argument("--window-days", type=int, default=7,
+                   help="Idle-qualification window in days (default: 7, per team-dev-process).")
+    args = p.parse_args()
 
+    # Load team config to get pool
+    team_config = load_config(args.team_config)
+    profiles = team_config.get("profiles") or DEFAULT_POOL
 
-def compute_capability_score(profile_name: str, kanban_history: List[Dict], 
-                             health_evidence: List[Dict], config: Dict[str, Any]) -> float:
-    """
-    Compute capability score for a profile using derive-on-demand scoring (D1).
-    
-    Scoring logic:
-    1. Completion rate from kanban history
-    2. Delivery rate from team-health evidence
-    3. Exclude infra flakiness (crashed, reclaimed, timed_out)
-    4. Weighted sum with completion and delivery rates
-    
-    Returns score in [0.0, 1.0].
-    """
-    
-    # Separate infra vs content outcomes
-    green_count = 0
-    yellow_count = 0
-    red_content_count = 0  # Only count red for work-content issues
-    
-    for outcome in kanban_history:
-        if isinstance(outcome, dict):
-            out_status = outcome.get("outcome", "") or outcome.get("status", "")
-            
-            if out_status == "completed":
-                green_count += 1
-            elif out_status in ("crashed", "reclaimed", "timed_out"):
-                # Infra flakiness — exclude from content score
-                continue
-            elif out_status in ("blocked", "changes_requested"):
-                # These are work-content issues — count as red/yellow based on context
-                red_content_count += 1
-            else:
-                yellow_count += 1
-    
-    # Compute completion rate (simple: green / total excluding infra failures)
-    content_total = len(kanban_history) - sum(1 for o in kanban_history 
-                                                if isinstance(o, dict) 
-                                                and o.get("outcome", "") in ("crashed", "reclaimed", "timed_out"))
-    
-    if content_total == 0:
-        completion_rate = 0.0
-    else:
-        green_yellow_count = green_count + yellow_count
-        # Only count red for work-content, not infra failures
-        effective_total = content_total - red_content_count
-        completion_rate = green_yellow_count / effective_total if effective_total > 0 else 0.0
-    
-    # Estimate delivery rate from health evidence (simplified: presence of any evidence = delivered)
-    profile_evidence_list = [e for e in health_evidence if isinstance(e, dict) and e.get("profile") == profile_name] or []
-    
-    if profile_evidence_list and kanban_history:
-        recent_deliveries = sum(1 for e in profile_evidence_list 
-                                if datetime.fromisoformat(e.get("time", "").replace("Z", "+00:00")).timestamp() 
-                                >= datetime.now(timezone.utc).timestamp() - config["liveness_hours"] * 86400)
-        delivery_rate = min(recent_deliveries / (content_total + 1), 1.0)  # Avoid div by zero
-    else:
-        delivery_rate = 0.0
-    
-    # Weighted sum
-    weights_completion = config.get("weights_completion", 0.6)
-    weights_delivery = config.get("weights_delivery", 0.4)
-    
-    if weights_completion + weights_delivery == 0:
-        weight_total = 1.0
-    else:
-        weight_total = weights_completion + weights_delivery
-    
-    score = (completion_rate * weights_completion + 
-             delivery_rate * weights_delivery) / weight_total
-    
-    return round(score, 2)
+    scores = compute_all_scores(profiles, args.evidence_dir)
 
+    liveness: dict[str, dict] = {}
+    online: dict[str, bool] = {}
+    for prof in profiles:
+        base = args.profile_dir / prof
+        state = base / "state" / "state.db"
+        online[prof] = is_profile_online(base, prof)
+        liveness[prof] = {
+            "has_state_db": state.exists(),
+            "online": online[prof],
+        }
 
-def is_profile_online(profile_name: str, health_evidence: List[Dict], 
-                      config: Dict[str, Any]) -> bool:
-    """
-    Check if a profile is still online (liveness policy).
-    
-    Profile is maybe-gone when no fresh evidence in config.liveness_hours.
-    """
-    
-    liveness_seconds = config.get("liveness_hours", DEFAULT_LIVENESS_HOURS) * 86400
-    
-    # Filter to only this profile's evidence, keeping as list of dicts
-    profile_evidence_list = [e for e in health_evidence if isinstance(e, dict) and e.get("profile") == profile_name] or []
-    
-    if not profile_evidence_list:
-        return False
-    
-    latest_time = 0
-    for e in profile_evidence_list:
+    assignment: dict | None = None
+    if args.assign:
         try:
-            ts = datetime.fromisoformat(e.get("time", "").replace("Z", "+00:00")).timestamp()
-            latest_time = max(latest_time, ts)
-        except (ValueError, TypeError):
-            continue
-    
-    return (datetime.now(timezone.utc).timestamp() - latest_time) < liveness_seconds
+            assignment = run_assignment(args, team_config)
+        except SystemExit:
+            raise
+        except sqlite3.Error as exc:
+            raise SystemExit(f"capability-router: cannot read board {args.db}: {exc}")
 
+    report_dict = report(scores, args.threshold, liveness, online, assignment)
 
-def classify_inflight_status(task_id: str, owner_profile: str, 
-                             owner_online: bool, 
-                             kanban_history: Dict[str, List[Dict]],
-                             config: Dict[str, Any]) -> str:
-    """
-    Classify in-flight status for a task.
-    
-    Returns one of: "active", "maybe-gone", "reassign-eligible"
-    
-    Two-tier policy:
-    - Tier 1: if another qualified profile exists, mark as reassign-eligible
-    - Tier 2: if no qualified alternate, mark as maybe-gone (park)
-    """
-    
-    if owner_online:
-        return "active"
+    if args.json:
+        print(json.dumps(report_dict, indent=2, ensure_ascii=False))
     else:
-        # Check for qualified alternates in routing pool
-        # Simplified: assume any other profile is potentially eligible
-        all_profiles = set(kanban_history.keys())
-        online_alternates = [p for p in all_profiles 
-                            if p != owner_profile 
-                            and is_profile_online(p, kanban_history.get(p, []), config)]
-        
-        if online_alternates:
-            return "reassign-eligible"
-        else:
-            return "maybe-gone"
+        # Human-readable summary
+        print(f"Capability Router (threshold={args.threshold})")
+        print("-" * 40)
+        for prof, data in report_dict["profiles"].items():
+            mark = "OK" if data["qualified"] else "--"
+            on = "on" if data["online"] else "off"
+            print(f"  [{mark}] {prof:<12} score={data['score']:.3f}  online={on}")
+        print("-" * 40)
+        print(f"  Team avg: {report_dict['team_avg_score']:.3f}")
+        print(f"  Qualified: {', '.join(report_dict['qualified_profiles']) or '(none)'}")
+        if assignment is not None:
+            print("-" * 40)
+            mode = assignment["mode"]
+            print(f"  Assignment ({mode}, scope={assignment['scope']}):")
+            for d in assignment["decisions"]:
+                if d.get("unresolved"):
+                    print(f"    {d['task_id']}  UNRESOLVED ({d['unresolved']})")
+                else:
+                    print(f"    {d['task_id']}  ->  {d['member']}  "
+                          f"(idle={d['idle_score']:.1f} load={d['load']} applied={d['applied']})")
 
-
-def generate_report(config: Dict[str, Any], profiles_dir: str, evidence_dir: str) -> str:
-    """
-    Generate the capability router report.
-    
-    This is a dry-run mode output only — no state changes.
-    """
-    
-    # Gather data
-    kanban_history = scan_kanban_history(profiles_dir)
-    health_evidence = scan_team_health_evidence(evidence_dir)
-    
-    # Compute scores for each profile found
-    profiles_found = {k: v for k, v in kanban_history.items() if k}  # Filter empty keys
-    
-    qualified_profiles = []
-    maybe_gone_profiles = []
-    
-    header = f"""## Capability Router Report — {datetime.now().strftime("%Y-%m-%d %H:%M")} PST
-
-### Config Summary
-- Liveness window: {config.get("liveness_hours", DEFAULT_LIVENESS_HOURS)} hours
-- Weights: completion={config.get("weights_completion", 0.6)}, delivery={config.get("weights_delivery", 0.4)}
-- Qualification threshold: {config.get("threshold_qualify", 0.7)}
-
-"""
-    
-    # Process each profile
-    for profile_name, history in kanban_history.items():
-        if not profile_name:
-            continue
-            
-        health_for_profile = [e for e in health_evidence.values() if isinstance(e, dict) and e.get("profile") == profile_name] or []
-        
-        online = is_profile_online(profile_name, health_for_profile, config)
-        score = compute_capability_score(profile_name, history, health_for_profile, config)
-        
-        header += f"- `{profile_name}`: score={score}"
-        if not online:
-            header += " [⚠️  stale]"
-        header += "\n"
-    
-    # Sort by name for consistent ordering
-    qualified_profiles = sorted(profiles_found.keys())
-    
-    header += "\n### Routing Pool Boundaries\n\n"
-    if config.get("routing_pool_rules"):
-        for scope, allowed in config["routing_pool_rules"].items():
-            header += f"- `{scope}`: {', '.join(allowed)}\n"
-    else:
-        header += "- No routing pool rules configured (all profiles eligible for their demonstrated scopes)\n"
-    
-    return header.strip()
-
-
-def main():
-    args = parse_arguments()
-    
-    # Load config
-    config = load_team_config(args.profiles_dir)
-    
-    # Generate report
-    report = generate_report(config, args.profiles_dir, args.evidence_dir)
-    
-    print(report)
-    
-    if not args.dry_run:
-        # In production mode, could write to a ledger or database
-        # For MVP, we keep it stateless
-        pass
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -1,7 +1,7 @@
 ---
 name: capability-router
 description: 'Generic self-improving loop components: evidence schema, scoring rules, liveness windows, two-tier in-flight policy.'
-version: 0.1.0
+version: 0.2.0
 author: BuboTheWise
 license: MIT
 platforms: [linux, macos, windows]
@@ -101,7 +101,25 @@ Recovery: when profile returns and probes turn green, cards resume via normal di
 1. Query kanban task history and team-health evidence directory for current profile outcomes.
 2. Compute per-profile capability scores using the generic rules above.
 3. Emit report to origin chat: qualified profiles, maybe-gone profiles with stale timestamps.
-4. **ACTIVE ASSIGNMENT:** when a card is created with no-assignee (or routed via routing_pool_rules), apply the idle-pick from step 2 and assign it to the qualified idle pool member before dispatch. The dispatcher then enforces caps and routes to that member at dispatch time. This turns the capability-router's `routing_pool_rules` from a report-only suggestion into an active assignment action.
+4. **ACTIVE ASSIGNMENT** (`--assign`, applied mode): for each no-assignee card in a
+   dispatchable lane (`ready` or `todo`), resolve the routing pool for the card's scope
+   (`routing_pool_rules` in team config; falls back to the default dev pool), read the
+   idle-balance data source (`idle_balance_check.pool_states()` — the same single source
+   of truth for "idle" that the sweep reports on), rank pool members
+   (idle first, then lowest load, then stable pool order), and write the decision to the
+   board: `UPDATE tasks SET assignee=…` plus an `assigned` task event carrying the full
+   ranking (member + idle score + scope check + runner-up), source
+   `capability-router.idle-pick`. The write is a single `BEGIN IMMEDIATE` transaction
+   with a `WHERE assignee IS NULL` guard, so a concurrent assignment wins cleanly
+   instead of clobbering it. Every decision is also appended to
+   `<evidence-dir>/capability-router/routing-decisions.jsonl`.
+   The dispatcher then enforces caps (`max_in_progress_per_profile`) and launches that
+   member at dispatch time. This turns `routing_pool_rules` from a report-only
+   suggestion into an active assignment action.
+5. **Dispatcher fallback** (defense in depth): the gateway config
+   `kanban.default_assignee` is set to a pool member (`cthugha`), not the
+   orchestrator — so if the router never runs, a card still lands on a pool member
+   instead of the orchestrator.
 
 ### Cron Configuration (Hermes scheduled job)
 
@@ -150,21 +168,46 @@ To adopt the capability-router in your team:
 ## CLI Interface
 
 ```bash
+# report-only (default): capability + liveness, no board mutation
 python3 stable/capability-router/scripts/capability_router.py \
-  --profiles-dir ~/.hermes/profiles \
-  --evidence-dir ~/.hermes/evidence \
-  --dry-run \
-  --since-days N    # Optional: scan only last N days (default: all available)
+  --evidence-dir ~/.hermes/evidence
+
+# ACTIVE ASSIGNMENT — card-creation flow: route one unassigned card
+python3 stable/capability-router/scripts/capability_router.py \
+  --assign --task <task_id> --scope dev_work
+
+# ACTIVE ASSIGNMENT — sweep all unassigned ready/todo cards
+python3 stable/capability-router/scripts/capability_router.py --assign
+
+# preview without writing
+python3 stable/capability-router/scripts/capability_router.py --assign --dry-run
+
+# machine-readable (assignment progress goes to stderr; stdout is pure JSON)
+python3 stable/capability-router/scripts/capability_router.py --assign --json
 ```
 
 ### Flags
 
 | Flag | Purpose | Default |
 |------|---------|---------|
-| `--profiles-dir` | Path to profile directories | `~/.hermes/profiles` |
 | `--evidence-dir` | Path to team-health evidence directory | `~/.hermes/evidence` |
-| `--dry-run` | Output only, no state changes | `False` (cron uses this) |
-| `--since-days N` | Scan window for evidence age | All available history |
+| `--profile-dir` | Path to profile directories | `~/.hermes/profiles` |
+| `--team-config` | Explicit team config path (overrides search) | auto-search |
+| `--threshold` | Minimum capability score for eligibility | `0.6` |
+| `--assign` | Apply ACTIVE ASSIGNMENT (board mutation) | `False` (report-only) |
+| `--task <id>` | Restrict `--assign` to one card | all unassigned ready/todo |
+| `--scope <name>` | Routing-pool scope key | `dev_work` |
+| `--window-days N` | Idle-qualification window | `7` (team-dev-process) |
+| `--db <path>` | Kanban board to route on | `~/.hermes/kanban.db` |
+| `--dry-run` | With `--assign`: show decisions, no writes | `False` |
+| `--json` | Machine-readable report | human-readable |
+
+### Decision Log
+
+Every routing decision (applied, preview, or unresolved) is appended to
+`<evidence-dir>/capability-router/routing-decisions.jsonl` — one JSON line per
+decision with task id, member, idle score, load, scope, scope source, window,
+runner-up, and the full pool ranking. This is the audit trail for AC3.
 
 ### Output Format
 
