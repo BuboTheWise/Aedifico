@@ -1,0 +1,399 @@
+{
+ "check": "daily-project-sweep",
+ "profile": "nyarlathotep",
+ "time": "2026-12-16T09:03:03Z",
+ "sync": {
+  "Aedifico": {
+   "default": "main",
+   "behind": 0,
+   "ahead": 0,
+   "local": "a492333",
+   "remote": "a492333",
+   "dirty_before": 0
+  },
+  "Polygraph": {
+   "default": "main",
+   "behind": 0,
+   "ahead": 0,
+   "local": "6488626",
+   "remote": "6488626",
+   "dirty_before": 1,
+   "note": "uncommitted SKILL.md docs edit (worker residue) committed+pushed this sweep"
+  },
+  "Pithos": {
+   "default": "main",
+   "behind": 0,
+   "ahead": 0,
+   "local": "3fbf8f2",
+   "remote": "3fbf8f2",
+   "dirty_before": 1,
+   "note": "untracked evidence/README.md committed+pushed this sweep"
+  },
+  "MemChorus": {
+   "default": "master",
+   "behind": 0,
+   "ahead": 0,
+   "local": "58be698",
+   "remote": "58be698",
+   "dirty_before": 0
+  }
+ },
+ "branch_hygiene": {
+  "status": "green",
+  "per_repo": {
+   "Aedifico": [
+    "main"
+   ],
+   "MemChorus": [
+    "master"
+   ],
+   "Polygraph": [
+    "main"
+   ],
+   "Pithos": [
+    "main"
+   ]
+  }
+ },
+ "open_prs": {
+  "status": "green",
+  "own_repos_open": 0
+ },
+ "memchorus_version": {
+  "installed": "2.0.82",
+  "latest_tag": "v2.0.82",
+  "status": "current",
+  "serving_venv": "~/.hermes/tools/mempalace-mcp-venv + adopted env 0bc3720"
+ },
+ "polygraph": {
+  "import_module": "not installed as package (PEP 668); CLI usable from repo (run_polygraph.py --help exit 0)",
+  "tests": "pytest not present in adopted env"
+ },
+ "skill_version_drift": {
+  "status": "drift",
+  "details": {
+   "capability-router": {
+    "canonical": "0.2.0",
+    "stale_profiles": [
+     "bubo",
+     "glaux",
+     "grok"
+    ],
+    "stale_version": "0.1.0"
+   },
+   "memchorus-pr-collab": {
+    "canonical": "1.0.3",
+    "stale_profiles": [
+     "bubo",
+     "cthugha",
+     "glaux",
+     "grok"
+    ],
+    "stale_version": "1.0.2"
+   },
+   "team-cron-registry": {
+    "canonical": "0.1.5",
+    "stale_profiles": [
+     "bubo",
+     "glaux",
+     "grok"
+    ],
+    "stale_version": "0.1.3"
+   }
+  },
+  "content_drift": "cthugha memchorus-pr-collab/SKILL.md differs from canonical (version gap 1.0.2 vs 1.0.3); nyarlathotep content-clean (only state files differ)"
+ },
+ "queue_health": {
+  "status": "green",
+  "counts": {
+   "done": 913,
+   "archived": 161,
+   "blocked": 4
+  },
+  "running": 0,
+  "stale_running": 0,
+  "blocked": [
+   "t_07177f80 Pithos #107 phase2 (gated on phase 1, by design)",
+   "t_61a6283c HEALTH memchorus-recall sink (bubo)",
+   "t_4779e67c HEALTH memchorus-recall sink (default)",
+   "t_61f49486 dispatcher fallback gateway restart (nyarlathotep)"
+  ]
+ },
+ "cron_registry": {
+  "status": "placement-gap",
+  "live_jobs": 8,
+  "registered": 8,
+  "name_mismatches": 0,
+  "schedule_mismatches": 0,
+  "finding": "edification-independent-pass registered placement=all-members but live only on cthugha (bubo/glaux/nyarlathotep do not run it)"
+ },
+ "opsec": {
+  "scan": "opsec",
+  "ts": "2026-12-16T06:58:50Z",
+  "root": "~/Projects",
+  "gates": [
+   "home-path",
+   "retired-repo",
+   "real-name",
+   "commit-msg"
+  ],
+  "repos": [
+   {
+    "repo": "Aedifico",
+    "status": "fail",
+    "gates": [
+     {
+      "gate": "home-path",
+      "status": "fail",
+      "hits": 1,
+      "files": [
+       "team-health/evidence/polygraph-run-20261215.json"
+      ],
+      "violations": [
+       "team-health/evidence/polygraph-run-20261215.json:20:    \"polygraph_repo\": \"~/Projects/Polygraph\",",
+       "team-health/evidence/polygraph-run-20261215.json:24:      \"script_path\": \"~/Projects/Polygraph/scripts/run_polygraph.py\","
+      ],
+      "detail_truncated": false
+     },
+     {
+      "gate": "retired-repo",
+      "status": "pass",
+      "hits": 0,
+      "files": [],
+      "violations": [],
+      "detail_truncated": false
+     },
+     {
+      "gate": "real-name",
+      "status": "fail",
+      "hits": 1,
+      "files": [
+       "team-health/evidence/polygraph-run-20261215.json"
+      ],
+      "violations": [
+       "team-health/evidence/polygraph-run-20261215.json:20:    \"polygraph_repo\": \"~/Projects/Polygraph\",",
+       "team-health/evidence/polygraph-run-20261215.json:24:      \"script_path\": \"~/Projects/Polygraph/scripts/run_polygraph.py\","
+      ],
+      "detail_truncated": false
+     },
+     {
+      "gate": "commit-msg",
+      "status": "pass",
+      "hits": 0,
+      "range": "a492333d",
+      "source": "marker",
+      "commits_checked": 0,
+      "violations": []
+     }
+    ],
+    "violations": [
+     "team-health/evidence/polygraph-run-20261215.json:20:    \"polygraph_repo\": \"~/Projects/Polygraph\",",
+     "team-health/evidence/polygraph-run-20261215.json:24:      \"script_path\": \"~/Projects/Polygraph/scripts/run_polygraph.py\",",
+     "team-health/evidence/polygraph-run-20261215.json:20:    \"polygraph_repo\": \"~/Projects/Polygraph\",",
+     "team-health/evidence/polygraph-run-20261215.json:24:      \"script_path\": \"~/Projects/Polygraph/scripts/run_polygraph.py\","
+    ]
+   },
+   {
+    "repo": "Pithos",
+    "status": "pass",
+    "gates": [
+     {
+      "gate": "home-path",
+      "status": "pass",
+      "hits": 0,
+      "files": [],
+      "violations": [],
+      "detail_truncated": false
+     },
+     {
+      "gate": "retired-repo",
+      "status": "pass",
+      "hits": 0,
+      "files": [],
+      "violations": [],
+      "detail_truncated": false
+     },
+     {
+      "gate": "real-name",
+      "status": "pass",
+      "hits": 0,
+      "files": [],
+      "violations": [],
+      "detail_truncated": false
+     },
+     {
+      "gate": "commit-msg",
+      "status": "pass",
+      "hits": 0,
+      "range": "3fbf8f23",
+      "source": "marker",
+      "commits_checked": 0,
+      "violations": []
+     }
+    ],
+    "violations": []
+   },
+   {
+    "repo": "MemChorus",
+    "status": "pass",
+    "gates": [
+     {
+      "gate": "home-path",
+      "status": "pass",
+      "hits": 0,
+      "files": [],
+      "violations": [],
+      "detail_truncated": false
+     },
+     {
+      "gate": "retired-repo",
+      "status": "pass",
+      "hits": 0,
+      "files": [],
+      "violations": [],
+      "detail_truncated": false
+     },
+     {
+      "gate": "real-name",
+      "status": "pass",
+      "hits": 0,
+      "files": [],
+      "violations": [],
+      "detail_truncated": false
+     },
+     {
+      "gate": "commit-msg",
+      "status": "pass",
+      "hits": 0,
+      "range": "58be698d",
+      "source": "marker",
+      "commits_checked": 0,
+      "violations": []
+     }
+    ],
+    "violations": []
+   },
+   {
+    "repo": "Polygraph",
+    "status": "pass",
+    "gates": [
+     {
+      "gate": "home-path",
+      "status": "pass",
+      "hits": 0,
+      "files": [],
+      "violations": [],
+      "detail_truncated": false
+     },
+     {
+      "gate": "retired-repo",
+      "status": "pass",
+      "hits": 0,
+      "files": [],
+      "violations": [],
+      "detail_truncated": false
+     },
+     {
+      "gate": "real-name",
+      "status": "pass",
+      "hits": 0,
+      "files": [],
+      "violations": [],
+      "detail_truncated": false
+     },
+     {
+      "gate": "commit-msg",
+      "status": "pass",
+      "hits": 0,
+      "range": "64886266",
+      "source": "marker",
+      "commits_checked": 0,
+      "violations": []
+     }
+    ],
+    "violations": []
+   }
+  ],
+  "status": "fail"
+ },
+ "opsec_fix_this_sweep": "team-health/evidence/polygraph-run-20261215.json contained /home/stefan paths (home-path+real-name gates); converted to ~/ inline, gate re-run 4/4 PASS. Root cause: check_polygraph.py emits absolute paths into evidence JSON (lines 90/240) \u2014 FIX card filed.",
+ "idle_balance": {
+  "profile": "orchestrator",
+  "scope": "idle-balance",
+  "check": "idle-balance",
+  "result": {
+   "status": "green",
+   "details": "No idle members: all 3 pool member(s) show activity or own work in the last 7d.",
+   "metrics": {
+    "window_days": 7,
+    "pool": [
+     "bubo",
+     "cthugha",
+     "glaux"
+    ],
+    "flagged": [],
+    "members": {
+     "bubo": {
+      "status": "green",
+      "idle": false,
+      "activity_window": {
+       "claimed": 80,
+       "completed": 66
+      },
+      "own_queue": {
+       "ready": 0,
+       "running": 0,
+       "todo": 0,
+       "blocked": 1
+      },
+      "work_elsewhere": 0,
+      "last_activity": "2026-12-15T11:43:23Z",
+      "recommendation": null
+     },
+     "cthugha": {
+      "status": "green",
+      "idle": false,
+      "activity_window": {
+       "claimed": 109,
+       "completed": 76
+      },
+      "own_queue": {
+       "ready": 0,
+       "running": 0,
+       "todo": 0,
+       "blocked": 1
+      },
+      "work_elsewhere": 0,
+      "last_activity": "2026-12-16T00:47:03Z",
+      "recommendation": null
+     },
+     "glaux": {
+      "status": "green",
+      "idle": false,
+      "activity_window": {
+       "claimed": 56,
+       "completed": 36
+      },
+      "own_queue": {
+       "ready": 0,
+       "running": 0,
+       "todo": 0,
+       "blocked": 0
+      },
+      "work_elsewhere": 0,
+      "last_activity": "2026-12-15T11:57:00Z",
+      "recommendation": null
+     }
+    }
+   }
+  },
+  "time": "2026-12-16T07:04:00Z",
+  "_evidence": {
+   "source": "kanban board (read-only sqlite)",
+   "db": "~/.hermes/kanban.db",
+   "window_days": 7,
+   "idle_definition": "claimed+completed == 0 in window AND no own ready/running/todo/blocked work",
+   "note": "report only \u2014 no dispatch, routing, or board mutation (loop MVP D2 consumes this)"
+  }
+ }
+}
