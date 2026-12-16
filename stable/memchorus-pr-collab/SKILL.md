@@ -175,7 +175,7 @@ Next run: Check dev progress → resume workflow if blocked tasks completed
 | `memchorus-pr-response` | `0 22 * * *` | `--phase pr_monitor` | Phase 2 — PR Professional Responsibility: monitor open PRs, draft replies, suggest merges |
 | `memchorus-pr-triage` | `0 23 * * *` | `--phase mempalace_triage` | Phase 3 — Impact Triage: highest-impact issue → atomic tasks (only if Phases 1–2 are clear) |
 
-**Skills loaded per job:** `memchorus-pr-collab` (the workflow body), `github` (gh ops) — keep the list minimal; every extra skill body bloats a pinned-context job.
+**Skills loaded per job:** `memchorus-pr-collab` only — keep the list minimal; every extra skill body bloats a pinned-context job. gh-CLI ops come from the workflow body itself (see the `gh` commands in the phase agendas above).
 
 **Per-job behavior:**
 1. Lock check for THIS phase only → if `workflow_<phase>.lock` is <12h old, report and exit (no duplicate runs of this phase)
@@ -193,7 +193,7 @@ Next run: Check dev progress → resume workflow if blocked tasks completed
 name: memchorus-pr-intake        # or -response / -triage
 schedule: "0 21 * * *"           # intake 21:00, response 22:00, triage 23:00
 timezone: America/Los_Angeles
-skills: [memchorus-pr-collab, github]
+skills: [memchorus-pr-collab]
 prompt: |
   Run ONE phase of the memchorus-pr-collab workflow (see SKILL.md).
   Execute: python3 stable/memchorus-pr-collab/scripts/run_workflow.py --phase memchorus_qa

@@ -1,7 +1,7 @@
 ---
 name: team-cron-registry
 description: Canonical registry of team-health cron jobs — placement policy (orchestrator vs all-members) and drift prevention.
-version: 0.1.8
+version: 0.1.9
 author: BuboTheWise, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -46,7 +46,7 @@ Rules:
 
 ## Current registry
 
-See `config/registry.json` (canonical). Summary as of v0.1.8:
+See `config/registry.json` (canonical). Summary as of v0.1.9:
 
 | Job | Schedule (PST) | Placement | Purpose |
 |-----|----------------|-----------|---------|
@@ -85,6 +85,9 @@ The registry JSON is read by the `daily-project-sweep` cron job (step: cron regi
 - Cron first-call prompt = system + tool schemas + memory + FULL bodies of every skill in the job's skill list. Profile context is pinned (65K for nyarlathotep); a skill rewrite can push the assembled prompt over and kill every run with "Prompt used X of 65536 ... no room". Keep cron job skill lists minimal (one skill); trim with `hermes cron edit <id> --remove-skill <name>` when a job starts failing on context overflow.
 
 ## Changelog
+
+### v0.1.9 (2026-12-16)
+- Registry-accuracy correction (operator handoff, card t_2c573727): the three phase-scoped jobs `memchorus-pr-intake` / `memchorus-pr-response` / `memchorus-pr-triage` now record skills = `[memchorus-pr-collab]` only (the v0.1.8 entry's `github` skill was not present on the live jobs) and deliver = `local` (v0.1.8 said orchestrator-chat), matching the canonical live jobs the orchestrator created (2b4412bd69a3 / 1d50c691ffed / fbc617a874c6). Placement (orchestrator), schedules, and timezone are unchanged; `memchorus-pr-collab-daily` remains paused as fallback. No live jobs were modified — this only eliminates live-vs-registry drift per drift-prevention rule #1.
 
 ### v0.1.8 (2026-12-16)
 - Split `memchorus-pr-collab-daily` into three phase-scoped jobs (card t_4ae28170): `memchorus-pr-intake` (21:00, `--phase memchorus_qa`), `memchorus-pr-response` (22:00, `--phase pr_monitor`), `memchorus-pr-triage` (23:00, `--phase mempalace_triage`). The single all-phase session repeatedly overflowed the 65,536-token context limit (65,274/65,536); each phase now runs in its own context-frugal session via the new `--phase` flag on `run_workflow.py` and its own 12h lock file. `memchorus-pr-collab-daily` is PAUSED (not deleted) and kept as a fallback — re-enable only if a phase-scoped job is missing or broken. All three jobs are orchestrator-placed, `memchorus-pr-collab` + `github` skills, deliver orchestrator-chat.
