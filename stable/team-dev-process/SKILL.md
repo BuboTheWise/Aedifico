@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.26
+version: 0.1.27
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -244,6 +244,26 @@ When the shared-skill source repo is renamed or superseded by a new canonical re
 - **Verify with a hash-parity table.** Per profile × per skill, compare sha256 of the profile's `SKILL.md` to canonical's, with three states: `=canonical`, `preserved-divergent (reason)`, `missing (not installed)`. Re-verify AFTER all text edits — an earlier-pass "OK" can be stale.
 - **Report the residual list explicitly.** Which references were kept and why (provenance, rename record, false positive), and which profile copies are preserved and what unique content each holds.
 - **Generalize synced paths.** Any local absolute path in synced content becomes a placeholder (`$AED`, `<PROFILE>`) before it enters the public repo.
+
+## Top-level Mirror Invariant & Bare-name Resolution
+
+**Why this exists:** a skill that lives at *both* `skills/<name>/` (top-level) *and* `skills/aedifico/<name>/` (the aedifico mirror) in the same profile is a **loader landmine**. The skill loader resolves a bare name by shallowest-wins, but if the two copies are **divergent** (different bytes) it raises `Ambiguous skill name` and **skips the skill entirely** — the cron prompt shows the verbatim warning and the skill is unavailable for the run (observed on `memchorus-pr-collab` / `team-dev-process`, 2026-12-16). Byte-identical duplicates are fine (shallowest copy wins); **divergent duplicates are the bug.**
+
+**The invariant (enforce on every seed/sync):**
+- A skill may have a top-level `skills/<name>/` **or** an aedifico mirror `skills/aedifico/<name>/` — **or both only if they are byte-identical.** A divergent pair in the same profile is a defect, not a layering choice.
+- **Preferred canonical placement is the aedifico mirror** (`skills/aedifico/<name>/`). The top-level slot is reserved for team-unique or non-aedifico skills. When a skill belongs to the aedifico tree, do not also keep a top-level copy — that is the redundancy that produces the ambiguity.
+
+**The writer (how duplicates are born):** the seed/sync pass is an **mtime-preserving bulk directory copy** of the canonical `stable/<skill>` dir into each profile's top-level `skills/` (documented install: `cp -a stable/<skill> <profile>/skills/<skill>`). It is *not* a per-file `skill_manage` write — a bulk copy stamps one source mtime across all targets (the forensic signature: 4 profiles carrying the same sub-millisecond mtime), whereas per-file writes stamp distinct per-target write times. Because it copies to the **top-level** slot while the aedifico mirror already occupies the aedifico slot, a re-seed after a canonical version bump leaves a **divergent pair** (top-level old, aedifico new) until reconciled.
+
+**Resolution order (what the loader does, so we can reason about it):**
+1. Loader collects all skills across a profile's skill dirs; on a **same-name collision** it compares bytes.
+2. **Byte-identical** → shallowest (top-level) copy wins, no error. **Divergent** → `Ambiguous skill name`, skill skipped.
+3. So to make a bare-name ref reliable, guarantee the pair is byte-identical *or* only one copy exists.
+
+**Remediation rule (when a divergent pair is found):**
+- Back up the stale top-level copy, then **remove it** so the aedifico mirror becomes the sole copy (mirror is canonical) — *or* reconcile the top-level copy to be byte-identical to the mirror.
+- Verify: `skill_view(<name>)` returns the canonical version with **no** `Ambiguous skill name` warning, and the full-dir diff between the two locations is clean.
+- Never "fix" by deleting the aedifico mirror in a profile that still relies on it as the canonical source — the mirror is the source of truth; the top-level copy is the redundant artifact.
 
 ## Templates
 
