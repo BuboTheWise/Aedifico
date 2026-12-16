@@ -46,7 +46,7 @@ Rules:
 
 ## Current registry
 
-See `config/registry.json` (canonical). Summary as of v0.1.1:
+See `config/registry.json` (canonical). Summary as of v0.1.6:
 
 | Job | Schedule (PST) | Placement | Purpose |
 |-----|----------------|-----------|---------|
@@ -54,11 +54,13 @@ See `config/registry.json` (canonical). Summary as of v0.1.1:
 | `team-health-report-daily` | 08:00 daily | orchestrator | Kanban metrics dashboard / team health report |
 | `memchorus-pr-collab-daily` | 22:00 daily | orchestrator | MemChorus work intake + PR responsiveness |
 | `PR Comment Monitor` | 04:00 daily | orchestrator | Third-party PR review comments needing replies (single gh identity) |
-| `edification-independent-pass` | 04:30 daily | **all-members (by design)** | Independent reflection per profile over own history; orchestrator consolidates (two-tick protocol) |
+| `dwr-daily-digest` | 07:30 daily | orchestrator | Dev-work-report daily digest (24h window) → dev team email via himalaya |
+| `dwr-weekly-rollup` | 09:00 Mondays | orchestrator | Dev-work-report weekly rollup (7d window) → dev team email via himalaya |
+| `edification-independent-pass` | 04:30 daily | **all-members (by design)** — live on all four team profiles | Independent reflection per profile over own history; orchestrator consolidates (two-tick protocol) |
 
-### Known placement gap
+### Placement history — edification-independent-pass (resolved v0.1.6)
 
-`edification-independent-pass` is an all-members job by design (each profile reflects on its own history). It is live on the orchestrator + cthugha profiles, both at `30 4 * * *` America/Los_Angeles (cthugha's instance was a Friday-only drift and was aligned to the registry schedule on 2026-12-13). Rollout to the remaining member profiles is still a candidate card — file one when the team is ready; do not silently expand scope.
+`edification-independent-pass` is an all-members job by design (each profile reflects on its own history). History: cthugha's instance was a Friday-only drift, aligned to the registry schedule on 2026-12-13; the member rollout (bubo, glaux) landed 2026-12-16 (card t_3b881315, registry v0.1.6). As of v0.1.6 the job is live on all four team profiles — nyarlathotep (orchestrator), cthugha, bubo, glaux — all at `30 4 * * *` America/Los_Angeles. The nightly sweep's placement audit should now report zero drift for this job; if it ever reports a gap again, treat it as a new drift finding, not this resolved one.
 
 ## Drift-prevention rules
 
@@ -80,6 +82,9 @@ The registry JSON is read by the `daily-project-sweep` cron job (step: cron regi
 - Cron first-call prompt = system + tool schemas + memory + FULL bodies of every skill in the job's skill list. Profile context is pinned (65K for nyarlathotep); a skill rewrite can push the assembled prompt over and kill every run with "Prompt used X of 65536 ... no room". Keep cron job skill lists minimal (one skill); trim with `hermes cron edit <id> --remove-skill <name>` when a job starts failing on context overflow.
 
 ## Changelog
+
+### v0.1.6 (2026-12-16)
+- `edification-independent-pass` placement gap resolved (card t_3b881315): deployed to all member profiles — live on nyarlathotep (orchestrator), cthugha, bubo, glaux, all at `30 4 * * *` America/Los_Angeles, deliver local, created via the hermes cron CLI. Registry placement was already all-members (by design); no placement-policy change — this bump records the completed rollout. Member-profile instances carry self-contained prompts (the edification skill body is installed on the orchestrator profile only; prompts reference the canonical source in the private repo). Summary table brought current (added the two DWR jobs registered in v0.1.4).
 
 ### v0.1.5 (2026-12-15)
 - Retired one-shot `pending-discussion-health-sink-pattern` from `config/registry.json`: its single scheduled run (2026-12-13 09:00 PST) completed and the job dropped off the live scheduler as designed; this card (t_7bb698b5, nightly-sweep drift finding) removes the now-stale registry entry per the v0.1.2 retirement note. Live-vs-registry diff re-verified same day: all 8 live orchestrator jobs match the registry exactly, no other drift. No schedule or placement changes to any live job.

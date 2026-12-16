@@ -1,6 +1,6 @@
 {
-  "registry_version": "0.1.5",
-  "updated": "2026-12-15",
+  "registry_version": "0.1.6",
+  "updated": "2026-12-16",
   "note": "Canonical INTENT for team-health cron jobs. Live state is queried at runtime (cronjob_manage list per profile); this file is the documented contract the nightly sweep diffs against. OPSEC: no secrets, no absolute home paths, no palace/DB paths, roles not hostnames.",
   "placement_policy": {
     "orchestrator": "Runs on the coordinating profile only. For jobs that write shared global state: kanban board, GitHub remotes, shared evidence dirs, team-wide reports.",
@@ -52,7 +52,7 @@
       "skills": ["edification"],
       "deliver": "local",
       "purpose": "One bounded independent reflection pass per profile over its own history (tick A of the two-tick edification protocol); orchestrator consolidates (tick B).",
-      "notes": "Live on orchestrator + cthugha, both at 30 4 * * * America/Los_Angeles (cthugha aligned to the registry schedule 2026-12-13 — was a Friday-only drift found by the nightly sweep). Placement gap remains: rollout to remaining member profiles is still pending — a candidate card, not a silent change."
+      "notes": "Placement gap RESOLVED 2026-12-16 (card t_3b881315, registry v0.1.6): live on all four member profiles — nyarlathotep (orchestrator), cthugha, bubo, glaux — all at 30 4 * * * America/Los_Angeles, deliver local, created via the hermes cron CLI. All-members is the design (each profile reflects on its own history; orchestrator consolidates). Member-profile instances carry self-contained prompts (the edification skill body is installed on the orchestrator profile only; prompts reference the canonical source in the private repo)."
     },
     {
       "name": "hermes-install-purity-watchdog",
