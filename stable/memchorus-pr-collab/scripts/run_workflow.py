@@ -3,9 +3,20 @@
 memchorus-pr-collab Workflow Orchestrator
 
 Handles the daily loop for MemChorus QA, PR Monitoring, and MemPalace Issue triage.
-Designed to be called by a Hermes Cron Job (nyarlathotep-memchorus-pr-collab).
+Designed to be called by a Hermes Cron Job, one phase per job:
+
+  run_workflow.py --phase memchorus_qa      # Phase 1 (memchorus-pr-intake)
+  run_workflow.py --phase pr_monitor        # Phase 2 (memchorus-pr-response)
+  run_workflow.py --phase mempalace_triage  # Phase 3 (memchorus-pr-triage)
+
+Each phase has its own 12-hour lock (workflow_<phase>.lock). Running one phase
+per session keeps each session's context bounded — the legacy full sequential
+run (all 3 phases in one session, 55+ API calls) overflowed the 65,536-token
+context window. Without --phase, the phase recorded in state.json is run
+(legacy fallback, preserves agent-driven state advancement).
 """
 
+import argparse
 import subprocess
 import json
 import os
@@ -16,7 +27,19 @@ from pathlib import Path
 
 # State file location (shared with the cron job's workspace)
 STATE_FILE = Path(__file__).parent / "state.json"
-LOCK_FILE = Path(__file__).parent / "workflow.lock"
+
+# Phase-scoped locks: each phase gets its own 12-hour TTL lock file so a single
+# phase can run in a bounded session. The legacy full sequential run (all 3
+# phases in one session, 55+ API calls) overflowed the 65,536-token context
+# window — splitting by phase keeps each session small.
+PHASES = ["memchorus_qa", "pr_monitor", "mempalace_triage"]
+LOCK_TTL_SECONDS = 43200  # 12 hours (per-phase)
+
+
+def lock_file_for(phase: str) -> Path:
+    """Per-phase lock file: workflow_<phase>.lock."""
+    return Path(__file__).parent / f"workflow_{phase}.lock"
+
 
 # Configuration
 MEMCHORUS_GIT_URL = "github.com/BuboTheWise/MemChorus"
@@ -24,7 +47,8 @@ MONITORED_PR_REPOS: list = ["MemPalace/mempalace"]  # only third-party repo wher
 TARGET_AGENTS = ["bubo", "cthugha"]
 
 class StateManager:
-    def __init__(self):
+    def __init__(self, phase: str = "memchorus_qa"):
+        self.phase = phase
         self.state = {
             "current_phase": "memchorus_qa",
             "last_run": None,
@@ -45,21 +69,23 @@ class StateManager:
         with open(STATE_FILE, "w") as f:
             json.dump(self.state, f, indent=2)
 
-    def is_locked(self):
-        """Check if we are currently running a previous instance of this workflow."""
-        if not LOCK_FILE.exists():
+    def is_locked(self, phase: str):
+        """Check if the given phase is locked (12-hour TTL)."""
+        lock_file = lock_file_for(phase)
+        if not lock_file.exists():
             return False
         try:
-            with open(LOCK_FILE) as f:
+            with open(lock_file) as f:
                 lock_time = datetime.fromisoformat(f.read())
-                # Lock is valid for 12 hours (enough to cover deep loops + dev cycles)
-                if (datetime.now(timezone.utc) - lock_time).total_seconds() < 43200:
+                if (datetime.now(timezone.utc) - lock_time).total_seconds() < LOCK_TTL_SECONDS:
                     return True
-        except: pass
+        except Exception:
+            pass
         return False
 
-    def acquire_lock(self):
-        with open(LOCK_FILE, "w") as f:
+    def acquire_lock(self, phase: str):
+        """Stamp the phase's lock file (12-hour TTL, checked by timestamp not PID)."""
+        with open(lock_file_for(phase), "w") as f:
             f.write(datetime.now(timezone.utc).isoformat())
 
 def run_command(cmd, **kwargs):
@@ -78,25 +104,47 @@ def get_open_tasks(status="running", assignee=None):
     pass
 
 def main():
-    state = StateManager()
+    parser = argparse.ArgumentParser(
+        description="memchorus-pr-collab Workflow Orchestrator (single-phase runner)")
+    parser.add_argument(
+        "--phase",
+        choices=PHASES,
+        default=None,
+        help="Run only this phase (bypasses state.json current_phase). "
+             "Without this flag, the phase recorded in state.json is used "
+             "(legacy fallback).")
+    args = parser.parse_args()
 
-    if state.is_locked():
-        print(">> WORKFLOW SKIP: Instance is still running (locked). Skipping this tick.")
+    state = StateManager(phase=args.phase or "memchorus_qa")
+    if args.phase:
+        phase = args.phase
+    else:
+        # Fallback (legacy job): run the phase recorded in state.json
+        phase = state.state.get("current_phase", "memchorus_qa")
+        state.phase = phase
+
+    # Validate: unknown phase resets to memchorus_qa (matches legacy behavior)
+    if phase not in PHASES:
+        print(f">> Unknown phase '{phase}'. Resetting to memchorus_qa.")
+        phase = "memchorus_qa"
+        state.phase = phase
+        state.state["current_phase"] = "memchorus_qa"
+        state.save()
+
+    # Phase-scoped 12-hour lock check
+    if state.is_locked(phase):
+        print(f">> WORKFLOW SKIP: Phase '{phase}' is still running (locked, 12h TTL). Skipping this tick.")
         return
 
-    state.acquire_lock()
-    print(f">> STARTING WORKFLOW (Phase: {state.state['current_phase']}) at {datetime.now(timezone.utc).isoformat()}")
+    state.acquire_lock(phase)
+    print(f">> STARTING PHASE '{phase}' at {datetime.now(timezone.utc).isoformat()}")
 
-    if state.state['current_phase'] == 'memchorus_qa':
+    if phase == "memchorus_qa":
         handle_memchorus_qa(state)
-    elif state.state['current_phase'] == 'pr_monitor':
+    elif phase == "pr_monitor":
         handle_pr_monitor(state)
-    elif state.state['current_phase'] == 'mempalace_triage':
+    else:  # mempalace_triage
         handle_mempalace_triage(state)
-    else:
-        print("Unknown phase. Resetting to memchorus_qa.")
-        state.state['current_phase'] = 'memchorus_qa'
-        state.save()
 
 def handle_memchorus_qa(state):
     """Phase 1: Install, Test, and Verify MemChorus."""

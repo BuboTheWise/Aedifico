@@ -1,5 +1,5 @@
 {
-  "registry_version": "0.1.7",
+  "registry_version": "0.1.8",
   "updated": "2026-12-16",
   "note": "Canonical INTENT for team-health cron jobs. Live state is queried at runtime (cronjob_manage list per profile); this file is the documented contract the nightly sweep diffs against. OPSEC: no secrets, no absolute home paths, no palace/DB paths, roles not hostnames.",
   "placement_policy": {
@@ -32,7 +32,39 @@
       "placement": "orchestrator",
       "skills": ["memchorus-pr-collab", "memchorus"],
       "deliver": "orchestrator-chat",
-      "purpose": "Daily MemChorus work intake + PR responsiveness workflow."
+      "purpose": "Daily MemChorus work intake + PR responsiveness workflow (all three phases in one session).",
+      "status": "paused",
+      "notes": "Paused 2026-12-16 (card t_4ae28170): single-session run overflowed the 65K context limit (65,274/65,536). Replaced by the three phase-scoped jobs memchorus-pr-intake / memchorus-pr-response / memchorus-pr-triage. Kept as fallback — re-enable only if a phase-scoped job is missing or broken."
+    },
+    {
+      "name": "memchorus-pr-intake",
+      "schedule": "0 21 * * *",
+      "timezone": "America/Los_Angeles",
+      "placement": "orchestrator",
+      "skills": ["memchorus-pr-collab", "github"],
+      "deliver": "orchestrator-chat",
+      "purpose": "MemChorus workflow Phase 1 — work intake (scan for bugs/gaps, file issues + kanban tasks, dedup first), via run_workflow.py --phase memchorus_qa.",
+      "notes": "One of three phase-scoped split jobs (card t_4ae28170), registered 2026-12-16. Phase-scoped lock workflow_memchorus_qa.lock (12h TTL)."
+    },
+    {
+      "name": "memchorus-pr-response",
+      "schedule": "0 22 * * *",
+      "timezone": "America/Los_Angeles",
+      "placement": "orchestrator",
+      "skills": ["memchorus-pr-collab", "github"],
+      "deliver": "orchestrator-chat",
+      "purpose": "MemChorus workflow Phase 2 — PR professional responsibility (monitor open PRs, draft replies, suggest merges), via run_workflow.py --phase pr_monitor.",
+      "notes": "One of three phase-scoped split jobs (card t_4ae28170), registered 2026-12-16. Phase-scoped lock workflow_pr_monitor.lock (12h TTL)."
+    },
+    {
+      "name": "memchorus-pr-triage",
+      "schedule": "0 23 * * *",
+      "timezone": "America/Los_Angeles",
+      "placement": "orchestrator",
+      "skills": ["memchorus-pr-collab", "github"],
+      "deliver": "orchestrator-chat",
+      "purpose": "MemChorus workflow Phase 3 — impact triage (highest-impact issue → atomic tasks), via run_workflow.py --phase mempalace_triage.",
+      "notes": "One of three phase-scoped split jobs (card t_4ae28170), registered 2026-12-16. Phase-scoped lock workflow_mempalace_triage.lock (12h TTL)."
     },
     {
       "name": "PR Comment Monitor",

@@ -1,7 +1,7 @@
 ---
 name: team-cron-registry
 description: Canonical registry of team-health cron jobs — placement policy (orchestrator vs all-members) and drift prevention.
-version: 0.1.5
+version: 0.1.8
 author: BuboTheWise, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -46,13 +46,16 @@ Rules:
 
 ## Current registry
 
-See `config/registry.json` (canonical). Summary as of v0.1.6:
+See `config/registry.json` (canonical). Summary as of v0.1.8:
 
 | Job | Schedule (PST) | Placement | Purpose |
 |-----|----------------|-----------|---------|
 | `daily-project-sweep` | 22:30 daily | orchestrator | Repo drift (clone vs origin), branch-hygiene end state (1 remote branch), open-PR audit, MemChorus version parity, skill-version drift across profiles, kanban queue staleness, idle-member balance report (report-only); writes evidence JSON |
 | `team-health-report-daily` | 08:00 daily | orchestrator | Kanban metrics dashboard / team health report |
-| `memchorus-pr-collab-daily` | 22:00 daily | orchestrator | MemChorus work intake + PR responsiveness |
+| `memchorus-pr-intake` | 21:00 daily | orchestrator | MemChorus workflow Phase 1 — work intake (bugs/gaps → issues + kanban tasks, dedup first); `run_workflow.py --phase memchorus_qa` |
+| `memchorus-pr-response` | 22:00 daily | orchestrator | MemChorus workflow Phase 2 — PR professional responsibility (monitor, draft replies, suggest merges); `run_workflow.py --phase pr_monitor` |
+| `memchorus-pr-triage` | 23:00 daily | orchestrator | MemChorus workflow Phase 3 — impact triage (highest-impact issue → atomic tasks); `run_workflow.py --phase mempalace_triage` |
+| `memchorus-pr-collab-daily` | 22:00 daily | orchestrator | **PAUSED (v0.1.8)** — all-phase single session; superseded by the three phase-scoped jobs above; kept as fallback |
 | `PR Comment Monitor` | 04:00 daily | orchestrator | Third-party PR review comments needing replies (single gh identity) |
 | `dwr-daily-digest` | 07:30 daily | orchestrator | Dev-work-report daily digest (24h window) → dev team email via himalaya |
 | `dwr-weekly-rollup` | 09:00 Mondays | orchestrator | Dev-work-report weekly rollup (7d window) → dev team email via himalaya |
@@ -82,6 +85,9 @@ The registry JSON is read by the `daily-project-sweep` cron job (step: cron regi
 - Cron first-call prompt = system + tool schemas + memory + FULL bodies of every skill in the job's skill list. Profile context is pinned (65K for nyarlathotep); a skill rewrite can push the assembled prompt over and kill every run with "Prompt used X of 65536 ... no room". Keep cron job skill lists minimal (one skill); trim with `hermes cron edit <id> --remove-skill <name>` when a job starts failing on context overflow.
 
 ## Changelog
+
+### v0.1.8 (2026-12-16)
+- Split `memchorus-pr-collab-daily` into three phase-scoped jobs (card t_4ae28170): `memchorus-pr-intake` (21:00, `--phase memchorus_qa`), `memchorus-pr-response` (22:00, `--phase pr_monitor`), `memchorus-pr-triage` (23:00, `--phase mempalace_triage`). The single all-phase session repeatedly overflowed the 65,536-token context limit (65,274/65,536); each phase now runs in its own context-frugal session via the new `--phase` flag on `run_workflow.py` and its own 12h lock file. `memchorus-pr-collab-daily` is PAUSED (not deleted) and kept as a fallback — re-enable only if a phase-scoped job is missing or broken. All three jobs are orchestrator-placed, `memchorus-pr-collab` + `github` skills, deliver orchestrator-chat.
 
 ### v0.1.7 (2026-12-16)
 - Wording correction to the `edification-independent-pass` note (registry.json + the v0.1.6 entry below): the edification skill body is installed identically on all four member profiles (bubo, cthugha, glaux, nyarlathotep — verified same-day), NOT orchestrator-only; member prompts are profile-specific and self-contained. Removed the unverifiable "created via the hermes cron CLI" claim from the note. Wording only — no schedule, placement, or live-job changes. Card t_3b881315.

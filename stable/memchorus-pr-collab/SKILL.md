@@ -1,7 +1,7 @@
 ---
 name: memchorus-pr-collab
 description: 'General-purpose work intake and PR responsiveness workflow — detect bugs, file issues, track via kanban, handle PRs professionally.'
-version: 1.0.3
+version: 1.1.0
 author: BuboTheWise
 license: MIT
 platforms: [linux, macos, windows]
@@ -39,7 +39,7 @@ memchorus-pr-collab/
 │   ├── monitored_repos.json  # PRs to monitor (user-editable)
 │   └── internal_repos.json   # Internal repos for work intake scanning
 └── scripts/
-    └── work_intake.py      # Core workflow orchestrator (Python 3.9+)
+    └── run_workflow.py     # Core workflow orchestrator (Python 3.9+, --phase <name>)
 ```
 
 ### Config: `config/monitored_repos.json`
@@ -76,9 +76,9 @@ Repos to scan for bugs/gaps during work intake. Each repo must be cloneable loca
 }
 ```
 
-### Core Workflow: `scripts/work_intake.py`
+### Core Workflow: `scripts/run_workflow.py`
 
-The workflow orchestrates three phases in sequence. Each phase has a gate that must pass before the next proceeds. If any gate fails, report and stop — do not proceed blindly.
+The workflow orchestrates three phases in sequence. Each phase has a gate that must pass before the next proceeds. If any gate fails, report and stop — do not proceed blindly. Each phase can also be invoked standalone via `run_workflow.py --phase <name>` — that is how the three nightly cron sessions run it (see **Cron Jobs** below).
 
 **Phase 1 — Work Intake (detect bugs → file issues + kanban tasks)**
 ```
@@ -126,16 +126,20 @@ The workflow orchestrates three phases in sequence. Each phase has a gate that m
    - Document in PR body how each requirement was satisfied
 ```
 
-### Collision Detection
+### Collision Detection (Phase-Scoped Locks)
 
-Only one instance of this workflow may run at a time. The script maintains a lock file:
+One lock file **per phase**, so independent phase sessions (one per cron job) never block each other, while a second run of the *same* phase still stops:
 
 ```python
-LOCK_FILE = Path(__file__).parent / "workflow.lock"
+PHASES = ["memchorus_qa", "pr_monitor", "mempalace_triage"]
+# Lock files (one per phase), stored in the script's own directory:
+#   workflow_memchorus_qa.lock
+#   workflow_pr_monitor.lock
+#   workflow_mempalace_triage.lock
 # Lock validity: 12 hours (covers deep investigation loops + dev cycles)
 ```
 
-If a lock exists and is <12h old, **STOP immediately** — another instance is running. This is non-negotiable.
+If the lock for **this phase** exists and is <12h old, **STOP immediately** — another run of this phase is in progress. This is non-negotiable. Locks held for *other* phases do not block this one.
 
 ### Output Format
 
@@ -159,31 +163,44 @@ Tasks created for @<assignee>: [titles]
 Next run: Check dev progress → resume workflow if blocked tasks completed
 ```
 
-## Cron Job — Daily at 04:00 PST
+## Cron Jobs — 3 Phase-Scoped Sessions (21:00 / 22:00 / 23:00 PST)
 
-**Schedule:** `0 4 * * *` in `America/Los_Angeles` timezone.
+**Why three jobs, not one:** a single nightly session running all three phases overflowed the 65,536-token context limit (65,274 used → "no room to answer"; recurred 12-12 and 12-16). Each session now runs exactly ONE phase, keeping context small enough that compression is not required. Do NOT collapse these back into one job.
 
-**Skills loaded:** `github`, `team-dev-process`
+**Schedule:** all `America/Los_Angeles` timezone.
 
-**Behavior:**
-1. Lock check → if locked, report and exit (no duplicate runs)
-2. Run work_intake.py with all phases
+| Job | Schedule (PST) | Phase flag | What it does |
+|-----|----------------|------------|--------------|
+| `memchorus-pr-intake` | `0 21 * * *` | `--phase memchorus_qa` | Phase 1 — Work Intake: scan for bugs/gaps, file issues + kanban tasks (dedup first) |
+| `memchorus-pr-response` | `0 22 * * *` | `--phase pr_monitor` | Phase 2 — PR Professional Responsibility: monitor open PRs, draft replies, suggest merges |
+| `memchorus-pr-triage` | `0 23 * * *` | `--phase mempalace_triage` | Phase 3 — Impact Triage: highest-impact issue → atomic tasks (only if Phases 1–2 are clear) |
+
+**Skills loaded per job:** `memchorus-pr-collab` (the workflow body), `github` (gh ops) — keep the list minimal; every extra skill body bloats a pinned-context job.
+
+**Per-job behavior:**
+1. Lock check for THIS phase only → if `workflow_<phase>.lock` is <12h old, report and exit (no duplicate runs of this phase)
+2. Run `python3 stable/memchorus-pr-collab/scripts/run_workflow.py --phase <phase>` — the script prints that phase's agenda; the agent executes it
 3. Deliver structured output to origin chat
 4. **Never auto-post or auto-merge** — human reviews all outputs
 5. Handle failures gracefully: report status per repo
 
+**Fallback:** the old single-pass job `memchorus-pr-collab-daily` is PAUSED (not deleted). Re-enable only if a phase-scoped job is missing or broken and a full pass is genuinely needed — and expect the context-overflow failure mode to return.
+
 ### Cron Configuration Template (Hermes scheduled job)
 
 ```yaml
-name: <agent>-work-intake-pr-responsiveness
-schedule: "0 4 * * *"
+# One job per phase — never one job that runs all three.
+name: memchorus-pr-intake        # or -response / -triage
+schedule: "0 21 * * *"           # intake 21:00, response 22:00, triage 23:00
 timezone: America/Los_Angeles
-skills: [github, team-dev-process]
+skills: [memchorus-pr-collab, github]
 prompt: |
-  Run the memchorus-pr-collab work intake and PR responsiveness workflow.
-  Execute: python3 stable/memchorus-pr-collab/scripts/work_intake.py
-  
-  Report all findings as structured output (see SKILL.md output format).
+  Run ONE phase of the memchorus-pr-collab workflow (see SKILL.md).
+  Execute: python3 stable/memchorus-pr-collab/scripts/run_workflow.py --phase memchorus_qa
+  (use --phase pr_monitor for the response job, --phase mempalace_triage for the triage job)
+
+  If this phase's lock is held (<12h), report and stop — do not run the phase.
+  Report findings as structured output (see SKILL.md output format).
   If gh auth fails or API rate-limits, report status per repo.
   NEVER auto-merge any PR — present suggestions for human approval.
 ```
@@ -195,7 +212,7 @@ prompt: |
 - Drafts are **templates only** — never auto-posted; always human-reviewed
 - Never auto-merge PRs — present suggestions for human approval
 - If `gh auth` status check fails, halt immediately (no silent failure)
-- Collision lock is hard: another cron may be mid-investigation
+- Collision lock is hard and phase-scoped: another job may be mid-investigation *in the same phase*; other phases proceed independently
 
 ## Shallow clones break local PR diffing
 
@@ -209,13 +226,13 @@ Local clones of team repos (e.g. Aedifico) may be shallow: `git merge-base` / th
 | Issue dedup check | Every finding checked against existing open issues before filing |
 | Bug vs audit classification | Clear decision criteria provided (crash/leak/corruption = bug) |
 | Zero blind merges | All PR suggestions require human approval, verified before suggestion |
-| Collision detection | Hard lock file with 12h TTL — one instance max |
+| Collision detection | Phase-scoped lock files, 12h TTL each — one instance per phase max |
 | Cron resilience | Survives `gh auth` refreshes + API rate limits per repo |
 
 ## Testing Checklist
 
 - [ ] Verify config JSON files are valid and contain desired repos
-- [ ] `python3 scripts/work_intake.py --dry-run` — verify repo API accessibility
+- [ ] `python3 scripts/run_workflow.py --phase memchorus_qa` — prints the Phase 1 agenda and respects the `workflow_memchorus_qa.lock` gate
 - [ ] Cron YAML valid: `hermes cron list` shows job at scheduled time
 - [ ] Rate-limit behavior verified: script reports and skips, does not crash
 
@@ -224,8 +241,9 @@ Local clones of team repos (e.g. Aedifico) may be shallow: `git merge-base` / th
 1. **Work intake must distinguish bugs from audit findings.** Code-level bugs get issues + kanban tasks; data quality reports get issues only. This prevents task spam for things that aren't fixable yet.
 2. **Issue dedup is mandatory.** Every finding checks existing open issues before filing. Without this, the same bug gets filed daily across cron runs.
 3. **No blind merges under any circumstances.** Verification gate (tests + diff review) required before suggesting a merge. The previous cron violated this and would squash-merge unreviewed PRs into main repos.
-4. **Collision lock covers investigation depth, not just execution time.** A 12h window allows for deep bug investigation spanning dev cycles, not just a quick scan.
+4. **Collision lock covers investigation depth, not just execution time — and is scoped per phase (v1.1.0).** A 12h window per phase allows deep investigation spanning dev cycles, and the three nightly sessions (21:00/22:00/23:00 PST) stay independent of each other.
 5. **This skill is project-agnostic.** The config files define what to monitor and scan — the script logic stays the same regardless of which repos are listed.
+6. **Three phase-scoped cron sessions, not one big session (v1.1.0).** One nightly session running all three phases overflowed the 65,536-token context limit (65,274 used). The split into `memchorus-pr-intake` (21:00), `memchorus-pr-response` (22:00), `memchorus-pr-triage` (23:00) PST is the fix — each session runs one phase. Spec: card t_4ae28170.
 
 
 ## Pitfalls
