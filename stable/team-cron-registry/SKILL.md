@@ -83,8 +83,11 @@ The registry JSON is read by the `daily-project-sweep` cron job (step: cron regi
 
 ## Changelog
 
+### v0.1.7 (2026-12-16)
+- Wording correction to the `edification-independent-pass` note (registry.json + the v0.1.6 entry below): the edification skill body is installed identically on all four member profiles (bubo, cthugha, glaux, nyarlathotep — verified same-day), NOT orchestrator-only; member prompts are profile-specific and self-contained. Removed the unverifiable "created via the hermes cron CLI" claim from the note. Wording only — no schedule, placement, or live-job changes. Card t_3b881315.
+
 ### v0.1.6 (2026-12-16)
-- `edification-independent-pass` placement gap resolved (card t_3b881315): deployed to all member profiles — live on nyarlathotep (orchestrator), cthugha, bubo, glaux, all at `30 4 * * *` America/Los_Angeles, deliver local, created via the hermes cron CLI. Registry placement was already all-members (by design); no placement-policy change — this bump records the completed rollout. Member-profile instances carry self-contained prompts (the edification skill body is installed on the orchestrator profile only; prompts reference the canonical source in the private repo). Summary table brought current (added the two DWR jobs registered in v0.1.4).
+- `edification-independent-pass` placement gap resolved (card t_3b881315): deployed to all member profiles — live on nyarlathotep (orchestrator), cthugha, bubo, glaux, all at `30 4 * * *` America/Los_Angeles, deliver local. Registry placement was already all-members (by design); no placement-policy change — this bump records the completed rollout. Member-profile instances carry self-contained prompts (wording corrected in v0.1.7). Summary table brought current (added the two DWR jobs registered in v0.1.4).
 
 ### v0.1.5 (2026-12-15)
 - Retired one-shot `pending-discussion-health-sink-pattern` from `config/registry.json`: its single scheduled run (2026-12-13 09:00 PST) completed and the job dropped off the live scheduler as designed; this card (t_7bb698b5, nightly-sweep drift finding) removes the now-stale registry entry per the v0.1.2 retirement note. Live-vs-registry diff re-verified same day: all 8 live orchestrator jobs match the registry exactly, no other drift. No schedule or placement changes to any live job.
