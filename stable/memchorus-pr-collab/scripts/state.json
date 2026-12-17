@@ -1,23 +1,12 @@
 {
-  "current_phase": "complete",
-  "last_run": "2026-12-12T11:18:00Z",
+  "current_phase": "mempalace_triage",
+  "last_run": "2026-12-17T06:51:33.334732+00:00",
   "issues": [],
   "qa_passes": [],
   "broadcast_sent": false,
   "lock_until": null,
-  "phase": "complete",
-  "status_summary": {
-    "memchorus_deploy": "2.0.82 @ 7676807 == GitHub HEAD; force-reinstall clean 2026-12-12; no update task needed (dedup gate)",
-    "memchorus_harness": "natural testing harness E2E: 3 modules (adaptive_threshold, behavioral_trigger, lifecycle_eviction) import clean; 94/94 dedicated tests pass; MCP save+search+diary pipeline verified",
-    "memchorus_issues": "0 open (issue #374 closed 2026-12-10)",
-    "aedifico_pr2": "content-integration cards t_e70159ab (bubo, running) + t_b46f3284 (glaux, todo) per prior state",
-    "pithos_prs": "#79 + #101 no longer open \u2014 resolved since 2026-12-09 run",
-    "polygraph_pr15": "MERGED 2026-12-10T20:03:54Z",
-    "hermes_agent_pr2": "OPEN, CONFLICTING, no CI, stale since 2026-11-29 (+87/-2635, 20 files, OPSEC purge) -> kanban t_9e202619 (cthugha); NO merge suggestion until rebased+verified",
-    "polygraph_issue18": "NEW code bug filed 2026-12-12 (non-Hermes mode sends spec.version as model name -> HTTP 404; needs P1 v1.2 spec adjudication) -> kanban t_17065c6b (cthugha)",
-    "memchorus_deps_health": "t_de3e369c (glaux) running; WIP stashed pending husk+script fixes; not a Phase-1 stop condition (glaux board, not MemChorus package dev)",
-    "toolbox_deprecated": "repo unresolvable from agent sessions (no SSH key/sudo) \u2014 unchanged"
-  },
+  "phase": "mempalace_triage",
+  "status_summary": "Phase 2 pr_monitor 2026-12-16 22:0x PST: quiet run. gh auth OK (BuboTheWise). Monitored: MemChorus/MemPalace/Aedifico 0 open PRs; MemPalace/mempalace 16 open PRs authored by us. Zero new issue comments, review comments, or timeline events since last run (2026-12-17T05:20Z) across all 16. Standing watch: #2462 + #2439 carry CHANGES_REQUESTED (igorls, Sep) predating this run; #3166 open w/o review decision. No replies drafted, no merges suggested, nothing auto-posted.",
   "triage_results": {
     "timestamp": "2026-12-12T11:18:00Z",
     "internal_open_prs": 0,
@@ -30,6 +19,22 @@
     "github_issues_filed": [],
     "github_comments_posted": [],
     "merges_suggested": [],
+    "phase1_stop_condition": "not triggered"
+  },
+  "pr_monitor_results": {
+    "timestamp": "2026-12-17T06:51:33.334732+00:00",
+    "internal_open_prs": 0,
+    "external_open_prs_ours": 16,
+    "new_comments_since_last_run": 0,
+    "drafted_replies": 0,
+    "posted_comments": 0,
+    "merges_suggested": 0,
+    "actionable": [],
+    "standing_watch": [
+      "MemPalace/mempalace#2462 CHANGES_REQUESTED (igorls 2026-09-18)",
+      "MemPalace/mempalace#2439 CHANGES_REQUESTED (igorls 2026-09-10)",
+      "MemPalace/mempalace#3166 open, no review decision yet"
+    ],
     "phase1_stop_condition": "not triggered"
   }
 }
