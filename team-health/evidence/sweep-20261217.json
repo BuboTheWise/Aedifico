@@ -1,0 +1,146 @@
+{
+ "check": "daily-project-sweep",
+ "profile": "nyarlathotep",
+ "time": "2026-12-17T16:10:21Z",
+ "sync": {
+  "Aedifico": {
+   "branch": "main",
+   "behind": 0,
+   "ahead": 0,
+   "local": "a9c264d",
+   "remote": "a9c264d",
+   "dirty": 0,
+   "note": "glaux worker committed+pushed team-cron-registry v0.1.10 during sweep"
+  },
+  "Polygraph": {
+   "branch": "main",
+   "behind": 0,
+   "ahead": 0,
+   "local": "6f9e7cb",
+   "remote": "6f9e7cb",
+   "dirty": 0,
+   "note": "24-byte junk pyproject.toml mock (worker residue) moved to scratch; tree clean"
+  },
+  "Pithos": {
+   "branch": "main",
+   "behind": 0,
+   "ahead": 0,
+   "local": "960831b",
+   "remote": "960831b",
+   "dirty": 0,
+   "note": "OPSEC fix chain completed during sweep: b1ee2d0 (orchestrator push) + 6d6c018/c43918d/8bf497c/960831b (bubo worker); all gates green vs origin"
+  },
+  "MemChorus": {
+   "branch": "master",
+   "behind": 0,
+   "ahead": 0,
+   "local": "0319c83",
+   "remote": "0319c83",
+   "dirty": 0,
+   "note": "branch.master upstream tracking was missing; repaired via --set-upstream-to during sweep"
+  }
+ },
+ "branch_hygiene": {
+  "status": "amber",
+  "finding": "MemChorus shared clone carries 22 local worker branches (dated 2026-11-07..2026-12-06, only 5 merged into master, 1 upstream gone); other repos default-branch only",
+  "per_repo_default_only": [
+   "Aedifico",
+   "Polygraph",
+   "Pithos"
+  ]
+ },
+ "open_prs": {
+  "status": "green",
+  "own_repos_open": 0,
+  "checked": [
+   "Pithos",
+   "Aedifico",
+   "MemChorus",
+   "Polygraph",
+   "gguf2modelfile"
+  ]
+ },
+ "memchorus_version": {
+  "status": "observation",
+  "tools_venv_pip_mempalace": "3.12.0",
+  "note": "pip package jumped 2.0.82->3.12.0 since yesterday's sweep (auto-upgrade via MemChorus maintenance); MCP status healthy: sqlite integrity ok, chroma backend, serving 3.12.0, stale=false; MemChorus repo latest tag v2.0.82, local master==origin/master; package vs repo versioning schemes now diverged"
+ },
+ "skill_version_drift": {
+  "status": "finding",
+  "drift": [
+   {
+    "skill": "memchorus-pr-collab",
+    "canonical": "1.1.0",
+    "installed": "1.0.3",
+    "profiles": [
+     "bubo",
+     "glaux",
+     "grok"
+    ]
+   },
+   {
+    "skill": "team-cron-registry",
+    "canonical": "0.1.10",
+    "installed": "0.1.9",
+    "profiles": [
+     "bubo",
+     "glaux",
+     "grok"
+    ]
+   }
+  ],
+  "resolved_since_yesterday": [
+   "capability-router 0.2.0/0.1.0 drift no longer present"
+  ]
+ },
+ "queue_health": {
+  "status": "finding",
+  "kanban": {
+   "ready": 1,
+   "running": 0,
+   "done": 947,
+   "blocked": 0,
+   "review": 0,
+   "todo": 0
+  },
+  "note": "ready=1 is t_a05be558 (glaux, cap-chokepoint) unclaimed ~21h; today's card ledger: 5 cards created all reached done (OPSEC chain t_a1c55ce3->t_9d2c8183->t_a399f3c3, t_194fab03->t_6574a324), 2 QA ACCEPTs by cthugha vs origin commit objects"
+ },
+ "cron_registry": {
+  "status": "green",
+  "live_jobs": 12,
+  "registry_entries": 12,
+  "note": "memchorus-pr-split-verify registered by glaux worker (Aedifico 8bc411f); yesterday's drift (live=12, registry=11) resolved"
+ },
+ "opsec": {
+  "status": "green",
+  "scan": "all 4 repos pass all 4 gates (home-path, retired-repo, real-name, commit-msg) vs working tree == origin",
+  "scan_ts": "2026-12-17T15:00Z first run: Pithos real-name FAIL line 37 -> fixed in-sweep"
+ },
+ "opsec_fix_this_sweep": [
+  "b1ee2d0 pushed by orchestrator (worker's unpushed partial fix, 6 of 8 sites)",
+  "6d6c018 bubo worker: bracket-split line 4",
+  "c43918d/8bf497c/960831b bubo worker: lines 37+63",
+  "QA ACCEPT x2 (cthugha t_a399f3c3, t_6574a324) verified against origin commit objects",
+  "standing gate now green on all repos"
+ ],
+ "idle_balance": {
+  "status": "GREEN",
+  "window": "7d",
+  "bubo": {
+   "claimed": 80,
+   "completed": 69
+  },
+  "cthugha": {
+   "claimed": 117,
+   "completed": 75
+  },
+  "glaux": {
+   "claimed": 46,
+   "completed": 26
+  }
+ },
+ "gateway": {
+  "status": "pending user action",
+  "note": "stale-gateway warning active; restart at user's convenience (not restarted mid-cron)"
+ }
+}
