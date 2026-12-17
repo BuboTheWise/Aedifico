@@ -1,6 +1,6 @@
 {
-  "registry_version": "0.1.9",
-  "updated": "2026-12-16",
+  "registry_version": "0.1.10",
+  "updated": "2026-12-17",
   "note": "Canonical INTENT for team-health cron jobs. Live state is queried at runtime (cronjob_manage list per profile); this file is the documented contract the nightly sweep diffs against. OPSEC: no secrets, no absolute home paths, no palace/DB paths, roles not hostnames.",
   "placement_policy": {
     "orchestrator": "Runs on the coordinating profile only. For jobs that write shared global state: kanban board, GitHub remotes, shared evidence dirs, team-wide reports.",
@@ -65,6 +65,16 @@
       "deliver": "local",
       "purpose": "MemChorus workflow Phase 3 — impact triage (highest-impact issue → atomic tasks), via run_workflow.py --phase mempalace_triage.",
       "notes": "One of three phase-scoped split jobs (card t_4ae28170), registered 2026-12-16. Phase-scoped lock workflow_mempalace_triage.lock (12h TTL)."
+    },
+    {
+      "name": "memchorus-pr-split-verify",
+      "schedule": "0 9 19 12 *",
+      "timezone": "America/Los_Angeles",
+      "placement": "orchestrator",
+      "skills": ["memchorus-pr-collab"],
+      "deliver": "local",
+      "purpose": "One-shot post-split verification of the memchorus-pr-collab cron split (card t_4ae28170): confirms over elapsed nights that the three phase-scoped jobs ran without context-overflow failures, checks workflow phase-state advancement, and reports evidence to card t_2c573727.",
+      "notes": "One-shot job d05283678c78 on the orchestrator profile, created 2026-12-16 (after registry v0.1.9); fires once at 2026-12-19 09:00 America/Los_Angeles and drops off the live scheduler after its run — retire this entry from the registry when that happens (same pattern as pending-discussion-health-sink-pattern, retired in v0.1.5). Registered retroactively from the 2026-12-17 nightly-sweep drift finding (card t_f6d35a03)."
     },
     {
       "name": "PR Comment Monitor",

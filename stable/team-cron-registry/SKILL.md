@@ -1,7 +1,7 @@
 ---
 name: team-cron-registry
 description: Canonical registry of team-health cron jobs — placement policy (orchestrator vs all-members) and drift prevention.
-version: 0.1.9
+version: 0.1.10
 author: BuboTheWise, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -46,7 +46,7 @@ Rules:
 
 ## Current registry
 
-See `config/registry.json` (canonical). Summary as of v0.1.9:
+See `config/registry.json` (canonical). Summary as of v0.1.10:
 
 | Job | Schedule (PST) | Placement | Purpose |
 |-----|----------------|-----------|---------|
@@ -55,6 +55,7 @@ See `config/registry.json` (canonical). Summary as of v0.1.9:
 | `memchorus-pr-intake` | 21:00 daily | orchestrator | MemChorus workflow Phase 1 — work intake (bugs/gaps → issues + kanban tasks, dedup first); `run_workflow.py --phase memchorus_qa` |
 | `memchorus-pr-response` | 22:00 daily | orchestrator | MemChorus workflow Phase 2 — PR professional responsibility (monitor, draft replies, suggest merges); `run_workflow.py --phase pr_monitor` |
 | `memchorus-pr-triage` | 23:00 daily | orchestrator | MemChorus workflow Phase 3 — impact triage (highest-impact issue → atomic tasks); `run_workflow.py --phase mempalace_triage` |
+| `memchorus-pr-split-verify` | one-shot, 2026-12-19 09:00 (`0 9 19 12 *`) | orchestrator | One-shot verification of the phase-scoped split (no context-overflow over elapsed nights; phase-state advancement; evidence to card t_2c573727). Retire from registry after its run |
 | `memchorus-pr-collab-daily` | 22:00 daily | orchestrator | **PAUSED (v0.1.8)** — all-phase single session; superseded by the three phase-scoped jobs above; kept as fallback |
 | `PR Comment Monitor` | 04:00 daily | orchestrator | Third-party PR review comments needing replies (single gh identity) |
 | `dwr-daily-digest` | 07:30 daily | orchestrator | Dev-work-report daily digest (24h window) → dev team email via himalaya |
@@ -85,6 +86,9 @@ The registry JSON is read by the `daily-project-sweep` cron job (step: cron regi
 - Cron first-call prompt = system + tool schemas + memory + FULL bodies of every skill in the job's skill list. Profile context is pinned (65K for nyarlathotep); a skill rewrite can push the assembled prompt over and kill every run with "Prompt used X of 65536 ... no room". Keep cron job skill lists minimal (one skill); trim with `hermes cron edit <id> --remove-skill <name>` when a job starts failing on context overflow.
 
 ## Changelog
+
+### v0.1.10 (2026-12-17)
+- Registered `memchorus-pr-split-verify` retroactively after nightly-sweep drift finding 2026-12-17 (card t_f6d35a03): live scheduler had 12 jobs vs 11 registry entries; the missing one is a one-shot post-split verification job (`0 9 19 12 *`, America/Los_Angeles, orchestrator, skills `[memchorus-pr-collab]`, deliver local) created 2026-12-16 (job d05283678c78), after registry v0.1.9 was written. Entry follows the existing schema; notes record its one-shot nature and that it should be retired from the registry after its 2026-12-19 run (same pattern as `pending-discussion-health-sink-pattern`, retired in v0.1.5). No live jobs were modified — registry-only change per drift-prevention rule #1.
 
 ### v0.1.9 (2026-12-16)
 - Registry-accuracy correction (operator handoff, card t_2c573727): the three phase-scoped jobs `memchorus-pr-intake` / `memchorus-pr-response` / `memchorus-pr-triage` now record skills = `[memchorus-pr-collab]` only (the v0.1.8 entry's `github` skill was not present on the live jobs) and deliver = `local` (v0.1.8 said orchestrator-chat), matching the canonical live jobs the orchestrator created (2b4412bd69a3 / 1d50c691ffed / fbc617a874c6). Placement (orchestrator), schedules, and timezone are unchanged; `memchorus-pr-collab-daily` remains paused as fallback. No live jobs were modified — this only eliminates live-vs-registry drift per drift-prevention rule #1.
