@@ -1,0 +1,20 @@
+{
+  "profile": "nyarlathotep",
+  "scope": "memchorus-isolation-self-test",
+  "check": "mempalace-roundtrip+status+doctor-deps+doctor-palace-layout-strict+skills-drift",
+  "result": "PASS",
+  "token": "ed19",
+  "get_drawer_match": true,
+  "palace_path": "~/.hermes/profiles/nyarlathotep/.mempalace/palace",
+  "integrity_ok": true,
+  "stale": false,
+  "drawer_id": "drawer_isosmoke_20261218_roundtrip_65c6c5cb8c5bf16afe2107fb",
+  "doctor_deps": "PASS (exit 0; 11 passed, 4 warnings \u2014 detection-only by design: embedding-count seed rows in .deleted, tests/-not-on-sys.path, out-of-namespace wings incl. own marker wing isosmoke_20261218 + external aedifico wing, 4 orphan rows in external wings)",
+  "doctor_layout": "PASS (--strict, exit 0; 51 rows in own leaf)",
+  "aedifico_head": "be2346f48da2dcdc13ffeb9409d9303fa9359609",
+  "aedifico_clean": true,
+  "skills_enforced": "stable/ category (live clone skills/aedifico) synced ff-only to origin/main be2346f; development-process + mentorship byte-identical to canonical; edification local 0.2.5 AHEAD of canonical 0.2.3 (2 additive improvements: mirror-layout clarification + session_search time-window note) \u2014 flagged, needs upstream push, not overwritten",
+  "note": "live-clone dirty tracked file stable/memchorus-pr-collab/scripts/state.json is cron-maintained runtime state (untouched by upstream commits); untracked .bak/.lock are nightly job artifacts",
+  "time": "2026-12-18T19:03:07Z",
+  "time_local": "2026-12-18T11:03:07-08:00"
+}
