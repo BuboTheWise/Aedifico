@@ -1,0 +1,24 @@
+{
+  "profile": "cthugha",
+  "scope": "memchorus-iso",
+  "check": "isolation-self-test",
+  "result": {
+    "status": "green",
+    "details": "write->read roundtrip exact match through cthugha's own MCP connection (drawer drawer_isosmoke_20261218_roundtrip_5bf3e6d0d38c94908efa3cdc, content 'ISO-CTHUGHA-af91 | isolation self-test | writer=cthugha | 2026-12-18'); mempalace_status sqlite_integrity ok at cthugha's own leaf, stale=false; memchorus-doctor --deps exit 0 (11 passed, 4 informational warnings incl. ISOSMOKE out-of-namespace smoke wing) and --palace-layout --strict exit 0 (canonical leaf); Aedifico cloned from origin BuboTheWise/Aedifico, HEAD 9dab277b82e369ce2141778d587a9460c2ca10b4 == origin/main, clean tree (0 dirty), 8/8 aedifico skills match canonical stable/ (no hand-edited drift)",
+    "metrics": {
+      "token": "***",
+      "drawer_id": "drawer_isosmoke_20261218_roundtrip_5bf3e6d0d38c94908efa3cdc",
+      "get_drawer_match": "exact",
+      "palace_path": "/home/stefan/.hermes/profiles/cthugha/.mempalace/palace",
+      "sqlite_integrity_ok": true,
+      "stale": false,
+      "doctor_deps": "pass (exit 0; 11 passed, 4 warnings)",
+      "doctor_layout": "pass (exit 0; canonical leaf)",
+      "aedifico_head": "9dab277b82e369ce2141778d587a9460c2ca10b4",
+      "aedifico_head_eq_origin_main": true,
+      "aedifico_clean": true,
+      "skills_match_canonical": "8/8"
+    }
+  },
+  "time": "2026-12-18T18:35:03Z"
+}
