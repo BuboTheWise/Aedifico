@@ -39,6 +39,7 @@ Only when `session_search` is available (in the tool list, or loadable via `tool
 
 - Corrections: `session_search(query="'no' | 'not that' | 'actually'", session_id=...)` — user pushbacks are the highest-signal findings.
 - Failures: `session_search(query="error | failed | blocked", session_id=...)`.
+- Time windows: `after`/`before` are **string**-typed (ISO date like `"2026-12-11"` or relative); passing an integer epoch fails argument validation. Large result sets get pruned to cache mid-pass — re-run with tighter queries rather than trusting evicted output.
 - Repetition: same command/fix appearing in 2+ sessions → skill-patch candidate.
 - Scroll inside a session to recover the exact exchange before quoting it as an anchor.
 
