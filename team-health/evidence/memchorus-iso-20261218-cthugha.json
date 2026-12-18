@@ -9,7 +9,7 @@
       "token": "***",
       "drawer_id": "drawer_isosmoke_20261218_roundtrip_5bf3e6d0d38c94908efa3cdc",
       "get_drawer_match": "exact",
-      "palace_path": "/home/stefan/.hermes/profiles/cthugha/.mempalace/palace",
+      "palace_path": "~/.hermes/profiles/cthugha/.mempalace/palace",
       "sqlite_integrity_ok": true,
       "stale": false,
       "doctor_deps": "pass (exit 0; 11 passed, 4 warnings)",

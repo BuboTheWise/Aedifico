@@ -4,12 +4,12 @@
   "check": "isolation-self-test",
   "result": {
     "status": "green",
-    "details": "write->read roundtrip exact match through glaux's own MCP connection (drawer drawer_isosmoke_20261218_roundtrip_606168facbc0ac696dfb28cb, content 'ISO-GLAUX-c9d4e1 | isolation self-test | writer=glaux | 2026-12-18'); mempalace_status sqlite_integrity ok at glaux's own leaf /home/stefan/.hermes/profiles/glaux/.mempalace/palace, stale=false; memchorus-doctor --deps exit 0 (11 passed, 4 informational warnings incl. ISOSMOKE out-of-namespace smoke wing) and --palace-layout --strict exit 0 (canonical leaf, 213 rows); Aedifico freshly cloned from origin BuboTheWise/Aedifico (never git init), HEAD 160160a19e39ccf1f322dd843300c2ff0e5977c2 == origin/main, clean tree; glaux aedifico skills verified against canonical stable/: no hand-edited drift found \u2014 pr-comment-monitor was one upstream commit (ee5219a: NousResearch/hermes-agent scope + KeyError fix) behind and has been synced to canonical; final full-tree diff 13/13 items identical",
+    "details": "write->read roundtrip exact match through glaux's own MCP connection (drawer drawer_isosmoke_20261218_roundtrip_606168facbc0ac696dfb28cb, content 'ISO-GLAUX-c9d4e1 | isolation self-test | writer=glaux | 2026-12-18'); mempalace_status sqlite_integrity ok at glaux's own leaf ~/.hermes/profiles/glaux/.mempalace/palace, stale=false; memchorus-doctor --deps exit 0 (11 passed, 4 informational warnings incl. ISOSMOKE out-of-namespace smoke wing) and --palace-layout --strict exit 0 (canonical leaf, 213 rows); Aedifico freshly cloned from origin BuboTheWise/Aedifico (never git init), HEAD 160160a19e39ccf1f322dd843300c2ff0e5977c2 == origin/main, clean tree; glaux aedifico skills verified against canonical stable/: no hand-edited drift found \u2014 pr-comment-monitor was one upstream commit (ee5219a: NousResearch/hermes-agent scope + KeyError fix) behind and has been synced to canonical; final full-tree diff 13/13 items identical",
     "metrics": {
       "token": "***",
       "drawer_id": "drawer_isosmoke_20261218_roundtrip_606168facbc0ac696dfb28cb",
       "get_drawer_match": "exact",
-      "palace_path": "/home/stefan/.hermes/profiles/glaux/.mempalace/palace",
+      "palace_path": "~/.hermes/profiles/glaux/.mempalace/palace",
       "sqlite_integrity_ok": true,
       "stale": false,
       "doctor_deps": "pass (exit 0; 11 passed, 4 warnings)",
