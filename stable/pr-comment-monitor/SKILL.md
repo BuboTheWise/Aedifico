@@ -42,11 +42,11 @@ pr-comment-monitor/
 
 ### Config: `config/repos.json`
 
-User-defined array of repos to monitor. Added/removed without code changes. Currently: `MemPalace/mempalace` — the only third-party repo where BuboTheWise has open PRs. Verify scope with `gh search prs --author BuboTheWise --state open` (excluding BuboTheWise/* own-org repos); never hardcode repos we don't contribute to (stale `ollama/ollama` and `huggingface/transformers` entries from an old mistake were purged 2026-12-13).
+User-defined array of repos to monitor. Added/removed without code changes. Currently: `MemPalace/mempalace` and `NousResearch/hermes-agent` — the third-party repos where BuboTheWise has open PRs (verified 2026-12-18 via `gh search prs --author BuboTheWise --state open`). Verify scope with that same search (excluding BuboTheWise/* own-org repos); never hardcode repos we don't contribute to (stale `ollama/ollama` and `huggingface/transformers` entries from an old mistake were purged 2026-12-13).
 
 ```json
 {
-  "repos": ["MemPalace/mempalace"]
+  "repos": ["MemPalace/mempalace", "NousResearch/hermes-agent"]
 }
 ```
 

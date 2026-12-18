@@ -284,6 +284,7 @@ def scan_repo(repo, since_days=14):
             score, reason = needs_response(comment, cutoff)
             if score >= 60:
                 actionable.append({
+                    "repo": repo,
                     "pr_number": pr_num,
                     "commenter": comment.get("user", {}).get("login", "?"),
                     "date": comment.get("created_at", ""),

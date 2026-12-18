@@ -1,6 +1,7 @@
 {
   "repos": [
-    "MemPalace/mempalace"
+    "MemPalace/mempalace",
+    "NousResearch/hermes-agent"
   ],
   "skip_authors": [
     "bubothewise"
