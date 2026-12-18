@@ -1,0 +1,7 @@
+{
+  "profile": "bubo",
+  "scope": "memchorus-iso-20261218",
+  "check": "natural-test + aedifico-freshness",
+  "result": "passed",
+  "time": "2026-12-18T18:35:00+00:00"
+}
