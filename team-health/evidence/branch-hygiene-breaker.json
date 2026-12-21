@@ -1,9 +1,9 @@
 {
   "cthugha:branch-hygiene:branch-hygiene": {
-    "consecutive": 1,
+    "consecutive": 2,
     "first_seen": "2026-12-14T07:23:50Z",
-    "last_digest": "fedbdfa910dfcbf5",
-    "last_seen": "2026-12-15T07:58:43Z",
+    "last_digest": "71927d15425b13fd",
+    "last_seen": "2026-12-20T23:57:10Z",
     "last_state": "normal",
     "rearm_required": false
   }
