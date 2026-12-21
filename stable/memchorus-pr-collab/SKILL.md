@@ -1,7 +1,7 @@
 ---
 name: memchorus-pr-collab
 description: 'General-purpose work intake and PR responsiveness workflow — detect bugs, file issues, track via kanban, handle PRs professionally.'
-version: 1.1.0
+version: 1.1.1
 author: BuboTheWise
 license: MIT
 platforms: [linux, macos, windows]
@@ -290,6 +290,8 @@ When full-suite runs show failures but every failing file passes 100% individual
 ### Gateway `-I` Isolation Pitfall (user-site invisible)
 
 The Hermes gateway runs Python with `-I` (isolated mode): `~/.local` user-site is NOT on its path. Packages installed with `--break-system-packages` into user-site fix shell/venv runs but leave gateway in-process checks (doctor `inprocess_interpreter`) red. Install the package into the gateway interpreter's own site-packages, then verify with the gateway's exact invocation (`python -I -c "import <pkg>..."`). **Install WITH dependencies and verify the full import chain, not just the top-level distribution:** a re-provision wipes the whole pip layer, and a repair that restores only the top-level package can leave the runtime broken at the first missing dep. Verify with the chain the runtime actually uses, e.g. `python -I -c "import memchorus; from memchorus.orchestrator import MemoryOrchestrator"` (verified 2026-12-10 after a tools-python re-provision wiped memchorus + pyyaml + pydantic from the gateway interpreter).
+
+**Pip user-site resolution trap (2026-12-20):** when repairing the gateway interpreter's pip layer, plain `tools-python -m pip install <pkg>` resolves dependencies against ~/.local user-site copies and SKIPS them ("already installed"), so the gateway's `-I` runtime still sees them as missing (e.g. chromadb/httpx landed in user-site while memchorus went to site-packages). Run the repair pip itself with `-I` (`tools-python -I -m pip install ...`) so user-site is excluded from resolution, then verify EVERY link of the chain under `python -I -c`. Also: `opentelemetry-api` is a distribution name, not a module path — verify with `opentelemetry.trace/context/baggage`, not `opentelemetry.api`.
 
 ### Pre-Existing-Failure Pitfall (attribution without proof)
 
