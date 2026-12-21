@@ -138,6 +138,7 @@ Detection rules (all computed from ledger + DB; every fired rule lands in the di
 | TU-3 | retry loop | same task has ≥3 runs with content-failure outcomes (aligns with circuit breaker) |
 | TU-4 | idle-vs-queued | profile has ≥1 ready/running card assigned but 0 completions in 24h |
 | TU-5 | redundant cluster | ≥3 V1-redundant rows sharing one source (`created_by` or epic) in 7d |
+| TU-6 | cap-signature timeout | a run's elapsed reached ≥95% of its `max_runtime_seconds` (cap-sizing defect, not worker failure — per team-dev-process *Runtime Cap Discipline*; the fix is to raise the cap, not re-run) |
 | LV-1 | low-value rate | V1 > 30% of an assignee's completed work-hours in the week |
 | LV-2 | duplicate work | `duplicate` dispositions per week > 2 per epic |
 | LV-3 | rework depth | fix-of-fix chain > 2 on the same issue |
@@ -158,7 +159,13 @@ appended):
    commit shas), V1 rate per assignee.
 2. *Tied-up resources* — every fired TU rule, one line each, with age and block reason.
 3. *Low-value flags* — LV rules fired, with source attribution.
-4. *Week-to-date* (Mondays only) — one-line trend vs last week.
+4. *Dispatcher efficiency* (timeout/cap losses) — every card that timed out in the window
+   (id + title), total wasted seconds (sum of `elapsed_seconds` on `timed_out` runs), the
+   cap-signature count (elapsed ≥95% of cap — config defect, not worker failure), and every card
+   currently blocked by `gave_up` (failure budget exhausted) with its strike count. This block is
+   the DWR's view of the team-dev-process *Runtime Cap Discipline* diagnostic: it names the tier
+   that should be raised, not the worker to blame. Empty block (no timeout losses) when none.
+5. *Week-to-date* (Mondays only) — one-line trend vs last week.
 
 **Weekly rollup JSON**: disposition mix by assignee, value-hours split (V1/V2/V3), TU-5 source
 ranking, duplicate/redundant lists with evidence, unclassified rate, week-over-week deltas.
@@ -182,8 +189,10 @@ Consumed by edification; stored under `team-health/evidence/`.
 ## 6. Data sources (verified 2026-12-13, all read-only)
 
 - `~/.hermes/kanban.db` (open `mode=ro`): `tasks` (995 rows — status, assignee, created_by,
-  created/started/completed_at, block_kind), `task_runs` (1473 — outcome, summary, metadata),
-  `task_events` (67845 — kind/payload: blocked reasons, linked, decomposed), `task_links` (599 —
+  created/started/completed_at, block_kind, max_runtime_seconds, consecutive_failures),
+  `task_runs` (1473 — outcome, summary, metadata),
+  `task_events` (67845 — kind/payload: blocked reasons, linked, decomposed, timed_out
+  (elapsed_seconds, limit_seconds), gave_up), `task_links` (599 —
   parent/child). Timestamps are epoch-seconds ints.
 - Profile `state.db` → `session_model_usage` for per-row model attribution where a
   `worker_session_id` exists on the run; else fall back to profile-level (E7 rules apply; never
@@ -231,6 +240,10 @@ Consumed by edification; stored under `team-health/evidence/`.
 - AC-5: path-hygiene gate clean (`git grep -lE '/home/[a-z]'` tracked = 0).
 - AC-6: team-cron-registry updated in the same commit as any job-purpose change; skill synced to
   all active profiles; shared clone left clean.
+- AC-7: dispatcher-efficiency block renders in the daily digest for any window with ≥1 `timed_out`
+  event — every timed-out card (id + title), total wasted seconds, cap-signature count (elapsed
+  ≥95% of cap), and every `gave_up`-blocked card with strike count; an explicit no-loss block when
+  none; TU-6 fires on a seeded synthetic cap-signature case.
 
 ## 9. Known failure modes (document before phase complete)
 

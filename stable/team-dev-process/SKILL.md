@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.27
+version: 0.1.28
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -193,6 +193,46 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 **Loop detection:** if you make 3+ tool calls returning identical results, STOP and reassess. Identical outputs from repeated calls means either: (a) the information doesn't change so keep acting on what you have, or (b) you're chasing a pattern that isn't getting solved by this approach. In either case, continue — do not keep asking the same question expecting different answers.
 
 **No stale kanban_list results:** `kanban_list` returns cached state at call time. If it lists tasks as ready/running and you're about to create new work in that area, re-verify by inspecting the board state inline or the referenced task contents — do not act on a kanban_list result without confirming it covers your intent.
+
+## Runtime Cap Discipline (Timeouts Are Cap Sizing, Not Worker Failure)
+
+A timeout that lands within tens of seconds of `max_runtime_seconds` is a **cap-sizing defect, not a worker failure** — the work was ~100% done and the budget was ~1% short. Blindly retrying an over-cap card just re-burns the budget. The cap is a budget you choose at creation; the dispatcher's reap + `gave_up` machinery is a safety net, not a planning tool.
+
+### Cap tiers (set at creation, never inherited)
+
+Every long-running card gets `max_runtime_seconds` **explicitly** at `kanban_create` time from the tier that fits the work — never the default. Sizing rule: cap ≥ 2× the worst observed run for that work class (absorbs model variance without touching the dispatcher). A card whose past runs hit the cap moves to the next tier up — never a re-cut of scope.
+
+| Tier | Seconds | Use for |
+|------|---------|---------|
+| quick | 900 | single-file edits, small probes, lint/sync |
+| dev | 3600 | standard FIX: one coherent change + regression tests |
+| heavy-reason | 7200 | multi-defect edits, long model batteries, multi-step triage |
+| marathon | 10800 | full-battery verification, cross-repo flows, upstream-PR disposition |
+
+### Cap-signature diagnostic (at failure, before any retry)
+
+On a timeout, classify before touching the card:
+
+- **elapsed ≥ 95% of cap → cap-signature (config defect).** The run died at the budget edge. Recipe below: back up the DB, raise the cap to the next tier, reset `consecutive_failures` to 0, unblock — and do **not** re-cut the card or blame the worker.
+- **elapsed < 50% of cap → real stall (worker/content failure).** The card died well inside its budget; that is what the repeated-failure path (TU-3 retry loop / circuit breaker) is for. Route it there.
+
+**Diagnose from the board, not memory:**
+
+```
+sqlite3 ~/.hermes/kanban.db "SELECT task_id, datetime(created_at),
+json_extract(payload,'$.elapsed_seconds') AS elapsed,
+json_extract(payload,'$.limit_seconds') AS cap
+FROM task_events WHERE kind='timed_out' ORDER BY id;"
+```
+
+If the margins cluster at 1–50s over the cap across multiple cards, the tier is undersized — raise caps, don't re-cut cards. Also count `gave_up` events and check how many affected cards are still non-terminal — those are the real losses; the ones that eventually succeeded are churn, not casualties.
+
+### Recovery recipe (backup first — the user requires it on any kanban-DB mutation)
+
+1. `cp -p ~/.hermes/kanban.db ~/.hermes/kanban.db.bak-$(date +%Y%m%d-%H%M%S)` — the single restore is a `cp` back.
+2. `sqlite3 ~/.hermes/kanban.db "UPDATE tasks SET max_runtime_seconds=<next tier>, consecutive_failures=0 WHERE id='<card>';"` — reset the strike count or the new cap never gets a clean shot.
+3. `kanban_unblock <card>` (or let it auto-promote).
+4. Read the row back and confirm `status=ready` + the new cap before reporting done.
 
 ## Branch Hygiene
 
