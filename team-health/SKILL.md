@@ -111,6 +111,7 @@ Success criteria (spec): no synchronous DM broadcast for health evidence; delive
 | 3 | `task-completion-rate` | % of tasks hitting completion gate | Kanban board evidence |
 | 4 | `agent-communication` | Cross-agent DM delivery success rate | `message_agent` delivery results in profile `state.db` |
 | 5 | `branch-hygiene` | Own repos hold exactly ONE remote branch (the default) — Autonomous Dev Cycle end state | GitHub branches API (read-only GET) |
+| 6 | `pr-comment-status` | Our open third-party PRs have no delinquent replies (our reply newer than last third-party comment) | GitHub issues/reviews API (read-only GET) |
 
 > **Roadmap note (2026-12):** this skill (team-health) may be retired and replaced by the dev team's website (see `stable/daily-project-sweep/SKILL.md`) — keep evidence self-contained until the cutover.
 
@@ -288,6 +289,20 @@ python3 team-health/scripts/check_branch_hygiene.py --owner BuboTheWise --profil
 - **False negative (reading rule):** count == 1 but the single branch is not the default (default renamed/deleted) is flagged **YELLOW**, not red, until confirmed — verify the default branch before deleting anything. A lone non-default branch is a naming/deletion concern, not the usual "extra branch left behind" failure.
 
 **Relationship to the Autonomous Dev Cycle:** this pillar is the mechanical verifier for the `team-dev-process` "Branch hygiene" rule (own repos land direct on the default branch; no remote branch is created; end state = exactly 1 remote branch; count > 1 is a process failure). It complements the `daily-project-sweep` procedure, which runs this check and turns any red verdict into a process-failure line + cleanup card.
+
+### 6. pr-comment-status — third-party PR reply delinquency
+
+**What it verifies:** every open PR we authored against a third-party repo has our reply newer than the last third-party comment (i.e. we are not delinquent in replies).
+
+**Method:** enumerate `repos/{repo}/pulls?state=open`, filter to our logins; per PR fetch issue comments, review comments, and non-empty reviews; classify each event as ours vs third-party; delinquent = last third-party event newer than our last event.
+
+**Verdict:** GREEN = 0 delinquent PRs; YELLOW = 1-2 delinquent OR any API/auth error (degraded); RED = >2 delinquent OR any pending third-party comment older than `--red-age-hours` (default 168h = 7d).
+
+**Repos list:** resolved from the `pr-comment-monitor` skill's `config/repos.json` (single source of truth), falling back to a built-in default list.
+
+**Exit code:** 0=GREEN, 1=YELLOW, 2=RED, 3=could not run.
+
+**Relationship to the Autonomous Dev Cycle:** a delinquent PR means an external reviewer is waiting on us — this pillar surfaces reply-delinquency so the dev cycle does not go silent on third parties.
 
 ## Development Work Report (DWR) — v1.1, 2026-12-13
 

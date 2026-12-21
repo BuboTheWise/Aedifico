@@ -84,7 +84,7 @@ def gh_api(path: str, timeout: int = 30):
         return None, f"bad JSON: {e}"
 
 
-def parse_ts(s: str) -> datetime | None:
+def parse_ts(s: str | None) -> datetime | None:
     try:
         return datetime.fromisoformat(s.replace("Z", "+00:00"))
     except (ValueError, AttributeError):
@@ -166,6 +166,21 @@ def scan_pr(repo: str, pr: dict, skip: set[str], now: datetime) -> dict:
     }
 
 
+def classify_verdict(delinquent_rows: list, api_errors: int, red_age_hours: float) -> tuple[str, int]:
+    """Pure verdict rule: (status, stale_count).
+
+    RED   = >2 delinquent PRs, OR any pending third-party comment older than red_age_hours.
+    YELLOW = 1-2 delinquent PRs, OR any API/auth error (degraded, not failed).
+    GREEN  = 0 delinquent PRs and no API errors.
+    """
+    stale = [r for r in delinquent_rows if (r.get("pending_age_hours") or 0) > red_age_hours]
+    if stale or len(delinquent_rows) > 2:
+        return "red", len(stale)
+    if delinquent_rows or api_errors:
+        return "yellow", len(stale)
+    return "green", 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--repos-file", help="explicit repos.json (default: pr-comment-monitor config)")
@@ -195,19 +210,12 @@ def main() -> int:
                 time.sleep(args.sleep)
 
     delinquent_rows = [r for r in rows if r.get("delinquent")]
-    stale = [r for r in delinquent_rows if (r.get("pending_age_hours") or 0) > args.red_age_hours]
-
-    if stale or len(delinquent_rows) > 2:
-        status = "red"
-    elif delinquent_rows or api_errors:
-        status = "yellow"
-    else:
-        status = "green"
+    status, stale_count = classify_verdict(delinquent_rows, api_errors, args.red_age_hours)
 
     details = (
         f"{len(rows)} open third-party PR(s) scanned across {len(repos)} repo(s); "
         f"{len(delinquent_rows)} delinquent"
-        + (f" ({len(stale)} older than {args.red_age_hours:.0f}h)" if stale else "")
+        + (f" ({stale_count} older than {args.red_age_hours:.0f}h)" if stale_count else "")
         + (f"; {api_errors} repo fetch error(s)" if api_errors else "")
     )
 
@@ -221,7 +229,7 @@ def main() -> int:
             "repos": repos,
             "open_prs": len(rows),
             "delinquent": len(delinquent_rows),
-            "stale_over_red_age": len(stale),
+            "stale_over_red_age": stale_count,
             "api_errors": api_errors,
         },
         "prs": rows,

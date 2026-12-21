@@ -6,7 +6,7 @@
     "status": "green",
     "details": "9 open third-party PR(s) scanned across 2 repo(s); 0 delinquent"
   },
-  "time": "2026-12-21T19:08:48.173135+00:00",
+  "time": "2026-12-21T19:56:34.344249+00:00",
   "metrics": {
     "repos": [
       "MemPalace/mempalace",
@@ -127,7 +127,7 @@
       "pr": 2810,
       "title": "feat: mine .prisma schema files (#2675)",
       "url": "https://github.com/MemPalace/mempalace/pull/2810",
-      "pr_age_days": 65.4,
+      "pr_age_days": 65.5,
       "total_comments": 5,
       "last_third_party": null,
       "last_ours": "2026-10-25T15:03:36+00:00",
