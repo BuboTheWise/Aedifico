@@ -236,6 +236,25 @@ If the margins cluster at 1–50s over the cap across multiple cards, the tier i
 3. `kanban_unblock <card>` (or let it auto-promote).
 4. Read the row back and confirm `status=ready` + the new cap before reporting done.
 
+## Context-Budget Discipline (In-Flight Reads Are Cap Sizing, Too)
+
+v0.1.30 — 30-day efficiency audit: 76 context-full deaths / 149 h (38% of waste); worst single death t_a0c97fa0 at 81,886/81,920 tokens after 7 h. Adds in-flight read discipline, context-size routing, hard window-budget lint gate.
+
+A context death is a **read-discipline defect** when the worker pulled more source into context than the card needed — the last 2% of a 7-hour run dies on the 90th `read_file`, not on the logic. Three rules:
+
+### In-flight read discipline (worker, every turn)
+- **Target-region reads.** `read_file` with offset/limit on the target region. Never cat/dump a whole file >~300 lines into context; grep first, read only the hit regions.
+- **Batch to disk.** Multi-item extraction/work appends each batch to a workspace file and aggregates in code; N pages of extracted text never live in the conversation at once.
+- **Turn budget.** A single turn expected to pull >~20K tokens of source into context splits into two steps (or two cards). If you notice you are mid-over-read, stop, dump to a file, and continue from the file.
+
+### Route by context-size, not just capability (dispatcher, at creation)
+If a card's window-budget estimate (card-lint, v0.1.23) exceeds the weakest tier's window (65,536 tokens on the current small-model fleet), the dispatcher **routes it to the largest-context profile OR splits the card** — never dispatches an over-window card to the weak tier and hopes. A weak-tier context death with no blocker and no bug is a **routing defect**, sibling to TU-6 (cap-signature): fix the routing, don't re-cut-and-retry.
+
+### Hard gate: window-budget verdict line (author + dispatcher)
+Any card whose step list contains a long-running step (battery, full suite, live smoke) or touches >2 files REQUIRES a lint verdict line in the body before dispatch, e.g.:
+`lint: 1 coherent change, ~18 k tokens estimated, route: nyarlathotep (largest context)`
+The dispatcher **rejects to the author** any such card missing the verdict line — no dispatch without it. This is a gate, not a suggestion (v0.1.30).
+
 ## Branch Hygiene
 
 - Every card ends in exactly one of: **merged to main**, or **parked as a named, tracked open PR**. For an **upstream third-party repo** (one we do not control), a **complete open PR with green CI is the card's done state** — we do **not** wait for the maintainer to merge and never block the card on "awaiting merge" (see [development-process](../../development-process/SKILL.md) v0.5.3, *Upstream PR submission is complete*).
