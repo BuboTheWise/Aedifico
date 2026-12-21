@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.31
+version: 0.1.32
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -180,6 +180,10 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 
 **Standing output-discipline clause (v0.1.23).** Every card body assigned to a small-window profile carries this clause verbatim: paste ≤40 lines of raw command output per evidence block (head/tail plus counts for the rest); never paste full diffs, full suites, or full logs — summarize with counts, exit status, and file paths; evidence of absence (what did NOT appear) is stated as a count, not as raw output. Volume, not ambiguity, is what kills the window: a worker that pastes everything reproduces the crash it is fixing.
 
+**Card body budget (v0.1.32 — anchor: 30-day audit FM1 context-overflow 132.1h/56 tasks; QA gap §8.1).** Every card body must be **under 4KB (4096 bytes)**. The body is the first thing the worker reads — a 40KB body is a substantial fraction of the weakest model's window consumed before any work begins. Long specs, full diffs, and extended context go to **attachments or child cards — never inline**. A card whose body exceeds 4KB is a decomposition defect: split it or move the bulk to an attachment before dispatch. The card template (`templates/card-chain-bodies.md`) carries the budget, and the team-health DWR measures per-card `body_bytes` so the next 30-day audit can mechanically verify "average card body < 4KB" (full authoring rule in [development-process](../../development-process/SKILL.md) v0.5.9).
+
+**exit_check — every card ends in a terminal call (v0.1.32 — anchor: 30-day audit FM3 rc=1-no-terminal-call 58.1h/72 tasks; QA gap §8.3).** Every card body carries a required `exit_check` field, and the worker's last act is exactly one terminal board call — `kanban_complete` (with structured handoff), `kanban_block` (with reason), or `kanban_request_review`. A worker exiting without a terminal call leaves the card in limbo (no state transition, no downstream release) — the #1 churn source on the board. The card template (`templates/card-chain-bodies.md`) makes the field mandatory. The auto-block watchdog (idle → block) is dispatcher-side and tracked upstream separately — a safety net, not a substitute for the worker's own terminal call.
+
 **API-truth guard for branch-ops cards (v0.1.30 — anchors: t_d51dec61 false completion, t_5b9a5317 false 404).** Branch-ops cards (rebase / force-push / CI-fix) must carry an explicit checkout command AND declare the GitHub API — EVERY gh call passes `--repo <owner>/<repo>` explicitly (`gh pr view <n> --repo <owner>/<repo> --json state,headRefOid,mergeable`) — as the ONLY source of truth for PR state, never local git state. gh resolves the repo from the cwd remote: a fork checkout makes bare `gh pr view <n>` 404, and the worker concludes the PR does not exist (bubo, t_5b9a5317, 2026-12-21: #2418 lives upstream but the worker queried the BuboTheWise fork). Without the explicit API declaration a small-window worker can end on a detached HEAD or develop checkout and "complete" the card by concluding the work was already merged (bubo, t_d51dec61, 2026-12-21: PR #2439 still open/dirty at baseline; worker reported "already integrated"). A branch-ops completion is valid only with API readback showing head moved AND mergeable changed; the orchestrator re-verifies against origin regardless.
 
 **Spec-first gate:** any new feature or behavior change starts as a `spec:` card that merges on its own. Dev cards cite their spec card. See [development-process](../../development-process/SKILL.md) for detailed development standard, quality gates, and git discipline. "Read the current specs" is one step short of "specs updated and merged before dev starts" — the latter is the gate.
@@ -332,7 +336,7 @@ The following templates are part of team-dev-process:
 
 ### Card Chain Bodies
 
-See [`templates/card-chain-bodies.md`](templates/card-chain-bodies.md) for pre-authored card body templates that encode the atomicity test, four elements (Objective, Success Criteria, Required Testing, Verification Steps), and spec-first gate. Use these templates to author new cards without reinventing the pattern each time. The templates embody the team's collective knowledge of what makes a good atomic card on this project.
+See [`templates/card-chain-bodies.md`](templates/card-chain-bodies.md) for pre-authored card body templates that encode the atomicity test, the required elements (Objective, Success Criteria, Required Testing, Verification Steps, **exit_check**), the 4KB body budget, and spec-first gate. Use these templates to author new cards without reinventing the pattern each time. The templates embody the team's collective knowledge of what makes a good atomic card on this project.
 
 ## PR Lifecycle Completion Rule
 

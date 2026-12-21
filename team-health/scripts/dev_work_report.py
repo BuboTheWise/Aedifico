@@ -239,7 +239,7 @@ def fetch_window_tasks(con: sqlite3.Connection, unit: str, now_epoch: int, durat
             return []
         
         placeholders = ", ".join(["?"] * len(child_ids))
-        sql = "SELECT id, title, body[:500], assignee, status, created_by, created_at, started_at, completed_at, block_kind, max_runtime_seconds, consecutive_failures FROM tasks WHERE id IN (" + placeholders + ") ORDER BY completed_at DESC NULLS LAST, id DESC"
+        sql = "SELECT id, title, body[:500], assignee, status, created_by, created_at, started_at, completed_at, block_kind, max_runtime_seconds, consecutive_failures, LENGTH(CAST(body AS BLOB)) FROM tasks WHERE id IN (" + placeholders + ") ORDER BY completed_at DESC NULLS LAST, id DESC"
         params = child_ids  # Set params for epic's children
     # Build final SQL based on available filters
     if child_ids:  # Epic filter case — already built IN clause with ORDER BY above
@@ -248,12 +248,14 @@ def fetch_window_tasks(con: sqlite3.Connection, unit: str, now_epoch: int, durat
     elif where_clauses:  # Window/assignee filters only (no epic)
         where_clause_str = " AND ".join(where_clauses)
         sql = "SELECT id, title, body[:500], assignee, status, created_by, " \
-              "created_at, started_at, completed_at, block_kind, max_runtime_seconds, consecutive_failures FROM tasks WHERE 1=1 AND " \
+              "created_at, started_at, completed_at, block_kind, max_runtime_seconds, consecutive_failures, " \
+              "LENGTH(CAST(body AS BLOB)) FROM tasks WHERE 1=1 AND " \
               f"{where_clause_str} ORDER BY completed_at DESC NULLS LAST, id DESC"
         rows = con.execute(sql, params).fetchall()
     else:  # No filters at all
         sql = "SELECT id, title, body[:500], assignee, status, created_by, " \
-              "created_at, started_at, completed_at, block_kind, max_runtime_seconds, consecutive_failures FROM tasks ORDER BY completed_at DESC NULLS LAST, id DESC"
+              "created_at, started_at, completed_at, block_kind, max_runtime_seconds, consecutive_failures, " \
+              "LENGTH(CAST(body AS BLOB)) FROM tasks ORDER BY completed_at DESC NULLS LAST, id DESC"
         rows = con.execute(sql, params).fetchall()
 
     return [{"id": r[0], "title": r[1][:80] + ("..." if len(r[1]) > 80 else ""),
@@ -261,7 +263,8 @@ def fetch_window_tasks(con: sqlite3.Connection, unit: str, now_epoch: int, durat
               "assignee": r[3], "status": r[4], "created_by": r[5],
               "created_at": r[6], "started_at": r[7], "completed_at": r[8],
               "block_kind": r[9], "max_runtime_seconds": r[10],
-              "consecutive_failures": r[11]} for r in rows]
+              "consecutive_failures": r[11],
+              "body_bytes": r[12]} for r in rows]
 
 
 
@@ -588,7 +591,26 @@ def build_summary(analyzed_tasks: list[dict], dispatcher_efficiency: dict | None
     v1_count = sum(1 for t in analyzed_tasks if t.get("value") == "V1" or 
                    any(f.startswith("LV-") for f in t.get("flags", [])))
     v1_rate = v1_count / max(total_completed, 1) * 100
-    
+
+    # Card body budget (QA gap §8.1 / 30-day audit FM1 context-overflow, 132.1h/56
+    # tasks): per-card body_bytes is measured in fetch_window_tasks; the audit
+    # claim "average card body < 4KB" is computed here so it is mechanical.
+    BODY_BUDGET_BYTES = 4096
+    body_sizes = [t["body_bytes"] for t in analyzed_tasks
+                  if t.get("body_bytes") is not None]
+    if body_sizes:
+        avg_body = sum(body_sizes) / len(body_sizes)
+        card_body_budget = {
+            "budget_bytes": BODY_BUDGET_BYTES,
+            "cards_measured": len(body_sizes),
+            "average_body_bytes": round(avg_body, 1),
+            "max_body_bytes": max(body_sizes),
+            "cards_over_budget": sum(1 for b in body_sizes if b >= BODY_BUDGET_BYTES),
+            "pass": avg_body < BODY_BUDGET_BYTES,
+        }
+    else:
+        card_body_budget = None
+
     return {
         "report_type": "daily_digest",
         "generated_at": now,
@@ -599,6 +621,7 @@ def build_summary(analyzed_tasks: list[dict], dispatcher_efficiency: dict | None
             "disposition_distribution": by_disposition,
             "v1_rate_percent": round(v1_rate, 1),
             "v1_by_assignee": v1_by_assignee,
+            "card_body_budget": card_body_budget,
         },
         "tied_up_resources": tied_up_tasks[:20],  # limit to top 20 alarms
         "low_value_flags": low_value_flags[:20],

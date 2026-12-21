@@ -231,6 +231,73 @@ def test_build_summary_dispatcher_efficiency_passthrough():
     assert out_default["dispatcher_efficiency"]["no_loss"] is True
 
 
+# ---- QA gap §8.1: card body budget (body_bytes + card_body_budget) ----
+
+def _seed_body_bytes_db(path):
+    """Minimal kanban DB with three tasks: 500B, 9000B, and empty body."""
+    con = sqlite3.connect(path)
+    con.execute("CREATE TABLE tasks (id TEXT PRIMARY KEY, title TEXT, body TEXT, status TEXT, "
+                "assignee TEXT, created_by TEXT, created_at INTEGER, started_at INTEGER, "
+                "completed_at INTEGER, block_kind TEXT, max_runtime_seconds INTEGER, "
+                "consecutive_failures INTEGER)")
+    con.execute("CREATE TABLE task_events (id INTEGER PRIMARY KEY AUTOINCREMENT, task_id TEXT, "
+                "run_id TEXT, kind TEXT, payload TEXT, created_at INTEGER)")
+    now = 1800000000
+    for tid, body in {"t_small": "x" * 500, "t_big": "y" * 9000, "t_empty": ""}.items():
+        con.execute("INSERT INTO tasks (id, title, body, status, assignee, created_by, created_at, "
+                    "started_at, completed_at, block_kind, max_runtime_seconds, consecutive_failures) "
+                    "VALUES (?, ?, ?, 'done', 'bubo', 'orchestrator', ?, ?, ?, NULL, 3600, 0)",
+                    (tid, tid, body, now, now, now))
+    con.commit()
+    return con
+
+
+def test_fetch_window_tasks_reports_body_bytes(tmp_path):
+    """QA gap §8.1: per-card body_bytes (UTF-8 byte length) in the report payload."""
+    con = _seed_body_bytes_db(str(tmp_path / "kanban.db"))
+    tasks = dev_work_report.fetch_window_tasks(con, "all_time", 1800000000, timedelta(0))
+    by_id = {t["id"]: t for t in tasks}
+    assert by_id["t_small"]["body_bytes"] == 500
+    assert by_id["t_big"]["body_bytes"] == 9000
+    assert by_id["t_empty"]["body_bytes"] == 0
+
+
+def test_build_summary_card_body_budget_fails_when_average_over_4kb():
+    """QA gap §8.1: 'average card body < 4KB' is a mechanical, auditable claim."""
+    tasks = [
+        {"id": "t_small", "status": "done", "body_bytes": 500},
+        {"id": "t_mid", "status": "done", "body_bytes": 5000},
+        {"id": "t_big", "status": "done", "body_bytes": 9000},
+    ]
+    out = build_summary(tasks)
+    cb = out["summary"]["card_body_budget"]
+    assert cb["budget_bytes"] == 4096
+    assert cb["cards_measured"] == 3
+    assert cb["cards_over_budget"] == 2
+    assert cb["max_body_bytes"] == 9000
+    assert cb["average_body_bytes"] == round((500 + 5000 + 9000) / 3, 1)
+    assert cb["pass"] is False  # avg 4833.3 >= 4096
+
+
+def test_build_summary_card_body_budget_passes_when_average_under_4kb():
+    tasks = [
+        {"id": "t_a", "status": "done", "body_bytes": 500},
+        {"id": "t_b", "status": "done", "body_bytes": 1000},
+        {"id": "t_c", "status": "done", "body_bytes": 2000},
+    ]
+    out = build_summary(tasks)
+    cb = out["summary"]["card_body_budget"]
+    assert cb["cards_over_budget"] == 0
+    assert cb["average_body_bytes"] == 1166.7
+    assert cb["pass"] is True
+
+
+def test_build_summary_card_body_budget_absent_without_data():
+    """No body_bytes measured → card_body_budget is None, not a fabricated block."""
+    assert build_summary([{"id": "t1", "status": "done"}])["summary"]["card_body_budget"] is None
+    assert build_summary([])["summary"]["card_body_budget"] is None
+
+
 def test_render_html_dispatcher_section(tmp_path):
     """AC-7: HTML view renders the Dispatcher Efficiency section (loss + no-loss)."""
     loss_evidence = {
