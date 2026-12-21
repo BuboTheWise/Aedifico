@@ -10,3 +10,4 @@
 2026-12-15T09:15:48Z  nyarlathotep:memory-context:memchorus-recall: - -> normal  (consecutive=1, digest=0d85a3f3a4)
 2026-12-15T09:15:49Z  oracle:memory-context:memchorus-recall: - -> normal  (consecutive=1, digest=4e5f3421a7)
 2026-12-15T09:15:51Z  default:memory-context:memchorus-recall: - -> normal  (consecutive=1, digest=02c6be0a33)
+2026-12-21T07:35:48Z  cthugha:branch-hygiene:branch-hygiene: normal -> collapsed  (consecutive=3, digest=71927d1542)

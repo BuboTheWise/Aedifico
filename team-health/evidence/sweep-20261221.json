@@ -1,0 +1,362 @@
+{
+  "run": "daily-project-sweep nightly",
+  "run_date": "2026-12-21",
+  "run_time_utc": "2026-12-21T08:30Z (approx; cron header 2026-12-20 22:30 PST)",
+  "profile": "nyarlathotep",
+  "skill_version": "0.3.3",
+  "sync_check": {
+    "Aedifico": {
+      "head": "9699e39",
+      "origin_main": "9699e39",
+      "behind": 0,
+      "ahead": 0
+    },
+    "Polygraph": {
+      "head": "6f9e7cb",
+      "origin_main": "6f9e7cb",
+      "behind": 0,
+      "ahead": 0
+    },
+    "Pithos": {
+      "head": "960831b",
+      "origin_main": "960831b",
+      "behind": 0,
+      "ahead": 0
+    },
+    "MemChorus": {
+      "head": "d310866",
+      "origin_master": "d310866",
+      "behind": 0,
+      "ahead": 0
+    }
+  },
+  "memchorus": {
+    "installed_version": "2.0.82",
+    "latest_tag": "v2.0.82",
+    "current": true,
+    "deps_health": "healthy (memchorus_deps_health.py exit 0)",
+    "doctor_probe": "12 passed, 4 warnings (wing_orphans nyarlathotep 8% \u2014 known #305; foreign wings #286)",
+    "pillar1_recall_nyarlathotep": "YELLOW (stale evidence: newest landing 703.7h old; documented #312 false-positive class; content markers present in 1/2 captured turns)",
+    "note": "hermes-agent framework itself reports behind 2331 commits (framework drift, outside the four own repos; purity watchdog job covers install hygiene)"
+  },
+  "polygraph": {
+    "clone_synced": true,
+    "pip_installable": false,
+    "note": "repo has no packaging metadata; module is polygraph_app (not polygraph) \u2014 skill's import line fixed in 0.3.4 commit; CLI --help exit 0",
+    "open_prs": 0
+  },
+  "aedifico": {
+    "clone_synced": true,
+    "tests": "test_aedifico.py 9/9 passed",
+    "dirty_tree_finding": "uncommitted 0.3.4 bump + polygraph_app import fix + breaker churn \u2014 committed by this sweep"
+  },
+  "version_drift": {
+    "team-dev-process": {
+      "canonical": "0.1.28",
+      "bubo": "0.1.28",
+      "cthugha": "0.1.28",
+      "glaux": "0.1.28",
+      "grok": "0.1.27",
+      "note": "grok behind by one version; grok excluded from dev pool by user rule \u2014 informational, no card"
+    },
+    "sdlc-review": "1.1.2 all copies match",
+    "daily-project-sweep": {
+      "profiles": "0.3.3",
+      "canonical": "0.3.4 (this commit)"
+    },
+    "team-health": "0.3.1+DWR (nyarlathotep only, by design)"
+  },
+  "branch_hygiene": {
+    "status": "green",
+    "counts": {
+      "Aedifico": 1,
+      "Polygraph": 1,
+      "Pithos": 1,
+      "MemChorus": 1
+    }
+  },
+  "open_prs": {
+    "Aedifico": 0,
+    "Polygraph": 0,
+    "Pithos": 0,
+    "MemChorus": 0
+  },
+  "queue_health": {
+    "total": 1135,
+    "done": 965,
+    "archived": 161,
+    "todo": 5,
+    "ready": 2,
+    "running": 2,
+    "blocked": 0,
+    "needs_input": 0,
+    "stale_running_over_2h": 0,
+    "note": "both running tasks (t_5c6e17b0/cthugha, t_06c2b5a1/nyarlathotep) heartbeat age 0.2h \u2014 fresh"
+  },
+  "cron_registry": {
+    "live_jobs": 11,
+    "registry_entries": 12,
+    "drift": [
+      "memchorus-pr-split-verify (d05283678c78): one-shot fired 2026-12-20 13:14 PST, FAILED (provider unresponsive), dropped off scheduler; registry entry to be retired via card t_a45478ae"
+    ],
+    "placement": "orchestrator-scoped jobs live on nyarlathotep as registered; edification-independent-pass + hermes-install-purity-watchdog marked all-members in registry (v0.1.10)",
+    "split_verification": "the three phase jobs (intake/response/triage) each show completed runs 2026-12-16, 2026-12-17, 2026-12-20 with no context-overflow failures \u2014 split working",
+    "card_filed": "t_a45478ae"
+  },
+  "opsec": {
+    "scan": "opsec",
+    "ts": "2026-12-21T07:45:40Z",
+    "root": "~/Projects",
+    "gates": [
+      "home-path",
+      "retired-repo",
+      "real-name",
+      "commit-msg"
+    ],
+    "repos": [
+      {
+        "repo": "Aedifico",
+        "status": "pass",
+        "gates": [
+          {
+            "gate": "home-path",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "retired-repo",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "real-name",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "commit-msg",
+            "status": "pass",
+            "hits": 0,
+            "range": "4a94bc58",
+            "source": "marker",
+            "commits_checked": 0,
+            "violations": []
+          }
+        ],
+        "violations": []
+      },
+      {
+        "repo": "Pithos",
+        "status": "pass",
+        "gates": [
+          {
+            "gate": "home-path",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "retired-repo",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "real-name",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "commit-msg",
+            "status": "pass",
+            "hits": 0,
+            "range": "960831bb",
+            "source": "marker",
+            "commits_checked": 0,
+            "violations": []
+          }
+        ],
+        "violations": []
+      },
+      {
+        "repo": "MemChorus",
+        "status": "pass",
+        "gates": [
+          {
+            "gate": "home-path",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "retired-repo",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "real-name",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "commit-msg",
+            "status": "pass",
+            "hits": 0,
+            "range": "d310866e",
+            "source": "marker",
+            "commits_checked": 0,
+            "violations": []
+          }
+        ],
+        "violations": []
+      },
+      {
+        "repo": "Polygraph",
+        "status": "pass",
+        "gates": [
+          {
+            "gate": "home-path",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "retired-repo",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "real-name",
+            "status": "pass",
+            "hits": 0,
+            "files": [],
+            "violations": [],
+            "detail_truncated": false
+          },
+          {
+            "gate": "commit-msg",
+            "status": "pass",
+            "hits": 0,
+            "range": "6f9e7cb1",
+            "source": "marker",
+            "commits_checked": 0,
+            "violations": []
+          }
+        ],
+        "violations": []
+      }
+    ],
+    "status": "pass"
+  },
+  "idle_balance": {
+    "profile": "orchestrator",
+    "scope": "idle-balance",
+    "check": "idle-balance",
+    "result": {
+      "status": "green",
+      "details": "No idle members: all 3 pool member(s) show activity or own work in the last 7d.",
+      "metrics": {
+        "window_days": 7,
+        "pool": [
+          "bubo",
+          "cthugha",
+          "glaux"
+        ],
+        "flagged": [],
+        "members": {
+          "bubo": {
+            "status": "green",
+            "idle": false,
+            "activity_window": {
+              "claimed": 36,
+              "completed": 34
+            },
+            "own_queue": {
+              "ready": 0,
+              "running": 0,
+              "todo": 1,
+              "blocked": 0
+            },
+            "work_elsewhere": 1,
+            "last_activity": "2026-12-21T03:56:28Z",
+            "recommendation": null
+          },
+          "cthugha": {
+            "status": "green",
+            "idle": false,
+            "activity_window": {
+              "claimed": 57,
+              "completed": 39
+            },
+            "own_queue": {
+              "ready": 0,
+              "running": 1,
+              "todo": 2,
+              "blocked": 0
+            },
+            "work_elsewhere": 0,
+            "last_activity": "2026-12-21T07:32:02Z",
+            "recommendation": null
+          },
+          "glaux": {
+            "status": "green",
+            "idle": false,
+            "activity_window": {
+              "claimed": 17,
+              "completed": 9
+            },
+            "own_queue": {
+              "ready": 0,
+              "running": 0,
+              "todo": 1,
+              "blocked": 0
+            },
+            "work_elsewhere": 1,
+            "last_activity": "2026-12-21T05:56:31Z",
+            "recommendation": null
+          }
+        }
+      }
+    },
+    "time": "2026-12-21T07:45:40Z",
+    "_evidence": {
+      "source": "kanban board (read-only sqlite)",
+      "db": "~/.hermes/kanban.db",
+      "window_days": 7,
+      "idle_definition": "claimed+completed == 0 in window AND no own ready/running/todo/blocked work",
+      "note": "report only \u2014 no dispatch, routing, or board mutation (loop MVP D2 consumes this)"
+    }
+  },
+  "cards_filed": [
+    "t_a45478ae"
+  ]
+}

@@ -1,7 +1,7 @@
 ---
 name: daily-project-sweep
 description: "Nightly drift sweep: clone freshness, branch hygiene, open-PR audit, MemChorus/skill version drift, cron registry audit, queue health, idle-member balance, OPSEC leak gates."
-version: 0.3.3
+version: 0.3.4
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -62,7 +62,7 @@ If no natural-language harness exists, verify at minimum: import succeeds + MCP 
 pip install git+https://github.com/BuboTheWise/Polygraph
 
 # Run minimal viability test
-python -c "import polygraph; print('Polygraph import OK')"
+python -c "import polygraph_app; print('Polygraph import OK')"
 
 # Run Polygraph's own tests if available
 cd ~/Projects/Polygraph && python -m pytest tests/ -x -q 2>/dev/null || echo "Polygraph tests not runnable in this context"
