@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.30
+version: 0.1.31
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -238,7 +238,7 @@ If the margins cluster at 1–50s over the cap across multiple cards, the tier i
 
 ## Context-Budget Discipline (In-Flight Reads Are Cap Sizing, Too)
 
-v0.1.30 — 30-day efficiency audit: 76 context-full deaths / 149 h (38% of waste); worst single death t_a0c97fa0 at 81,886/81,920 tokens after 7 h. Adds in-flight read discipline, context-size routing, hard window-budget lint gate.
+v0.1.31 — 30-day efficiency audit: 76 context-full deaths / 149 h (38% of waste); worst single death t_a0c97fa0 at 81,886/81,920 tokens after 7 h. Adds in-flight read discipline, context-size routing, hard window-budget lint gate.
 
 A context death is a **read-discipline defect** when the worker pulled more source into context than the card needed — the last 2% of a 7-hour run dies on the 90th `read_file`, not on the logic. Three rules:
 
@@ -253,7 +253,7 @@ If a card's window-budget estimate (card-lint, v0.1.23) exceeds the weakest tier
 ### Hard gate: window-budget verdict line (author + dispatcher)
 Any card whose step list contains a long-running step (battery, full suite, live smoke) or touches >2 files REQUIRES a lint verdict line in the body before dispatch, e.g.:
 `lint: 1 coherent change, ~18 k tokens estimated, route: nyarlathotep (largest context)`
-The dispatcher **rejects to the author** any such card missing the verdict line — no dispatch without it. This is a gate, not a suggestion (v0.1.30).
+The dispatcher **rejects to the author** any such card missing the verdict line — no dispatch without it. This is a gate, not a suggestion (v0.1.31).
 
 ## Branch Hygiene
 
