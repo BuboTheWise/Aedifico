@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.29
+version: 0.1.30
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -180,7 +180,7 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 
 **Standing output-discipline clause (v0.1.23).** Every card body assigned to a small-window profile carries this clause verbatim: paste ≤40 lines of raw command output per evidence block (head/tail plus counts for the rest); never paste full diffs, full suites, or full logs — summarize with counts, exit status, and file paths; evidence of absence (what did NOT appear) is stated as a count, not as raw output. Volume, not ambiguity, is what kills the window: a worker that pastes everything reproduces the crash it is fixing.
 
-**API-truth guard for branch-ops cards (v0.1.29 — anchor: t_d51dec61 false completion).** Branch-ops cards (rebase / force-push / CI-fix) must carry an explicit checkout command AND declare the GitHub API — `gh pr view <n> --json state,headRefOid,mergeable` — as the ONLY source of truth for PR state, never local git state. Without this, a small-window worker can end on a detached HEAD or develop checkout and "complete" the card by concluding the work was already merged (bubo, t_d51dec61, 2026-12-21: PR #2439 still open/dirty at baseline; worker reported "already integrated"). A branch-ops completion is valid only with API readback showing head moved AND mergeable changed; the orchestrator re-verifies against origin regardless.
+**API-truth guard for branch-ops cards (v0.1.30 — anchors: t_d51dec61 false completion, t_5b9a5317 false 404).** Branch-ops cards (rebase / force-push / CI-fix) must carry an explicit checkout command AND declare the GitHub API — EVERY gh call passes `--repo <owner>/<repo>` explicitly (`gh pr view <n> --repo <owner>/<repo> --json state,headRefOid,mergeable`) — as the ONLY source of truth for PR state, never local git state. gh resolves the repo from the cwd remote: a fork checkout makes bare `gh pr view <n>` 404, and the worker concludes the PR does not exist (bubo, t_5b9a5317, 2026-12-21: #2418 lives upstream but the worker queried the BuboTheWise fork). Without the explicit API declaration a small-window worker can end on a detached HEAD or develop checkout and "complete" the card by concluding the work was already merged (bubo, t_d51dec61, 2026-12-21: PR #2439 still open/dirty at baseline; worker reported "already integrated"). A branch-ops completion is valid only with API readback showing head moved AND mergeable changed; the orchestrator re-verifies against origin regardless.
 
 **Spec-first gate:** any new feature or behavior change starts as a `spec:` card that merges on its own. Dev cards cite their spec card. See [development-process](../../development-process/SKILL.md) for detailed development standard, quality gates, and git discipline. "Read the current specs" is one step short of "specs updated and merged before dev starts" — the latter is the gate.
 
