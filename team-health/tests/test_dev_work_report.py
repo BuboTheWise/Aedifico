@@ -128,6 +128,141 @@ def test_flags_computed():
     assert "LV-3" not in flags or True  # Simplified check
 
 
+# ============================================================================
+# AC-7: Dispatcher efficiency block (timeout/cap losses) — TU-6 cap signature
+# ============================================================================
+
+import json
+import sqlite3
+from datetime import timedelta
+
+fetch_timeout_losses = dev_work_report.fetch_timeout_losses
+build_summary = dev_work_report.build_summary
+render_html = dev_work_report.render_html
+
+
+def _seed_timeout_db(path, assignee_filter_tasks=True):
+    """Minimal kanban-shaped DB: 2 timed_out runs, 3 gave_up events."""
+    con = sqlite3.connect(path)
+    con.execute("CREATE TABLE tasks (id TEXT PRIMARY KEY, title TEXT, assignee TEXT)")
+    con.execute("CREATE TABLE task_events (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                "task_id TEXT, run_id TEXT, kind TEXT, payload TEXT, created_at INTEGER)")
+    con.execute("INSERT INTO tasks VALUES ('t_alpha', 'Alpha cap-bound card', 'bubo')")
+    con.execute("INSERT INTO tasks VALUES ('t_beta', 'Beta quick card', 'glaux')")
+    con.execute("INSERT INTO tasks VALUES ('t_gamma', 'Gamma exhausted card', 'bubo')")
+    now = 1800000000
+    events = [
+        ("t_alpha", "timed_out", {"elapsed_seconds": 3605, "limit_seconds": 3600}, now - 100),
+        ("t_beta", "timed_out", {"elapsed_seconds": 100, "limit_seconds": 3600}, now - 90),
+        ("t_alpha", "gave_up", {}, now - 80),
+        ("t_alpha", "gave_up", {}, now - 70),
+        ("t_gamma", "gave_up", {}, now - 60),
+    ]
+    for task_id, kind, payload, created_at in events:
+        con.execute("INSERT INTO task_events (task_id, run_id, kind, payload, created_at) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (task_id, "r1", kind, json.dumps(payload), created_at))
+    con.commit()
+    return con
+
+
+def test_tu6_fires_on_cap_signature():
+    """AC-7: TU-6 fires when elapsed >= 95% of max_runtime_seconds; stays quiet below."""
+    task = {
+        "id": "t1", "status": "done", "completed_at": 1000000, "block_kind": None,
+        "title": "[FIX] regression", "max_runtime_seconds": 3600, "elapsed_seconds": 3605,
+    }
+    assert "TU-6" in compute_flags(task), "TU-6 must fire on a 100.1%-of-cap run"
+    task["elapsed_seconds"] = 3000  # 83% of cap — below the signature threshold
+    assert "TU-6" not in compute_flags(task), "TU-6 must not fire below 95% of cap"
+
+
+def test_fetch_timeout_losses_counts_and_tier(tmp_path):
+    """AC-7: wasted seconds, cap-signature count, gave_up strikes, tier-to-raise naming."""
+    con = _seed_timeout_db(str(tmp_path / "kanban.db"))
+    de = fetch_timeout_losses(con, "24h", 1800000000, timedelta(days=1))
+    assert de["no_loss"] is False
+    assert de["total_wasted_seconds"] == 3705  # 3605 + 100
+    assert de["cap_signature_count"] == 1  # only t_alpha (3605 >= 0.95 * 3600)
+    assert len(de["timed_out_cards"]) == 2
+    alpha = next(t for t in de["timed_out_cards"] if t["task_id"] == "t_alpha")
+    assert alpha["cap_signature"] is True
+    beta = next(t for t in de["timed_out_cards"] if t["task_id"] == "t_beta")
+    assert beta["cap_signature"] is False
+    strikes = {g["task_id"]: g["strikes"] for g in de["gave_up_blocked"]}
+    assert strikes == {"t_alpha": 2, "t_gamma": 1}
+    # Names the tier that should be raised, not the worker to blame
+    tier = de["tier_to_raise"]
+    assert tier and "3600" in tier and "not worker failure" in tier
+    assert "bubo" not in tier and "glaux" not in tier
+
+
+def test_fetch_timeout_losses_assignee_filter(tmp_path):
+    """Assignee filter narrows both timed_out and gave_up queries."""
+    con = _seed_timeout_db(str(tmp_path / "kanban.db"))
+    de = fetch_timeout_losses(con, "24h", 1800000000, timedelta(days=1), assignee="bubo")
+    assert [t["task_id"] for t in de["timed_out_cards"]] == ["t_alpha"]
+    assert de["total_wasted_seconds"] == 3605
+    strikes = {g["task_id"]: g["strikes"] for g in de["gave_up_blocked"]}
+    assert strikes == {"t_alpha": 2, "t_gamma": 1}  # t_beta (glaux) excluded
+
+
+def test_fetch_timeout_losses_no_loss_empty_db(tmp_path):
+    """AC-7: explicit no-loss block when nothing timed out / gave up."""
+    con = sqlite3.connect(":memory:")
+    con.execute("CREATE TABLE tasks (id TEXT PRIMARY KEY, title TEXT, assignee TEXT)")
+    con.execute("CREATE TABLE task_events (id INTEGER PRIMARY KEY, task_id TEXT, run_id TEXT, "
+                "kind TEXT, payload TEXT, created_at INTEGER)")
+    de = fetch_timeout_losses(con, "24h", 1800000000, timedelta(days=1))
+    assert de["no_loss"] is True
+    assert de["timed_out_cards"] == []
+    assert de["gave_up_blocked"] == []
+    assert de["total_wasted_seconds"] == 0
+    assert de["cap_signature_count"] == 0
+
+
+def test_build_summary_dispatcher_efficiency_passthrough():
+    """dispatcher_efficiency flows through build_summary; missing arg must not KeyError."""
+    de = {"timed_out_cards": [], "total_wasted_seconds": 0, "cap_signature_count": 0,
+          "gave_up_blocked": [], "tier_to_raise": None, "no_loss": True}
+    out = build_summary([], dispatcher_efficiency=de)
+    assert out["dispatcher_efficiency"] is de
+    out_default = build_summary([])  # older callers: neutral default, no_loss True
+    assert out_default["dispatcher_efficiency"]["no_loss"] is True
+
+
+def test_render_html_dispatcher_section(tmp_path):
+    """AC-7: HTML view renders the Dispatcher Efficiency section (loss + no-loss)."""
+    loss_evidence = {
+        "timestamp": "2026-12-21T00:00:00",
+        "dispatcher_efficiency": {
+            "timed_out_cards": [{"task_id": "t_alpha", "title": "Alpha cap-bound card",
+                                 "elapsed_seconds": 3605, "limit_seconds": 3600,
+                                 "cap_signature": True}],
+            "total_wasted_seconds": 3605,
+            "cap_signature_count": 1,
+            "gave_up_blocked": [{"task_id": "t_alpha", "title": "Alpha cap-bound card",
+                                 "strikes": 2}],
+            "tier_to_raise": "raise the runtime cap tier above 3600s — 1 timed-out run(s) "
+                             "hit it; cap-sizing config defect, not worker failure",
+            "no_loss": False,
+        },
+    }
+    html = render_html(loss_evidence)
+    assert "Dispatcher Efficiency" in html
+    assert "Total wasted seconds:" in html
+    assert "Cap-signature count:" in html
+    assert "t_alpha" in html
+    assert "Tier to raise:" in html
+    assert "No timeout losses in this window." not in html
+
+    no_loss_html = render_html({"timestamp": "2026-12-21T00:00:00",
+                                "dispatcher_efficiency": {"no_loss": True,
+                                                          "timed_out_cards": [],
+                                                          "gave_up_blocked": []}})
+    assert "No timeout losses in this window." in no_loss_html
+
+
 if __name__ == "__main__":
     import pytest
     pytest.main([__file__, "-v"])

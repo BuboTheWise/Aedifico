@@ -59,7 +59,7 @@ DISPOSITIONS = ["delivered", "delivered-after-rework", "blocked", "abandoned", "
 VALUE_TAGS = ["V1", "V2", "V3"]
 
 # Tied-up rules (spec §4.4)
-TU_RULES = ["TU-1", "TU-2", "TU-3", "TU-4", "TU-5"]
+TU_RULES = ["TU-1", "TU-2", "TU-3", "TU-4", "TU-5", "TU-6"]
 
 # Low-value rules (spec §4.4)
 LV_RULES = ["LV-1", "LV-2", "LV-3"]
@@ -239,7 +239,7 @@ def fetch_window_tasks(con: sqlite3.Connection, unit: str, now_epoch: int, durat
             return []
         
         placeholders = ", ".join(["?"] * len(child_ids))
-        sql = "SELECT id, title, body[:500], assignee, status, created_by, created_at, started_at, completed_at, block_kind FROM tasks WHERE id IN (" + placeholders + ") ORDER BY completed_at DESC NULLS LAST, id DESC"
+        sql = "SELECT id, title, body[:500], assignee, status, created_by, created_at, started_at, completed_at, block_kind, max_runtime_seconds, consecutive_failures FROM tasks WHERE id IN (" + placeholders + ") ORDER BY completed_at DESC NULLS LAST, id DESC"
         params = child_ids  # Set params for epic's children
     # Build final SQL based on available filters
     if child_ids:  # Epic filter case — already built IN clause with ORDER BY above
@@ -248,19 +248,20 @@ def fetch_window_tasks(con: sqlite3.Connection, unit: str, now_epoch: int, durat
     elif where_clauses:  # Window/assignee filters only (no epic)
         where_clause_str = " AND ".join(where_clauses)
         sql = "SELECT id, title, body[:500], assignee, status, created_by, " \
-              "created_at, started_at, completed_at, block_kind FROM tasks WHERE 1=1 AND " \
+              "created_at, started_at, completed_at, block_kind, max_runtime_seconds, consecutive_failures FROM tasks WHERE 1=1 AND " \
               f"{where_clause_str} ORDER BY completed_at DESC NULLS LAST, id DESC"
         rows = con.execute(sql, params).fetchall()
     else:  # No filters at all
         sql = "SELECT id, title, body[:500], assignee, status, created_by, " \
-              "created_at, started_at, completed_at, block_kind FROM tasks ORDER BY completed_at DESC NULLS LAST, id DESC"
+              "created_at, started_at, completed_at, block_kind, max_runtime_seconds, consecutive_failures FROM tasks ORDER BY completed_at DESC NULLS LAST, id DESC"
         rows = con.execute(sql, params).fetchall()
 
     return [{"id": r[0], "title": r[1][:80] + ("..." if len(r[1]) > 80 else ""),
               "body_preview": (r[2] or "")[:200] + ("..." if len(r[2] or "") > 200 else ""),
               "assignee": r[3], "status": r[4], "created_by": r[5],
               "created_at": r[6], "started_at": r[7], "completed_at": r[8],
-              "block_kind": r[9]} for r in rows]
+              "block_kind": r[9], "max_runtime_seconds": r[10],
+              "consecutive_failures": r[11]} for r in rows]
 
 
 
@@ -294,6 +295,81 @@ def fetch_parent_title(con: sqlite3.Connection, task_id: str) -> str | None:
     
     result = cursor.fetchone()
     return result[0] if result else None
+
+
+def fetch_timeout_losses(con: sqlite3.Connection, unit: str, now_epoch: int,
+                         duration: timedelta | None, assignee: str | None = None) -> dict:
+    """Dispatcher efficiency data: timeout/cap losses in the window (spec §4.5).
+
+    Sources (read-only): task_events kind='timed_out' (payload elapsed_seconds /
+    limit_seconds) and kind='gave_up', joined to tasks for titles. This block is
+    the DWR's view of the team-dev-process Runtime Cap Discipline diagnostic: it
+    names the tier to raise (config defect), not the worker to blame.
+    """
+    cutoff = 0 if duration is None else now_epoch - int(duration.total_seconds())
+
+    # Timed-out runs in window: card id + title + wasted seconds + cap signature
+    to_sql = ("SELECT te.task_id, t.title, te.payload, te.created_at "
+              "FROM task_events te LEFT JOIN tasks t ON te.task_id = t.id "
+              "WHERE te.kind = 'timed_out' AND te.created_at >= ?")
+    to_params: list = [cutoff]
+    if assignee:
+        to_sql += " AND t.assignee = ?"
+        to_params.append(assignee)
+    to_sql += " ORDER BY te.created_at DESC"
+
+    timed_out_cards = []
+    for task_id, title, payload, created_at in con.execute(to_sql, to_params).fetchall():
+        try:
+            p = json.loads(payload or "{}")
+        except (json.JSONDecodeError, TypeError):
+            p = {}
+        elapsed = p.get("elapsed_seconds")
+        limit = p.get("limit_seconds")
+        # TU-6 cap-signature: elapsed >= 95% of cap — config defect, not worker failure
+        cap_signature = bool(limit and elapsed is not None and elapsed >= 0.95 * limit)
+        timed_out_cards.append({
+            "task_id": task_id,
+            "title": (title or "?")[:80],
+            "elapsed_seconds": elapsed,
+            "limit_seconds": limit,
+            "cap_signature": cap_signature,
+            "created_at": epoch_to_iso(created_at),
+        })
+
+    total_wasted_seconds = int(sum([int(t["elapsed_seconds"] or 0) for t in timed_out_cards]))
+    cap_signature_count = sum(1 for t in timed_out_cards if t["cap_signature"])
+
+    # Cards currently blocked by gave_up (failure budget exhausted), strike counts
+    gu_sql = ("SELECT te.task_id, t.title, COUNT(*) AS strikes "
+              "FROM task_events te LEFT JOIN tasks t ON te.task_id = t.id "
+              "WHERE te.kind = 'gave_up' AND te.created_at >= ?")
+    gu_params: list = [cutoff]
+    if assignee:
+        gu_sql += " AND t.assignee = ?"
+        gu_params.append(assignee)
+    gu_sql += " GROUP BY te.task_id ORDER BY strikes DESC, te.task_id"
+
+    gave_up_blocked = [{"task_id": r[0], "title": (r[1] or "?")[:80], "strikes": r[2]}
+                       for r in con.execute(gu_sql, gu_params).fetchall()]
+
+    # Name the tier to raise, not the worker to blame (Runtime Cap Discipline)
+    tier_to_raise = None
+    limits = [t["limit_seconds"] for t in timed_out_cards if t["limit_seconds"]]
+    if limits:
+        dominant = max(set(limits), key=limits.count)
+        tier_to_raise = (f"raise the runtime cap tier above {dominant}s — "
+                         f"{len(timed_out_cards)} timed-out run(s) hit it; "
+                         f"cap-sizing config defect, not worker failure")
+
+    return {
+        "timed_out_cards": timed_out_cards,
+        "total_wasted_seconds": total_wasted_seconds,
+        "cap_signature_count": cap_signature_count,
+        "gave_up_blocked": gave_up_blocked,
+        "tier_to_raise": tier_to_raise,
+        "no_loss": not timed_out_cards and not gave_up_blocked,
+    }
 
 
 def check_landed_on_origin(con: sqlite3.Connection, task_id: str) -> tuple[bool, str]:
@@ -379,6 +455,15 @@ def compute_flags(task: dict) -> list[str]:
     if "dup" in (task.get("title", "") + " " + task.get("body_preview", "")).lower():
         flags.append("TU-5")
     
+    # TU-6: cap-signature timeout (elapsed >= 95% of the run's cap)
+    # — cap-sizing defect, not worker failure; fix is to raise the cap, not re-run.
+    # The run's effective cap lives in the timed_out event payload (run_limit_seconds);
+    # fall back to the task row's max_runtime_seconds when no run cap is attached.
+    cap = task.get("run_limit_seconds") or task.get("max_runtime_seconds")
+    elapsed = task.get("elapsed_seconds")
+    if cap and elapsed is not None and elapsed >= 0.95 * cap:
+        flags.append("TU-6")
+    
     # LV-1: Low-value deliverable detected
     work_type = task.get("work_type", "")
     if work_type in ("admin", "meeting"):
@@ -452,9 +537,14 @@ def build_ledger_entry(task: dict, parent_title: str | None = None) -> dict:
     }
 
 
-def build_summary(analyzed_tasks: list[dict]) -> dict:
+def build_summary(analyzed_tasks: list[dict], dispatcher_efficiency: dict | None = None) -> dict:
     """Build the daily digest summary (spec §4.5)."""
     now = epoch_to_iso(int(time.time()))
+    
+    if dispatcher_efficiency is None:
+        dispatcher_efficiency = {"timed_out_cards": [], "total_wasted_seconds": 0,
+                                "cap_signature_count": 0, "gave_up_blocked": [],
+                                "tier_to_raise": None, "no_loss": True}
     
     # Aggregate by work_type and disposition
     by_work_type = {}
@@ -512,6 +602,7 @@ def build_summary(analyzed_tasks: list[dict]) -> dict:
         },
         "tied_up_resources": tied_up_tasks[:20],  # limit to top 20 alarms
         "low_value_flags": low_value_flags[:20],
+        "dispatcher_efficiency": dispatcher_efficiency,
     }
 
 
@@ -542,12 +633,13 @@ def build_weekly_rollup(analyzed_tasks: list[dict]) -> dict:
     }
 
 
-def build_report(analyzed_tasks: list[dict], unit: str = "all_time", use_weekly: bool = False) -> dict:
+def build_report(analyzed_tasks: list[dict], unit: str = "all_time", use_weekly: bool = False,
+                 dispatcher_efficiency: dict | None = None) -> dict:
     """Build the complete report object."""
     timestamp = now_iso()
     
     if unit == "daily_digest":
-        summary = build_summary(analyzed_tasks)
+        summary = build_summary(analyzed_tasks, dispatcher_efficiency=dispatcher_efficiency)
         return {
             "report_type": "daily_digest",
             "timestamp": timestamp,
@@ -561,7 +653,7 @@ def build_report(analyzed_tasks: list[dict], unit: str = "all_time", use_weekly:
             **rollup,
         }
     elif unit in ("all", "all_time") or unit is None:  # --window all gets its own shape
-        summary = build_summary(analyzed_tasks)
+        summary = build_summary(analyzed_tasks, dispatcher_efficiency=dispatcher_efficiency)
         rollup = build_weekly_rollup(analyzed_tasks)
         return {
             "report_type": "dev_work_report",  # Not daily_digest/weekly_rollup
@@ -571,7 +663,7 @@ def build_report(analyzed_tasks: list[dict], unit: str = "all_time", use_weekly:
             **rollup,
         }
     else:
-        summary = build_summary(analyzed_tasks)
+        summary = build_summary(analyzed_tasks, dispatcher_efficiency=dispatcher_efficiency)
         rollup = build_weekly_rollup(analyzed_tasks)
         return {
             "report_type": "all_time",
@@ -651,6 +743,36 @@ def render_html(evidence: dict) -> str:
     
     html += """</table>
 </div>
+
+<h2>Dispatcher Efficiency (timeout/cap losses)</h2>
+"""
+    
+    de = evidence.get("dispatcher_efficiency") or {}
+    timed_out_cards = de.get("timed_out_cards", [])
+    gave_up_blocked = de.get("gave_up_blocked", [])
+    
+    html += '<div class="section">\n'
+    if de.get("no_loss") or (not timed_out_cards and not gave_up_blocked):
+        html += "  <p>No timeout losses in this window.</p>\n"
+    else:
+        html += f"  <div class='stat'><strong>Total wasted seconds:</strong> {de.get('total_wasted_seconds', 0)}</div>\n"
+        html += f"  <div class='stat'><strong>Cap-signature count:</strong> {de.get('cap_signature_count', 0)}</div>\n"
+        if timed_out_cards:
+            html += "  <table><tr><th>Card</th><th>Title</th><th>Elapsed (s)</th><th>Cap (s)</th><th>Cap signature</th></tr>\n"
+            for t in timed_out_cards:
+                sig = "yes" if t.get("cap_signature") else "no"
+                html += f"    <tr><td>{t.get('task_id', '')[:30]}</td><td>{t.get('title', '')}</td>" \
+                         f"<td>{t.get('elapsed_seconds')}</td><td>{t.get('limit_seconds')}</td><td>{sig}</td></tr>\n"
+            html += "  </table>\n"
+        if gave_up_blocked:
+            html += "  <table><tr><th>Card</th><th>Title</th><th>Strikes (gave_up)</th></tr>\n"
+            for g in gave_up_blocked:
+                html += f"    <tr><td>{g.get('task_id', '')[:30]}</td><td>{g.get('title', '')}</td>" \
+                         f"<td>{g.get('strikes', 0)}</td></tr>\n"
+            html += "  </table>\n"
+        if de.get("tier_to_raise"):
+            html += f"  <p><strong>Tier to raise:</strong> {de['tier_to_raise']}</p>\n"
+    html += """</div>
 
 <p><em>Note: This is a simple HTML view. For full evidence, see the JSON output.</em></p>
 </body>
@@ -745,6 +867,25 @@ def main() -> int:
         analyzed_tasks = fetch_window_tasks(con, unit, now_epoch, duration,
                                             args.assignee, args.epic)
         
+        # Dispatcher efficiency data (timeout/cap losses) — spec §4.5 digest section
+        dispatcher_efficiency = fetch_timeout_losses(con, unit, now_epoch, duration,
+                                                     args.assignee)
+        # Attach latest timed_out elapsed_seconds to tasks so TU-6 can fire per-task
+        latest_elapsed = {}
+        latest_limit = {}
+        for t in dispatcher_efficiency.get("timed_out_cards", []):
+            latest_elapsed.setdefault(t["task_id"], t.get("elapsed_seconds"))
+            latest_limit.setdefault(t["task_id"], t.get("limit_seconds"))
+        for task in analyzed_tasks:
+            el = latest_elapsed.get(task["id"])
+            if el is not None:
+                task["elapsed_seconds"] = el
+            lim = latest_limit.get(task["id"])
+            if lim:
+                # TU-6 is a per-run rule: the run's effective cap lives in the
+                # timed_out event payload, not necessarily in the task row.
+                task["run_limit_seconds"] = lim
+        
         # Analyze each task for disposition/value/flags
         for task in analyzed_tasks:
             parent_title = fetch_parent_title(con, task["id"])
@@ -763,7 +904,8 @@ def main() -> int:
             pass  # File handle kept open from line 710-711
         
         # Build the report object — wire --weekly flag  
-        evidence = build_report(analyzed_tasks, unit, use_weekly=args.use_weekly)
+        evidence = build_report(analyzed_tasks, unit, use_weekly=args.use_weekly,
+                                dispatcher_efficiency=dispatcher_efficiency)
         
         # Wire JSONL ledger append per async-evidence schema
         # Write ledger entries for all runs (Defect B - not just --rebuild)
