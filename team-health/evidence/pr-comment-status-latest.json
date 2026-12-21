@@ -1,0 +1,139 @@
+{
+  "profile": "nyarlathotep",
+  "scope": "github-third-party-prs",
+  "check": "pr-comment-status",
+  "result": {
+    "status": "green",
+    "details": "9 open third-party PR(s) scanned across 2 repo(s); 0 delinquent"
+  },
+  "time": "2026-12-21T19:08:48.173135+00:00",
+  "metrics": {
+    "repos": [
+      "MemPalace/mempalace",
+      "NousResearch/hermes-agent"
+    ],
+    "open_prs": 9,
+    "delinquent": 0,
+    "stale_over_red_age": 0,
+    "api_errors": 0
+  },
+  "prs": [
+    {
+      "repo": "MemPalace/mempalace",
+      "pr": 3166,
+      "title": "fix(mcp): gate add_drawer wing creation and report it (#3157",
+      "url": "https://github.com/MemPalace/mempalace/pull/3166",
+      "pr_age_days": 7.3,
+      "total_comments": 0,
+      "last_third_party": null,
+      "last_ours": null,
+      "delinquent": false,
+      "pending_age_hours": null,
+      "errors": []
+    },
+    {
+      "repo": "MemPalace/mempalace",
+      "pr": 3004,
+      "title": "Preserve detached second-environment site-packages in the le",
+      "url": "https://github.com/MemPalace/mempalace/pull/3004",
+      "pr_age_days": 38.5,
+      "total_comments": 3,
+      "last_third_party": null,
+      "last_ours": "2026-11-13T09:10:51+00:00",
+      "delinquent": false,
+      "pending_age_hours": null,
+      "errors": []
+    },
+    {
+      "repo": "MemPalace/mempalace",
+      "pr": 2989,
+      "title": "test(hooks): reap the backgrounded save-hook probe in the pr",
+      "url": "https://github.com/MemPalace/mempalace/pull/2989",
+      "pr_age_days": 40.3,
+      "total_comments": 1,
+      "last_third_party": null,
+      "last_ours": "2026-11-11T12:13:59+00:00",
+      "delinquent": false,
+      "pending_age_hours": null,
+      "errors": []
+    },
+    {
+      "repo": "MemPalace/mempalace",
+      "pr": 2988,
+      "title": "test(mcp): regression #2748 case-variant wing rename",
+      "url": "https://github.com/MemPalace/mempalace/pull/2988",
+      "pr_age_days": 40.5,
+      "total_comments": 1,
+      "last_third_party": null,
+      "last_ours": "2026-11-11T12:46:50+00:00",
+      "delinquent": false,
+      "pending_age_hours": null,
+      "errors": []
+    },
+    {
+      "repo": "MemPalace/mempalace",
+      "pr": 2974,
+      "title": "fix(mcp): count logical drawers, not physical chunk rows",
+      "url": "https://github.com/MemPalace/mempalace/pull/2974",
+      "pr_age_days": 42.3,
+      "total_comments": 2,
+      "last_third_party": null,
+      "last_ours": "2026-11-09T13:41:59+00:00",
+      "delinquent": false,
+      "pending_age_hours": null,
+      "errors": []
+    },
+    {
+      "repo": "MemPalace/mempalace",
+      "pr": 2933,
+      "title": "test(hooks): reap the save-hook's detached background shell ",
+      "url": "https://github.com/MemPalace/mempalace/pull/2933",
+      "pr_age_days": 48.2,
+      "total_comments": 1,
+      "last_third_party": null,
+      "last_ours": "2026-11-03T14:44:09+00:00",
+      "delinquent": false,
+      "pending_age_hours": null,
+      "errors": []
+    },
+    {
+      "repo": "MemPalace/mempalace",
+      "pr": 2915,
+      "title": "Add research-capture example for Parallel Search MCP (#2720)",
+      "url": "https://github.com/MemPalace/mempalace/pull/2915",
+      "pr_age_days": 52.0,
+      "total_comments": 1,
+      "last_third_party": null,
+      "last_ours": "2026-10-31T03:39:54+00:00",
+      "delinquent": false,
+      "pending_age_hours": null,
+      "errors": []
+    },
+    {
+      "repo": "MemPalace/mempalace",
+      "pr": 2903,
+      "title": "fix: scope tunnel and hallway state files to their palace (#",
+      "url": "https://github.com/MemPalace/mempalace/pull/2903",
+      "pr_age_days": 53.8,
+      "total_comments": 7,
+      "last_third_party": "2026-11-13T07:26:04+00:00",
+      "last_ours": "2026-12-21T10:09:55+00:00",
+      "delinquent": false,
+      "pending_age_hours": null,
+      "errors": []
+    },
+    {
+      "repo": "MemPalace/mempalace",
+      "pr": 2810,
+      "title": "feat: mine .prisma schema files (#2675)",
+      "url": "https://github.com/MemPalace/mempalace/pull/2810",
+      "pr_age_days": 65.4,
+      "total_comments": 5,
+      "last_third_party": null,
+      "last_ours": "2026-10-25T15:03:36+00:00",
+      "delinquent": false,
+      "pending_age_hours": null,
+      "errors": []
+    }
+  ]
+}

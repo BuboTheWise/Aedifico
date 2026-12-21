@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.7 — 2026-12-21
+
+**Third-party PR reply-delinquency report wired into daily team health report (user request)**
+- New check: `team-health/scripts/check_pr_comment_status.py` — scans monitored third-party repos (pr-comment-monitor's repos.json), lists OUR open PRs, classifies reply status per PR (last third-party comment vs our last reply, pending age). Verdicts green/yellow/red (>2 delinquent or any pending >7d = red). Evidence: `team-health/evidence/pr-comment-status-latest.json`.
+- Cron `team-health-report-daily` (281c0bc4dc1f) prompt updated: new step 4 runs the check; report JSON gains `pr_comment_status`; HTML gains THIRD-PARTY PR REPLY STATUS table; user-facing line reports open/delinquent counts.
+- Registry entry for 281c0bc4dc1f annotated in same commit (registry-first rule).
+
+
 ## 0.4.6 — 2026-12-15
 
 **Idle-pick routing — ACTIVE ASSIGNMENT shipped (capability-router t_d09d4869, AC1/AC2/AC3)**
