@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.35
+version: 0.1.36
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -419,3 +419,13 @@ A local-only, OPSEC-sensitive project has **no remote** — it is developed and 
 - **Small models need scope fences, not trust.** Scope drift shows up as edits during a RUN card or provider/config logic added while "fixing" a runtime issue. The card type on the card IS the fence — if the card doesn't say `FIX`, there are no edits.
 - **No development before process alignment.** If the user has paused development pending process agreement, hold state is: baseline commit, clean tree, nothing queued. Confirm the freeze with a status check, not just a DM.
 - **The live Hermes install is not a dev tree.** The installed source at the path `hermes --version` reports (e.g. `~/.hermes/hermes-agent`) is read-only for every profile; all hermes-agent development happens in a separate clone (e.g. `~/Projects/hermes-agent`). Hard rule: `development-process` → "Hermes Install Source Protection".
+
+## Propagating skill updates to team profiles
+
+The canonical source of every `stable/*` skill is the `~/Projects/Aedifico` repo. Each profile's installed copy at `~/.hermes/profiles/<p>/skills/aedifico/<name>/` is a mirror, NOT a source of truth — never hand-edit a profile copy. After any change lands on main:
+
+1. Pull the repo to latest, then mirror each changed skill to every profile that should have it:
+   `rsync -a --delete --exclude=state.json --exclude='*.lock' --exclude='*.bak*' --exclude=drafts/ ~/Projects/Aedifico/stable/<name>/ ~/.hermes/profiles/<p>/skills/aedifico/<name>/`
+   The excludes preserve per-profile runtime state (memchorus state.json, locks, drafts) that must not be clobbered by a content sync.
+2. Verify with a version grep (`grep -m1 -ohE '0\.[0-9]+\.[0-9]+' <profile>/skills/aedifico/<name>/SKILL.md`) on EVERY profile — a mirror is only synced if every copy reports the same version.
+3. Remove stale shadow dirs: if a profile has a same-named skill dir OUTSIDE the `aedifico/` container (e.g. a bare `~/.hermes/profiles/<p>/skills/aedifico/team-dev-process` alongside the container copy), it is an untracked leftover that will shadow the real one. Delete it.

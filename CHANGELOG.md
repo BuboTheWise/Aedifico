@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.9 — 2026-12-22
+
+**Skill propagation procedure**
+- `team-dev-process` 0.1.35 → 0.1.36: new "Propagating skill updates to team profiles" section — profile copies are mirrors of the canonical repo, sync via rsync with runtime-state excludes, verify by version grep on every profile, delete stale shadow dirs.
+
 ## 0.4.8 — 2026-12-22
 
 **Process consistency and context-estimate wording**
