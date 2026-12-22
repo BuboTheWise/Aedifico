@@ -56,8 +56,9 @@
    ],
    "finding": "cursor branch NOT an ancestor of main (orphaned history); its tree content is a strict subset of origin/main (only M/A entries in diff, no D) \u2014 stale snapshot, nothing unique",
    "action": "triage card filed (not deleted per rule: not fully merged by git verification)",
-   "status": "FAIL - card filed"
-  }
+   "status": "PASS after card t_206af692 executed (content-subset verified, cursor branch deleted, remote = main only)"
+  },
+  "overall": "PASS \u2014 all 4 own repos hold exactly 1 remote branch (verified via gh api post-fix)"
  },
  "open_prs": {
   "Aedifico": 0,
@@ -448,7 +449,8 @@
  "cards_filed": [
   "Polygraph OPSEC home-path gate failure (test fixtures)",
   "Polygraph cursor branch triage",
-  "team-dev-process skill sync 0.1.33"
+  "team-dev-process skill sync 0.1.33",
+  "branch-hygiene card t_206af692 executed+verified same night"
  ],
  "time": "2026-12-22T09:03:28.285844+00:00"
 }
