@@ -1,5 +1,11 @@
 # Team Health Report — Requirements & Architecture Spec
 
+> **Related spec:** the *status* of each open PR (closed taxonomy, SLA
+> delinquency, "needs action today" layout) is now specified in
+> `specs/open-pr-status-section.md` (kanban t_6c8f2e7b). This document remains
+> authoritative for PR *counts* and comment→kanban triage routing; the two
+> specs are complementary and both feed the `team-health-report-daily` output.
+
 ## 1. Problem Statement
 
 The current team health report (`team-health-report.html`) shows kanban board state (open/ready/blocked counts) but lacks two critical dimensions:
