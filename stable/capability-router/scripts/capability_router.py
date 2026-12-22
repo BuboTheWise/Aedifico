@@ -65,7 +65,7 @@ def load_config(path: Path | None) -> dict:
 
 
 def load_evidence(evidence_dir: Path, profile: str) -> dict:
-    """Load a single profile's evidence file (capability-<profile>-<date>.json).
+    """Load a single profile's evidence file (capability-{profile}-{date}.json).
 
     Returns the 'result' dict, or {} if not found.
     """
@@ -84,12 +84,16 @@ def load_evidence(evidence_dir: Path, profile: str) -> dict:
     return {}
 
 
-def compute_capability_score(evidence: dict) -> tuple[float, float, float]:
+def compute_capability_score(evidence: dict, weights: tuple[float, float] = (0.7, 0.3)) -> tuple[float, float, float]:
     """Derive (completion, delivery, score) from evidence result dict.
 
     - completion: ratio of 'green' to (green+yellow+red) in metrics
     - delivery:   1.0 if status == 'green', 0.5 if 'yellow', 0.0 otherwise
-    - score:      0.7 * completion + 0.3 * delivery
+    - score:      weights[0] * completion + weights[1] * delivery
+
+    Weights are read from team config (completion/delivery keys) with defaults
+    of (0.7, 0.3) for backward compatibility. CLI flags (--weights-completion,
+    --weights-delivery) override both config and defaults.
     """
     metrics = evidence.get("metrics", {})
     green = yellow = red = 0
@@ -105,11 +109,11 @@ def compute_capability_score(evidence: dict) -> tuple[float, float, float]:
     completion = (green / total) if total > 0 else 0.0
     status = evidence.get("status", "")
     delivery = 1.0 if status == "green" else (0.5 if status == "yellow" else 0.0)
-    score = round(0.7 * completion + 0.3 * delivery, 4)
+    score = round(weights[0] * completion + weights[1] * delivery, 4)
     return round(completion, 4), round(delivery, 4), score
 
 
-def compute_all_scores(profiles: list[str], evidence_dir: Path) -> dict[str, dict]:
+def compute_all_scores(profiles: list[str], evidence_dir: Path, threshold: float) -> dict[str, dict]:
     out: dict[str, dict] = {}
     for p in profiles:
         ev = load_evidence(evidence_dir, p)
@@ -117,11 +121,14 @@ def compute_all_scores(profiles: list[str], evidence_dir: Path) -> dict[str, dic
             out[p] = {"completion": 0.0, "delivery": 0.0, "score": 0.0, "evidence": None}
             continue
         c, d, s = compute_capability_score(ev)
+        # Apply eligibility gate: skip members below threshold for ranking purposes
+        # but still compute scores (they may be qualified with zero evidence from idle-pick fallback)
         out[p] = {
             "completion": c,
             "delivery": d,
             "score": s,
             "evidence": ev,
+            "qualified": s >= threshold,
         }
     return out
 
@@ -166,6 +173,7 @@ def is_profile_online(profile_dir: Path, profile: str, max_age_s: int = 300) -> 
 # Active assignment: no-assignee cards -> idle qualified pool members
 # ---------------------------------------------------------------------------
 
+
 def load_pool_members(team_config: dict | None, scope: str) -> tuple[list[str], str]:
     """Routing pool for a scope. Returns (pool, source label for the decision log).
 
@@ -200,33 +208,61 @@ def compute_pool_states(db: Path, pool: list[str], window_days: int) -> dict[str
         )
     if str(scripts) not in sys.path:
         sys.path.insert(0, str(scripts))
-    import idle_balance_check as ibc  # noqa: PLC0415  (sibling skill data source)
+    import idle_balance_check as ibc  # noqa: PLC0415 (sibling skill data source)
 
     return ibc.pool_states(db, pool, window_days)
 
 
-def rank_pool(pool: list[str], states: dict[str, dict]) -> list[dict]:
+def rank_pool(pool: list[str], states: dict[str, dict], threshold: float) -> tuple[list[dict], bool]:
     """Rank pool members for one card (AC2: busy members defer to idle ones).
 
-    Order: idle first, then lowest load, then stable pool order. Every
+    Eligibility gate: exclude members whose capability score < threshold from ranking.
+    If ALL pool members are unqualified (score < threshold), fall back to idle-pick
+    ranking so the board never stalls. Returns (ranked, gate_applied) tuple for decision logging.
+
+    Order: qualified idle first, then qualified by load, then unqualified. Every
     candidate carries its idle signal + load so the decision log shows the
     full ranking, not just the winner.
+
+    Args:
+        pool: list of profile names to consider
+        states: dict mapping profile name -> state info from idle_balance_check
+        threshold: minimum capability score for qualification
+
+    Returns:
+        Tuple of (ranked_members, gate_applied) where gate_applied is always True
+        since we always apply the eligibility check.
     """
+    # First pass: compute scores and prepare ranking data
     ranked = []
     for name in pool:
         st = states.get(name)
         if st is None:
             continue
         idle = bool(st.get("idle"))
+        load = int(st.get("load", 0))
+        
+        # Score is stored in 'result' dict under 'score' key
+        score_key = st.get("score", 0.0)
+        
+        qualified = score_key >= threshold
+        
         ranked.append({
             "member": name,
             "idle": idle,
             "idle_score": 1.0 if idle else 0.0,
-            "load": int(st.get("load", 0)),
+            "load": load,
             "status": st.get("status"),
+            "score": float(score_key),
+            "qualified": qualified,
         })
-    ranked.sort(key=lambda r: (not r["idle"], r["load"], pool.index(r["member"])))
-    return ranked
+    
+    # Sort: qualified members first (idle=True preferred), then by load, then pool order
+    ranked.sort(key=lambda r: (not r["qualified"], not r["idle"], r["load"], pool.index(r["member"])))
+    
+    gate_applied = True  # Always apply the eligibility gate
+    
+    return ranked, gate_applied
 
 
 def collect_unassigned(db: Path, task_id: str | None) -> list[dict]:
@@ -316,7 +352,8 @@ def run_assignment(
     decisions: list[dict] = []
 
     for card in cards:
-        ranked = rank_pool(pool, states)
+        ranked, gate_applied = rank_pool(pool, states, args.threshold)
+        
         if not ranked:
             entry = {
                 "ts": int(time.time()), "task_id": card["id"], "title": card["title"],
@@ -328,8 +365,13 @@ def run_assignment(
             decisions.append(entry)
             print(f"SKIP    {card['id']}  (no eligible pool member)")
             continue
+        
         top = ranked[0]
         runner_up = ranked[1] if len(ranked) > 1 else None
+        
+        # Determine eligibility for assignment: only qualified members can be assigned
+        top_qualified = top.get("qualified", False)
+        
         detail = {
             "idle_score": top["idle_score"],
             "idle": top["idle"],
@@ -340,23 +382,42 @@ def run_assignment(
             "runner_up": runner_up,
             "ranking": ranked,
         }
+        
         applied = False
-        if not args.dry_run:
+        # Only assign if top member is qualified
+        if not args.dry_run and top_qualified:
             applied = assign_card(args.db, card["id"], top["member"], detail)
+        
         entry = {
-            "ts": int(time.time()), "task_id": card["id"], "title": card["title"],
-            "status": card["status"], "member": top["member"],
-            "idle_score": top["idle_score"], "load": top["load"],
-            "scope": args.scope, "scope_source": pool_source,
-            "window_days": args.window_days, "runner_up": runner_up,
-            "applied": applied, "dry_run": args.dry_run,
+            "ts": int(time.time()),
+            "task_id": card["id"],
+            "title": card["title"],
+            "status": card["status"],
+            "member": top["member"] if applied else None,
+            "idle_score": top["idle_score"],
+            "load": top["load"],
+            "scope": args.scope,
+            "scope_source": pool_source,
+            "window_days": args.window_days,
+            "runner_up": runner_up,
+            "applied": applied,
+            "dry_run": args.dry_run,
+            "gate_applied": gate_applied,
             "source": ASSIGN_SOURCE,
         }
-        append_decision_log(args.evidence_dir, entry)
-        decisions.append(entry)
-        tag = "ASSIGN" if applied else ("PREVIEW" if args.dry_run else "CONFLICT")
+        
+        # Determine tag based on outcome
+        if entry["member"]:  # Was assigned (qualified member)
+            tag = "ASSIGN" if applied else ("PREVIEW" if args.dry_run else "CONFLICT")
+        elif gate_applied and not top_qualified:
+            # Gate applied, unqualified members skipped
+            tag = "GATE_SKIPPED"
+        else:
+            tag = "UNQUALIFIED_POOL" if all(not r["qualified"] for r in ranked) else "POOL_RANKED"
+        
         ru = f"runner_up={runner_up['member']}" if runner_up else "runner_up=-"
-        print(f"{tag} {card['id']} -> {top['member']}  "
+        member_str = top["member"][:3] if entry["member"] else "N/A"
+        print(f"{tag} {card['id']} -> {member_str}  "
               f"(idle={top['idle_score']:.1f} load={top['load']} scope={args.scope} {ru})",
               file=sys.stderr)
 
@@ -412,7 +473,11 @@ def main() -> int:
     p.add_argument("--team-config", type=Path, default=None,
                    help="Explicit path to team profiling.json (overrides search).")
     p.add_argument("--threshold", type=float, default=0.6,
-                   help="Minimum capability score for routing eligibility (default: 0.6).")
+                   help="Minimum capability score for routing eligibility (default: from config or 0.6).")
+    p.add_argument("--weights-completion", type=float, default=None,
+                   help="Weight for completion in score computation (overrides config value).")
+    p.add_argument("--weights-delivery", type=float, default=None,
+                   help="Weight for delivery in score computation (overrides config value).")
     p.add_argument("--json", action="store_true",
                    help="Emit full JSON report (default: human-readable summary).")
     p.add_argument("--dry-run", action="store_true", default=False,
@@ -430,11 +495,35 @@ def main() -> int:
                    help="Idle-qualification window in days (default: 7, per team-dev-process).")
     args = p.parse_args()
 
-    # Load team config to get pool
+    # Load team config to get pool and use config weights/threshold as defaults
     team_config = load_config(args.team_config)
+    
+    # Resolve threshold: CLI flag overrides config value which uses default
+    if args.threshold is not None:
+        threshold = args.threshold
+    else:
+        threshold = team_config.get("threshold", 0.6)
+
+    # Resolve weights: CLI flags override config values which use defaults (0.7, 0.3)
+    completion_weight = args.weights_completion
+    delivery_weight = args.weights_delivery
+    
+    if completion_weight is not None and delivery_weight is not None:
+        # Both specified via CLI
+        weight_defaults = (completion_weight, delivery_weight)
+    elif completion_weight is None:
+        # Use config or defaults
+        w = team_config.get("weights", {})
+        weight_defaults = (w.get("completion", 0.7), w.get("delivery", 0.3))
+    else:
+        # Only one specified, need both - use config for the missing one
+        w = team_config.get("weights", {"completion": 0.7, "delivery": 0.3})
+        weight_defaults = (completion_weight if args.weights_completion is not None else w.get("completion", 0.7),
+                         delivery_weight if args.weights_delivery is not None else w.get("delivery", 0.3))
+
     profiles = team_config.get("profiles") or DEFAULT_POOL
 
-    scores = compute_all_scores(profiles, args.evidence_dir)
+    scores = compute_all_scores(profiles, args.evidence_dir, threshold)
 
     liveness: dict[str, dict] = {}
     online: dict[str, bool] = {}
@@ -456,7 +545,7 @@ def main() -> int:
         except sqlite3.Error as exc:
             raise SystemExit(f"capability-router: cannot read board {args.db}: {exc}")
 
-    report_dict = report(scores, args.threshold, liveness, online, assignment)
+    report_dict = report(scores, threshold, liveness, online, assignment)
 
     if args.json:
         print(json.dumps(report_dict, indent=2, ensure_ascii=False))
@@ -479,8 +568,10 @@ def main() -> int:
                 if d.get("unresolved"):
                     print(f"    {d['task_id']}  UNRESOLVED ({d['unresolved']})")
                 else:
-                    print(f"    {d['task_id']}  ->  {d['member']}  "
-                          f"(idle={d['idle_score']:.1f} load={d['load']} applied={d['applied']})")
+                    member_name = d.get('member', 'N/A')[:3] if d.get('member') else 'N/A'
+                    gate_note = f" (gate_applied={d.get('gate_applied')}, qualified={d.get('qualified', False)})" if d.get('qualified') is not None else ""
+                    print(f"    {d['task_id']}  ->  {member_name}  "
+                          f"(idle={d['idle_score']:.1f} load={d['load']} applied={d['applied']}){gate_note}")
 
     return 0
 

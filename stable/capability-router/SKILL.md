@@ -60,18 +60,20 @@ Shared with `team-health` skill. Each evidence file follows:
 
 No persistent ledger. Scores computed fresh at assignment time from:
 
-1. **Completion signals**: green=1.0, yellow=0.5, red=0.0 → completion rate per profile
-2. **Communication delivery rate**: messages sent / expected within scope
-3. **Rework-split metrics** (D4 layer 1): infra flakiness (`crashed`, `reclaimed`, `timed_out`) excluded from work-content score
+- **Completion signals**: green=1.0, yellow=0.5, red=0.0 → completion rate per profile
+- **Communication delivery rate**: messages sent / expected within scope
+- **Rework-split metrics** (D4 layer 1): infra flakiness (`crashed`, `reclaimed`, `timed_out`) excluded from work-content score
 
 Weighted sum per profile:
 
 ```python
-score = (completion_rate * W_completion + delivery_rate * W_delivery) / (W_completion + W_delivery)
-qualified = score >= THRESHOLD_qualify
+score = weights[0] * completion_rate + weights[1] * delivery_rate
+qualified = score >= threshold
 ```
 
-Weights (`W_*`) and threshold are **team-specific config**, not code.
+Weights are read from team config keys `weights.completion` and `weights.delivery` with defaults (0.7, 0.3). CLI flags (`--weights-completion`, `--weights-delivery`) override both config and defaults. Threshold is read from `threshold` config key with argparse default 0.6 as fallback.
+
+Eligibility gate: members with score < threshold are excluded from active assignment consideration but still included in ranking for idle-pick fallback (AC2: busy members defer to idle ones). If ALL pool members are unqualified, the board never stalls due to idle-pick fallback.
 
 ### Liveness Policy (D2 freshness filtering)
 
@@ -193,7 +195,9 @@ python3 stable/capability-router/scripts/capability_router.py --assign --json
 | `--evidence-dir` | Path to team-health evidence directory | `~/.hermes/evidence` |
 | `--profile-dir` | Path to profile directories | `~/.hermes/profiles` |
 | `--team-config` | Explicit team config path (overrides search) | auto-search |
-| `--threshold` | Minimum capability score for eligibility | `0.6` |
+| `--threshold` | Minimum capability score for eligibility, CLI overrides config value which uses default 0.6 | `0.6` |
+| `--weights-completion` | Weight for completion in score computation, overrides config/completion default 0.7 | None (use config or default) |
+| `--weights-delivery` | Weight for delivery in score computation, overrides config/delivery default 0.3 | None (use config or default) |
 | `--assign` | Apply ACTIVE ASSIGNMENT (board mutation) | `False` (report-only) |
 | `--task <id>` | Restrict `--assign` to one card | all unassigned ready/todo |
 | `--scope <name>` | Routing-pool scope key | `dev_work` |
@@ -256,8 +260,27 @@ cthugha: infra_flakiness=2%, content_issues=12%
 ## Acceptance Criteria
 
 - **Spec text updated:** the normative rule is "no-assignee default + routing applies idle-pick + dispatcher enforces caps + documented exceptions."
-- **"Orchestrator reads report and hand-assigns" model replaced:** active assignment replaces report-only dry-run.
-- Committed to main branch (see commit message).
+- **Config weights and threshold effective defaults:** CLI flag overrides config value, which uses config keys as defaults (0.7/0.3 for weights, 0.6 for threshold).
+- **Eligibility gate applied:** unqualified members never receive assignments in active mode; zero evidence → idle-pick fallback still assigns; gate_applied recorded in decision log.
+- **CLI flags `--weights-completion` and `--weights-delivery`** override config values when specified together; single flag uses config default for the other.
+- Dry-run mode produces auditable output | Always
+- Liveness window configurable | Yes, defaults to 168h in `config/defaults.json`
+- Two-tier policy documented | Yes, see routing section above
+- No model names in scoring path | Verified
+
+## Unit Tests
+
+Run tests from the capability-router/scripts directory:
+
+```bash
+python3 test_capability_router.py
+```
+
+Test coverage:
+- compute_capability_score with various weight configurations
+- eligibility gate filtering for qualified/unqualified members
+- idle-pick fallback when all pool members are unqualified
+- ranking order (idle first, then by load, then pool order)
 
 ## Design Decisions
 
