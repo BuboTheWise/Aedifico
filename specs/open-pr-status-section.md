@@ -61,7 +61,7 @@ who owes the next action and the single rendered action.
 | Bucket | Owes action | Deterministic definition (forge state) | Rendered action (default) |
 |---|---|---|---|
 | `MERGE_CONFLICTS` | us | `mergeable == false` (GitHub computed `false`), non-draft | `Rebase onto <base> / resolve conflicts` |
-| `CI_FAILING` | us (or re-run) | latest check-run set for `head.sha` has ≥1 `conclusion ∈ {failure, action_required, cancelled}` and none `success`-dominant; i.e. not all green | `Fix failing checks / re-run CI` |
+| `CI_FAILING` | us (or re-run) | the latest check-run set for `head.sha` has **≥1** `conclusion ∈ {failure, action_required, cancelled}`. Conclusions `success`, `skipped`, `neutral`, `queued`, `in_progress` do NOT count as failing; if there are no check-runs at all it is `unknown`, not failing. | `Fix failing checks / re-run CI` |
 | `RESPONSE_OVERDUE` | us | the other side's most recent review-or-comment timestamp is newer than our most recent reply, **and** elapsed time > the applicable SLA (§4) | `Reply to <login>'s comment/review (pending <age>)` |
 | `CHANGES_REQUESTED_DEV_WORK` | us | we are the author and a review with `state == CHANGES_REQUESTED` exists that we have not yet addressed by a newer head commit | `Push fix commit for requested changes` |
 | `AWAITING_US_REVIEW` | us | we are the reviewer/owner, a review is requested of us (or no review from us yet) and we have not reviewed, within SLA | `Review <PR>` |
@@ -77,10 +77,10 @@ returns `null` until it computes mergeability; do not infer a conflict from
 reviewer. "Us" = `our_logins`; "other side" = the counterparty (maintainer for
 case A, PR author for case B).
 
-### 3.2 Precedence (first match wins)
+### 3.2 Precedence (classification order, first match wins)
 
 Ordered from highest to lowest; the first bucket whose rule is true is the PR's
-status. This ordering also drives the "needs action today" sort.
+assigned status.
 
 1. `DRAFT_WIP` — if still draft, review-adjacent state is moot; assign early to suppress noise.
 2. `MERGE_CONFLICTS` — hard merge blocker.
@@ -90,6 +90,17 @@ status. This ordering also drives the "needs action today" sort.
 6. `AWAITING_US_REVIEW` — our review is owed (within SLA).
 7. `AWAITING_AUTHOR` — waiting on the other side.
 8. `STALE` — residual low-activity catch-all.
+
+**Classification order vs display order.** The list above is the *classification*
+order (which bucket a PR is assigned). The *display* order — used for the
+"needs action today" list, the bucket summary, and the "All PRs by bucket"
+grouping (§7.2) — is the five action buckets in the same relative order
+(`MERGE_CONFLICTS, CI_FAILING, RESPONSE_OVERDUE, CHANGES_REQUESTED_DEV_WORK,
+AWAITING_US_REVIEW`) **followed by** the wait buckets
+(`AWAITING_AUTHOR, DRAFT_WIP, STALE`). `DRAFT_WIP` is therefore classified first
+(to suppress noise on drafts) but displayed as a low-priority wait bucket after
+`AWAITING_AUTHOR`. This is intentional and the only difference between the two
+orderings.
 
 ### 3.3 Action vs wait
 
@@ -243,11 +254,15 @@ One line per PR:
 
 Rules:
 
-- "Needs action today" lists **only** `action_buckets`, ordered by §3.2
-  precedence then elapsed-time desc. Numbered 1..K. If K == 0, render
+- "Needs action today" lists **every** PR in an `action_buckets` bucket (no
+  cap), ordered by §3.2 precedence; within a bucket, by elapsed time
+  descending (`RESPONSE_OVERDUE` uses `pending_response_hours`; all other
+  buckets use `idle_hours`). Numbered 1..K. If K == 0, render
   `**Needs action today (0):** None — all clear.`
 - "Bucket summary" always lists all eight buckets with counts (zero shown as
-  `0`), in §3.2 precedence order. Bots line only when applicable.
+  `0`), action buckets first (in §3.2 order) then wait buckets
+  (`AWAITING_AUTHOR, DRAFT_WIP, STALE`) per the display order in §3.2. Bots
+  line only when applicable.
 - "All PRs by bucket" groups every PR (action + wait + bots if inline) under
   its bucket header; buckets with 0 PRs are omitted from this grouping (they
   still appear in the summary).
@@ -261,53 +276,67 @@ Rules:
 
 ### 7.3 Mock rendered example
 
-Grounded in live state as of authoring (20 open PRs by BuboTheWise; several
-`mergeable=false`, several Nov-dated, one external COMMENTED review we already
-answered). This is the **expected shape**, not a frozen snapshot — QA compares
-structure, not exact counts.
+Grounded in live state as of authoring (16 in-scope open PRs by BuboTheWise
+plus 2 bot PRs; several `mergeable=false`, several Nov-dated, one external
+COMMENTED review we already answered, one bot PR in an own repo awaiting our
+review). This is the **expected shape and internal consistency**, not a frozen
+snapshot — QA verifies structure and the invariants below, not exact counts:
+
+- `total` = the sum of the eight bucket counts (bot PRs excluded from `total`).
+- "Needs action today (K)" has exactly K items, K = the sum of the five
+  action-bucket counts; every item is in an action bucket.
+- The bucket summary lists all eight buckets in display order (action first,
+  then `AWAITING_AUTHOR, DRAFT_WIP, STALE`), plus the bots line only when > 0.
 
 ```
-## Open PRs (20 total)
+## Open PRs (16 total)
 
-**Needs action today (5):**
-  1. [MERGE_CONFLICTS] NousResearch/hermes-agent #162008 "fix: admission_conflict on idle desktop DM seats —" — BuboTheWise | age 21d | last activity 5d — Action: Rebase onto main / resolve conflicts
-  2. [MERGE_CONFLICTS] MemPalace/mempalace #3166 "fix(mcp): gate add_drawer wing creation and report" — BuboTheWise | age 8d | last activity 8d — Action: Rebase onto develop / resolve conflicts
-  3. [RESPONSE_OVERDUE] NousResearch/hermes-agent #171181 "fix(kanban): resolve per-profile dispatch caps whe" — BuboTheWise | age 5d | last activity 4d — Action: Reply to arkheioncorp's comment (pending 72h, SLA 48h)
-  4. [CHANGES_REQUESTED_DEV_WORK] MemPalace/mempalace #2989 "test(hooks): reap the backgrounded save-hook probe" — BuboTheWise | age 41d | last activity 21d — Action: Push fix commit for requested changes
-  5. [AWAITING_US_REVIEW] BuboTheWise/Pithos #12 "chore: bump deps" — dependabot[bot] | age 2d | last activity 1d — Action: Review #12
+**Needs action today (9):**
+  1. [MERGE_CONFLICTS] MemPalace/mempalace #3004 "Preserve detached second-environment site-packages" — BuboTheWise | age 39d | last activity 21d — Action: Rebase onto develop / resolve conflicts
+  2. [MERGE_CONFLICTS] NousResearch/hermes-agent #161951 "docs(telegram): clarify inline-button reply semantics" — BuboTheWise | age 12d | last activity 12d — Action: Rebase onto main / resolve conflicts
+  3. [MERGE_CONFLICTS] MemPalace/mempalace #3166 "fix(mcp): gate add_drawer wing creation and report" — BuboTheWise | age 8d | last activity 8d — Action: Rebase onto develop / resolve conflicts
+  4. [MERGE_CONFLICTS] NousResearch/hermes-agent #162008 "fix: admission_conflict on idle desktop DM seats —" — BuboTheWise | age 21d | last activity 5d — Action: Rebase onto main / resolve conflicts
+  5. [CI_FAILING] NousResearch/hermes-agent #161279 "fix(image-routing): scope model.supports_vision to" — BuboTheWise | age 23d | last activity 23d — Action: Fix failing checks / re-run CI
+  6. [RESPONSE_OVERDUE] NousResearch/hermes-agent #171181 "fix(kanban): resolve per-profile dispatch caps whe" — BuboTheWise | age 5d | last activity 4d — Action: Reply to arkheioncorp's comment (pending 72h, SLA 48h)
+  7. [RESPONSE_OVERDUE] MemPalace/mempalace #3102 "feat(mcp): expose tunnel endpoints in list_drawers" — BuboTheWise | age 15d | last activity 3d — Action: Reply to mitch's review comment (pending 72h, SLA 48h)
+  8. [CHANGES_REQUESTED_DEV_WORK] MemPalace/mempalace #2989 "test(hooks): reap the backgrounded save-hook probe" — BuboTheWise | age 41d | last activity 21d — Action: Push fix commit for requested changes
+  9. [AWAITING_US_REVIEW] BuboTheWise/Pithos #12 "chore: bump deps" — dependabot[bot] | age 2d | last activity 1d — Action: Review #12
 
 **Bucket summary:**
-  - MERGE_CONFLICTS (6)
+  - MERGE_CONFLICTS (4)
   - CI_FAILING (1)
   - RESPONSE_OVERDUE (2)
-  - CHANGES_REQUESTED_DEV_WORK (2)
+  - CHANGES_REQUESTED_DEV_WORK (1)
   - AWAITING_US_REVIEW (1)
-  - AWAITING_AUTHOR (7)
+  - AWAITING_AUTHOR (5)
   - DRAFT_WIP (1)
   - STALE (1)
   - Bots / dependabot (2)
 
 **All PRs by bucket:**
   [MERGE_CONFLICTS]
-    - NousResearch/hermes-agent #162008 "fix: admission_conflict on idle desktop DM seats —" — BuboTheWise | age 21d | last activity 5d — Action: Rebase onto main / resolve conflicts
-    - MemPalace/mempalace #3166 "fix(mcp): gate add_drawer wing creation and report" — BuboTheWise | age 8d | last activity 8d — Action: Rebase onto develop / resolve conflicts
     - MemPalace/mempalace #3004 "Preserve detached second-environment site-packages" — BuboTheWise | age 39d | last activity 21d — Action: Rebase onto develop / resolve conflicts
-    - …
+    - NousResearch/hermes-agent #161951 "docs(telegram): clarify inline-button reply semantics" — BuboTheWise | age 12d | last activity 12d — Action: Rebase onto main / resolve conflicts
+    - MemPalace/mempalace #3166 "fix(mcp): gate add_drawer wing creation and report" — BuboTheWise | age 8d | last activity 8d — Action: Rebase onto develop / resolve conflicts
+    - NousResearch/hermes-agent #162008 "fix: admission_conflict on idle desktop DM seats —" — BuboTheWise | age 21d | last activity 5d — Action: Rebase onto main / resolve conflicts
   [CI_FAILING]
     - NousResearch/hermes-agent #161279 "fix(image-routing): scope model.supports_vision to" — BuboTheWise | age 23d | last activity 23d — Action: Fix failing checks / re-run CI
   [RESPONSE_OVERDUE]
     - NousResearch/hermes-agent #171181 "fix(kanban): resolve per-profile dispatch caps whe" — BuboTheWise | age 5d | last activity 4d — Action: Reply to arkheioncorp's comment (pending 72h, SLA 48h)
+    - MemPalace/mempalace #3102 "feat(mcp): expose tunnel endpoints in list_drawers" — BuboTheWise | age 15d | last activity 3d — Action: Reply to mitch's review comment (pending 72h, SLA 48h)
   [CHANGES_REQUESTED_DEV_WORK]
     - MemPalace/mempalace #2989 "test(hooks): reap the backgrounded save-hook probe" — BuboTheWise | age 41d | last activity 21d — Action: Push fix commit for requested changes
   [AWAITING_US_REVIEW]
     - BuboTheWise/Pithos #12 "chore: bump deps" — dependabot[bot] | age 2d | last activity 1d — Action: Review #12
   [AWAITING_AUTHOR]
-    - NousResearch/hermes-agent #… — BuboTheWise | … — Action: Waiting on NousResearch maintainer
-    - …
+    - NousResearch/hermes-agent #160580 "fix: keep the gateway alive through desktop restarts" — BuboTheWise | age 44d | last activity 30d — Action: Waiting on NousResearch maintainer
+    - MemPalace/mempalace #2980 "fix: isolate plugin imports from app startup" — BuboTheWise | age 52d | last activity 40d — Action: Waiting on MemPalace maintainer
+    - MemPalace/mempalace #2953 "Add AAAK hook integration for session context" — BuboTheWise | age 61d | last activity 49d — Action: Waiting on MemPalace maintainer
+    - …(2 more)
   [DRAFT_WIP]
-    - MemPalace/mempalace #… — BuboTheWise | … — Action: Awaiting author to mark ready
+    - MemPalace/mempalace #2877 "chore: bump MCP SDK to 1.27.1" — BuboTheWise | age 66d | last activity 55d — Action: Awaiting author to mark ready
   [STALE]
-    - NousResearch/hermes-agent #… — BuboTheWise | … — Action: Nudge author / close if abandoned
+    - NousResearch/hermes-agent #160518 "perf: cut gateway idle CPU by 30%" — BuboTheWise | age 46d | last activity 33d — Action: Nudge author / close if abandoned
 ```
 
 ## 8. Edge Cases
