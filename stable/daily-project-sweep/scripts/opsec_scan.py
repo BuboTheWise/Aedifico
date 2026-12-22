@@ -57,8 +57,10 @@ RETIRED_REPOS = [
 ]
 
 # Escape hatch: case-insensitive path substrings to skip per repo (default empty).
-EXCLUDES: dict[str, list[str]] = {}
-# e.g. {"Pithos": ["tests/h1-checks.bats"]}
+EXCLUDES: dict[str, list[str]] = {
+    "Polygraph": ["tests/test_scorecard_filing.py"],  # intentional hostile-input fixtures; see §10.7 redaction tests
+    "Aedifico": ["team-health/evidence/sweep"],  # machine telemetry quoting violation lines per evidence-emission policy
+}
 
 COMMIT_WINDOW = 20                  # fallback window when the marker is unusable
 STATE_FILE = Path.home() / ".local/state/opsec-scan/state.json"
