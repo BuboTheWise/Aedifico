@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.33
+version: 0.1.34
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -254,11 +254,11 @@ A context death is a **read-discipline defect** when the worker pulled more sour
 - **Turn budget.** A single turn expected to pull >~20K tokens of source into context splits into two steps (or two cards). If you notice you are mid-over-read, stop, dump to a file, and continue from the file.
 
 ### Route by context-size, not just capability (dispatcher, at creation)
-If a card's window-budget estimate (card-lint, v0.1.23) exceeds the weakest tier's window (65,536 tokens on the current small-model fleet), the dispatcher **routes it to the largest-context profile OR splits the card** — never dispatches an over-window card to the weak tier and hopes. A weak-tier context death with no blocker and no bug is a **routing defect**, sibling to TU-6 (cap-signature): fix the routing, don't re-cut-and-retry.
+**Default: make it fit the weakest tier (65,536).** Every profile's context cap is already maxed for its model — there is no headroom to raise, so the only lever is the card. If a card's window-budget estimate (card-lint, v0.1.23) exceeds the weakest tier's window, the author **splits the card until it fits** — each piece must be single-pass executable by the weakest profile. Routing to the largest-context profile is an **explicit exception**, used only when splitting would break the change's coherence (e.g., a hook + its tests + its report that must land as one unit), and it needs a one-line justification on the card. Never dispatch an over-window card to the weak tier and hopes. A weak-tier context death with no blocker and no bug is a **decomposition defect**: fix the decomposition (split until it fits 64K), don't re-cut-and-retry.
 
 ### Hard gate: window-budget verdict line (author + dispatcher)
 Any card whose step list contains a long-running step (battery, full suite, live smoke) or touches >2 files REQUIRES a lint verdict line in the body before dispatch, e.g.:
-`lint: 1 coherent change, ~18 k tokens estimated, route: nyarlathotep (largest context)`
+`lint: 1 coherent change, ~18 k tokens estimated, fits 64K weakest tier (no route)` — the default verdict; a `route: <profile>` line appears ONLY for an explicit split-breaking exception, with its one-line justification
 The dispatcher **rejects to the author** any such card missing the verdict line — no dispatch without it. This is a gate, not a suggestion (v0.1.31).
 
 ## Branch Hygiene
