@@ -1,0 +1,85 @@
+{
+  "workflow": "daily-project-sweep",
+  "split_pattern": "memchorus-pr-collab phase-scoped jobs (t_01014df8)",
+  "current_phase": "phase1",
+  "phases": {
+    "phase1_sync_branch_pr": {
+      "schedule": "0 7 * * * America/Los_Angeles",
+      "last_run": "2026-12-23T15:48:01.690762+00:00",
+      "last_status": "complete",
+      "results": {
+        "sync_check": {
+          "Aedifico": {
+            "behind": 0,
+            "ahead": 0,
+            "action": "none"
+          },
+          "Polygraph": {
+            "behind": 0,
+            "ahead": 0,
+            "action": "none"
+          },
+          "MemChorus": {
+            "behind": 0,
+            "ahead": 0,
+            "action": "none"
+          },
+          "Pithos": {
+            "behind": 3,
+            "ahead": 0,
+            "action": "git pull --ff-only -> 386b7cc"
+          }
+        },
+        "branch_hygiene": {
+          "Aedifico": {
+            "remote_branches": 1,
+            "branches": [
+              "main"
+            ],
+            "verdict": "green"
+          },
+          "MemChorus": {
+            "remote_branches": 1,
+            "branches": [
+              "master"
+            ],
+            "verdict": "green"
+          },
+          "Pithos": {
+            "remote_branches": 1,
+            "branches": [
+              "main"
+            ],
+            "verdict": "green"
+          },
+          "Polygraph": {
+            "remote_branches": 2,
+            "branches": [
+              "main",
+              "scorecard/57562eef1ff4"
+            ],
+            "verdict": "red",
+            "action": "kanban triage card t_1ce9f0f1 (assignee bubo): fold/delete unmerged scorecard commit 9219c16, close PR #39, delete branch"
+          }
+        },
+        "open_prs": {
+          "Aedifico": 0,
+          "MemChorus": 0,
+          "Pithos": 0,
+          "Polygraph": {
+            "count": 1,
+            "detail": "PR #39 scorecard/57562eef1ff4 OPEN \u2014 covered by card t_1ce9f0f1"
+          }
+        }
+      }
+    },
+    "phase2_version_drift_queue_cron": {
+      "schedule": "0 8 * * * America/Los_Angeles",
+      "last_run": null
+    },
+    "phase3_opsec_evidence_report": {
+      "schedule": "0 9 * * * America/Los_Angeles",
+      "last_run": null
+    }
+  }
+}
