@@ -306,13 +306,16 @@ This replaces the previous "orchestrator reads report-only balance report and ha
 
 ## Minimum Power (QRP) — Lowest Power That Makes Contact
 
-The HAM principle: use the lowest power you need to make the contact; never blast high power by default because it's easy. Applied to the pool: **as the BC-250 fleet grows, QRP capacity becomes abundant and high-power capacity is the scarce resource — ration the scarce one.**
+The HAM principle: use the lowest power you need to make the contact; never blast high power by default because it's easy. Power is one weight in the existing dynamic balance (idle-first, load, pool order, caps), not a separate regime — the overall goal is unchanged: most work done, smallest power needed. Applied to the pool: **as the BC-250 fleet grows, QRP capacity becomes abundant and high-power capacity is the scarce resource — ration the scarce one.**
 
 - **Power class is an attribute of the model doing the card, evidence-updated.** QRP class = the smallest model that can make the contact (the BC-250 fleet). Higher classes exist for heavy/detailed work. A member's class follows evidence (first-pass rate, transient failures on scope), never a label.
 - **Assignment: lowest power that makes the contact.** Among qualified idle members, prefer the lowest power class. The atomicity test already constrains cards to the weakest tier; QRP routing extends that from a decomposition constraint to the assignment preference.
 - **Escalation is one step, evidence-driven.** A class that REJECT-loops or transient-fail-spikes on a scope gets one power step up, or a smaller re-cut — never blast high power by default. High power is reserved for heavy/detailed work and for escalation, not routine atomic work.
 - **The meter is the team-health report.** `first_pass_by_profile+model` is the SWR meter: when a class's first-pass on a scope drops, adjust the card (re-cut) or the class (one step up), and log the adjustment as evidence in the balance report.
 - **Growth rule:** every new BC-250 adds QRP capacity. The correct response to fleet growth is decomposing atomic work so the QRP class absorbs it — not re-routing that work to high power. High-power capacity is never scaled up because it's easy; it scales only when a class demonstrably cannot make the contact.
+- **Not a hard rule — a balance against capacity.** The power preference only orders among qualified idle members; the no-idle-while-work-waits rule always wins on capacity. A high-power member never sits idle with ready work queued just to preserve QRP purity.
+- **Efficiency test cuts both ways.** A scope earns a higher class only when the higher class demonstrably beats the QRP class on first-pass quality for that scope over the trailing window — pull the 3090 for real higher-context work, not for every random thing. When the higher class stops buying measurable quality on a scope, that scope de-escalates back to QRP. High power must earn its keep with measured marginal quality, never by habit.
+- **The loop is procedural, not vibes.** The nightly balance report carries each member's power class + load (the meter); the 30-day audit computes first-pass per class per scope and emits rating-change recommendations; the orchestrator applies rating changes in router config and logs an evidence line. Escalation and de-escalation are both one step, both evidence-triggered, both recorded.
 
 ## Canonical Repo Migration & Skill Sync
 
