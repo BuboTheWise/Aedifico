@@ -1,0 +1,36 @@
+{
+  "profile": "sample",
+  "window_days": 14,
+  "input": {
+    "note": "Synthetic 14-day task history for unit tests. One run per entry, in per-task execution order (started_at ascending). completion_stats/first_pass_stats consume exactly this list.",
+    "runs": [
+      {"task_id": "tA", "status": "crashed",  "outcome": "crashed"},
+      {"task_id": "tA", "status": "done",     "outcome": "completed"},
+      {"task_id": "tB", "status": "done",     "outcome": "completed"},
+      {"task_id": "tC", "status": "blocked",  "outcome": "blocked"},
+      {"task_id": "tC", "status": "crashed",  "outcome": "timed_out"},
+      {"task_id": "tC", "status": "review",   "outcome": "review_requested"},
+      {"task_id": "tD", "status": "gave_up",  "outcome": "gave_up"},
+      {"task_id": "tE", "status": "done",     "outcome": "completed"},
+      {"task_id": "tE", "status": "blocked",  "outcome": "blocked"}
+    ]
+  },
+  "expected": {
+    "detail": {
+      "tasks": 5,
+      "final_success": 4,
+      "final_failure": 1,
+      "final_neutral": 0,
+      "run_success": 4,
+      "run_failure": 3,
+      "run_neutral": 2,
+      "first_pass_clean": 2,
+      "first_pass_successful": 4
+    },
+    "metrics": {
+      "completion": "green",
+      "first_pass": "yellow"
+    },
+    "status": "yellow"
+  }
+}
