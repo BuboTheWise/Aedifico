@@ -59,7 +59,7 @@
               "scorecard/57562eef1ff4"
             ],
             "verdict": "red",
-            "action": "kanban triage card t_1ce9f0f1 (assignee bubo): fold/delete unmerged scorecard commit 9219c16, close PR #39, delete branch"
+            "action": "RESOLVED 2026-12-23 by orchestrator: cherry-picked 9219c16 onto main (origin/main=0c6f380, 2c0e4e6 preserved), closed PR #39 (CI 5/5 green), deleted scorecard branch; end state branches=[main], PRs=0 verified vs ORIGIN; card t_1ce9f0f1 done"
           }
         },
         "open_prs": {
@@ -67,11 +67,15 @@
           "MemChorus": 0,
           "Pithos": 0,
           "Polygraph": {
-            "count": 1,
-            "detail": "PR #39 scorecard/57562eef1ff4 OPEN \u2014 covered by card t_1ce9f0f1"
+            "count": 0,
+            "detail": "PR #39 closed after content folded into main (0c6f380); zero open PRs across all 4 own repos"
           }
         }
-      }
+      },
+      "followups": [
+        "scorecard automation root cause: generator left branch+PR instead of direct push \u2014 follow-up requested on card t_1ce9f0f1",
+        "worker sandbox single-query-mode approval question raised by bubo on t_1ce9f0f1 \u2014 user decision, no config changed"
+      ]
     },
     "phase2_version_drift_queue_cron": {
       "schedule": "0 8 * * * America/Los_Angeles",
