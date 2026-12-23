@@ -280,7 +280,7 @@ Test coverage:
 - compute_capability_score with various weight configurations
 - eligibility gate filtering for qualified/unqualified members
 - idle-pick fallback when all pool members are unqualified
-- ranking order (idle first, then by load, then pool order)
+- ranking order (idle first, then by load, then pool order, then lowest power class — HAM minimum-power principle, team-dev-process *Minimum Power (QRP)*: QRP capacity is abundant as the BC-250 fleet grows; high power is the scarce resource, escalated one evidence-driven step at a time, never by default)
 
 ## Design Decisions
 

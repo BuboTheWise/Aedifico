@@ -304,6 +304,16 @@ This replaces the previous "orchestrator reads report-only balance report and ha
 - **Failures surface, never silent:** a failure or uncertainty on any card becomes a **blocked (needs_input/capability) or review card** with the reason — never a silent stall. This includes being *stuck idle while your own queue holds ready work*: that is a flag in the balance report, not a quiet state; the member (or the next assignment) must surface it.
 - **Balance is not a scoreboard:** the check reports state and a recommendation; it does not score members against each other. The evidence line uses the shared schema (`{profile, scope, check, result, time}`) and lands in `team-health/evidence/` like every other health check.
 
+## Minimum Power (QRP) — Lowest Power That Makes Contact
+
+The HAM principle: use the lowest power you need to make the contact; never blast high power by default because it's easy. Applied to the pool: **as the BC-250 fleet grows, QRP capacity becomes abundant and high-power capacity is the scarce resource — ration the scarce one.**
+
+- **Power class is an attribute of the model doing the card, evidence-updated.** QRP class = the smallest model that can make the contact (the BC-250 fleet). Higher classes exist for heavy/detailed work. A member's class follows evidence (first-pass rate, transient failures on scope), never a label.
+- **Assignment: lowest power that makes the contact.** Among qualified idle members, prefer the lowest power class. The atomicity test already constrains cards to the weakest tier; QRP routing extends that from a decomposition constraint to the assignment preference.
+- **Escalation is one step, evidence-driven.** A class that REJECT-loops or transient-fail-spikes on a scope gets one power step up, or a smaller re-cut — never blast high power by default. High power is reserved for heavy/detailed work and for escalation, not routine atomic work.
+- **The meter is the team-health report.** `first_pass_by_profile+model` is the SWR meter: when a class's first-pass on a scope drops, adjust the card (re-cut) or the class (one step up), and log the adjustment as evidence in the balance report.
+- **Growth rule:** every new BC-250 adds QRP capacity. The correct response to fleet growth is decomposing atomic work so the QRP class absorbs it — not re-routing that work to high power. High-power capacity is never scaled up because it's easy; it scales only when a class demonstrably cannot make the contact.
+
 ## Canonical Repo Migration & Skill Sync
 
 When the shared-skill source repo is renamed or superseded by a new canonical repo, migrate all consumers (the canonical repo + every profile's skill copies) per the standing procedure in [`references/canonical-repo-migration.md`](references/canonical-repo-migration.md). The core rules:
