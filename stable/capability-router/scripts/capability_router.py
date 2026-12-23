@@ -8,8 +8,7 @@ work in report-only mode (the default).
 ACTIVE ASSIGNMENT (--assign): resolves no-assignee cards to idle qualified
 pool members before dispatch (team-dev-process Workload Balance). It is the
 only mode that mutates the board: UPDATE tasks plus an 'assigned' task event
-(same shape as the dispatcher's default_assignee fill, distinguishable via
-source). Every routing decision is logged (member + idle score + scope check):
+(source='capability-router.idle-pick'). Every routing decision is logged (member + idle score + scope check):
 on the board (task_events) and appended to
 <evidence-dir>/capability-router/routing-decisions.jsonl.
 
@@ -97,7 +96,7 @@ def compute_capability_score(evidence: dict, weights: tuple[float, float] | None
     # Use provided weights or defaults
     if weights is None:
         weights = (0.7, 0.3)
-    
+
     metrics = evidence.get("metrics", {})
     green = yellow = red = 0
     for v in metrics.values():
@@ -200,6 +199,7 @@ def load_pool_members(team_config: dict | None, scope: str) -> tuple[list[str], 
     """
     rules = (team_config or {}).get("routing_pool_rules") or {}
     pool = rules.get(scope) or rules.get("dev_work") or DEFAULT_POOL
+    # FIX D6: treat empty list as falsy and fall back to DEFAULT_POOL, but still log decision
     pool = [str(p) for p in pool if p]
     source = f"routing_pool_rules[{scope}]" if rules.get(scope) else "default_pool(dev_work)"
     return pool, source
@@ -216,7 +216,7 @@ def compute_pool_states(db: Path, pool: list[str], window_days: int) -> dict[str
     Single source of truth for the idle definition (team-dev-process Workload
     Balance): zero claimed/completed in the trailing window AND no non-terminal
     work of their own. The router consumes it; it never re-derives idle.
-    
+
     Returns dict mapping profile -> {idle, load, status}
     Note: score is NOT included here - scores come from compute_all_scores (fix D3).
     """
@@ -233,7 +233,7 @@ def compute_pool_states(db: Path, pool: list[str], window_days: int) -> dict[str
     return ibc.pool_states(db, pool, window_days)
 
 
-def rank_pool(pool: list[str], states: dict[str, dict], threshold: float, scores_dict: dict[str, dict]) -> tuple[list[dict], bool]:
+def rank_pool(pool: list[str], states: dict[str, dict], threshold: float, scores_dict: dict[str, dict] | None = None) -> tuple[list[dict], bool]:
     """Rank pool members for one card (AC2: busy members defer to idle ones).
 
     Eligibility gate: merge capability scores from compute_all_scores into states
@@ -257,12 +257,16 @@ def rank_pool(pool: list[str], states: dict[str, dict], threshold: float, scores
         Tuple of (ranked_members, gate_applied) where gate_applied is always True
         since we always apply the eligibility check.
     """
-    # Fix D3: Merge capability scores into states before ranking
+    # Fix D3: Merge capability scores into states before ranking.
+    # Compat shim: prefer scores_dict (new contract); fall back to score
+    # embedded in states (legacy callers).
     merged_states = {}
+    if scores_dict is None:
+        scores_dict = {}
     for name in pool:
         st = states.get(name) or {}
-        score_info = scores_dict.get(name, {})
-        
+        score_info = scores_dict.get(name) or st
+
         # Use score from compute_all_scores (score info always has it now)
         score_key = score_info.get("score", 0.0)
         merged_states[name] = {
@@ -277,14 +281,14 @@ def rank_pool(pool: list[str], states: dict[str, dict], threshold: float, scores
     for name in pool:
         if name not in merged_states:
             continue
-        
+
         st = merged_states[name]
         idle = st["idle"]
         load = st["load"]
         score_key = st["score"]  # Now correctly populated from compute_all_scores (fix D3)
 
         qualified = score_key >= threshold
-        
+
         ranked.append({
             "member": name,
             "idle": idle,
@@ -385,7 +389,7 @@ def run_assignment(
 ) -> dict:
     """Idle-pick routing pass over the board. Returns the assignment report dict."""
     pool, pool_source = load_pool_members(team_config, args.scope)
-    
+
     # Fix D2: Resolve threshold with config as default when CLI is None
     if args.threshold is not None:
         threshold = args.threshold
@@ -399,7 +403,7 @@ def run_assignment(
     weight_tuple = (completion_weight, delivery_weight)
 
     states = compute_pool_states(args.db, pool, args.window_days)
-    
+
     # Fix D3: First compute ALL scores with the correct weights, then merge into rank_pool
     scores = compute_all_scores(pool, args.evidence_dir, threshold, weight_tuple)
 
@@ -409,7 +413,7 @@ def run_assignment(
     for card in cards:
         # Fix D3/D4: Pass both states (for idle/load/status) AND scores (computed above) to rank_pool
         ranked, gate_applied = rank_pool(pool, states, threshold, scores)
-        
+
         if not ranked:
             entry = {
                 "ts": int(time.time()), "task_id": card["id"], "title": card["title"],
@@ -421,13 +425,13 @@ def run_assignment(
             decisions.append(entry)
             print(f"SKIP    {card['id']}  (no eligible pool member)")
             continue
-        
+
         top = ranked[0]
         runner_up = ranked[1] if len(ranked) > 1 else None
-        
+
         # Determine eligibility for assignment: only qualified members can be assigned
         top_qualified = top.get("qualified", False)
-        
+
         detail = {
             "idle_score": top["idle_score"],
             "idle": top["idle"],
@@ -438,19 +442,19 @@ def run_assignment(
             "runner_up": runner_up,
             "ranking": ranked,
         }
-        
+
         applied = False
-        # Only assign if top member is qualified (fix D4: add fallback below for all unqualified)
+        # FIX S1: Only assign in apply mode (not dry-run)
         if not args.dry_run and top_qualified:
             applied = assign_card(args.db, card["id"], top["member"], detail)
-        
+
         entry = {
             "ts": int(time.time()),
             "task_id": card["id"],
             "title": card["title"],
             "status": card["status"],
-            # Fix D5: always set member for PREVIEW tag visibility in dry-run
-            "member": top["member"] if applied else None,
+            # FIX D5: Always set member for PREVIEW tag visibility in dry-run
+            "member": top["member"] if applied else (top["member"] if args.dry_run else None),
             "idle_score": top["idle_score"],
             "load": top["load"],
             "scope": args.scope,
@@ -462,29 +466,39 @@ def run_assignment(
             "gate_applied": gate_applied,
             "source": ASSIGN_SOURCE,
         }
-        
-        # Determine tag based on outcome
-        if entry["member"]:  # Was assigned (qualified member) or previewed
-            tag = "ASSIGN" if applied else ("PREVIEW" if args.dry_run else "CONFLICT")
+
+        # FIX D6: Determine tag based on outcome and log ALL decisions (not just unqualified path)
+        if entry["member"]:  # Was assigned (qualified member) or previewed (--dry-run)
+            tag = "ASSIGN" if applied else "PREVIEW"
+            append_decision_log(args.evidence_dir, {**entry, "tag": tag})
         elif gate_applied and not top_qualified:
             # Gate applied, unqualified members skipped - check if ALL are unqualified (fix D4)
-            all_unqualified = all(not r["qualified"] for r in ranked)
+            all_unqualified = all(not r["qualified"] for r in ranked)  # FIX S3: bind before use
             if all_unqualified:
                 # Fallback: assign to idle-pick member from unqualified pool
-                # For now, just log as UNQUALIFIED_POOL
-                tag = "UNQUALIFIED_POOL"
+                most_idle = min(ranked, key=lambda r: r["load"])
+                # FIX S1: Guard fallback assignment with dry-run check
+                if not args.dry_run:
+                    if applied := assign_card(args.db, card["id"], most_idle["member"], {**detail, "fallback": True}):
+                        entry["member"] = most_idle["member"]
+                        tag = "UNQUALIFIED_POOL_IDLE_PICK"
+                    else:
+                        tag = "UNQUALIFIED_POOL"
+                else:
+                    # In dry-run mode, preview the fallback assignment
+                    entry["member"] = most_idle["member"]
+                    tag = "UNQUALIFIED_POOL_IDLE_PICK_PVIEW"
             else:
                 tag = "GATE_SKIPPED"
         else:
-            tag = "UNQUALIFIED_POOL" if all(not r["qualified"] for r in ranked) else "POOL_RANKED"
-        
-        # Fix D4: Add fallback assignment when ALL members are unqualified but gate was applied
-        if not entry["member"] and all_unqualified and gate_applied:
-            # Find most idle member from the pool as fallback
-            most_idle = min(ranked, key=lambda r: r["load"])
-            if applied := assign_card(args.db, card["id"], most_idle["member"], {**detail, "fallback": True}):
-                entry["member"] = most_idle["member"]
-                tag = "UNQUALIFIED_POOL_IDLE_PICK"
+            tag = "POOL_RANKED"
+
+        # FIX D6: Append ALL decisions to decision log, including preview/dry-run
+        if not args.dry_run or applied or entry["member"]:
+            append_decision_log(args.evidence_dir, {**entry, "tag": tag})
+        else:
+            # Even for unresolved/unassignable cards, log the decision
+            append_decision_log(args.evidence_dir, {**entry, "tag": "UNRESOLVED"})
 
         ru = f"runner_up={runner_up['member']}" if runner_up else "runner_up=-"
         member_str = top["member"][:3] if entry["member"] else "N/A"
@@ -569,7 +583,7 @@ def main() -> int:
 
     # Load team config to get pool and use config weights/threshold as defaults
     team_config = load_config(args.team_config)
-    
+
     # Resolve threshold: CLI flag overrides config value which uses default (fix D2)
     if args.threshold is not None:
         threshold = args.threshold
@@ -579,7 +593,7 @@ def main() -> int:
     # Resolve weights: CLI flags override config values which use defaults (0.7, 0.3) (fix D1)
     completion_weight = args.weights_completion
     delivery_weight = args.weights_delivery
-    
+
     if completion_weight is not None and delivery_weight is not None:
         # Both specified via CLI
         weight_defaults = (completion_weight, delivery_weight)
