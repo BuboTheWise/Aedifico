@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sqlite3
 import sys
 import time
@@ -62,6 +63,25 @@ def load_config(path: Path | None) -> dict:
         except Exception:
             continue
     return {}
+
+
+def load_defaults() -> dict:
+    """Read the skill's generic defaults from config/defaults.json.
+
+    That file is JSON with `//` comments (JSONC); comments are stripped
+    before parsing. Returns {} if the file is missing or unparseable, so a
+    skill installed without it still runs.
+    """
+    path = Path(__file__).resolve().parent.parent / "config" / "defaults.json"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    try:
+        data = json.loads(re.sub(r"\s*//.*?$", "", text, flags=re.M))
+    except json.JSONDecodeError:
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 def load_evidence(evidence_dir: Path, profile: str) -> dict:
@@ -233,7 +253,7 @@ def compute_pool_states(db: Path, pool: list[str], window_days: int) -> dict[str
     return ibc.pool_states(db, pool, window_days)
 
 
-def rank_pool(pool: list[str], states: dict[str, dict], threshold: float, scores_dict: dict[str, dict] | None = None) -> tuple[list[dict], bool]:
+def rank_pool(pool: list[str], states: dict[str, dict], threshold: float, scores_dict: dict[str, dict] | None = None, power_classes: dict[str, int] | None = None) -> tuple[list[dict], bool]:
     """Rank pool members for one card (AC2: busy members defer to idle ones).
 
     Eligibility gate: merge capability scores from compute_all_scores into states
@@ -246,12 +266,21 @@ def rank_pool(pool: list[str], states: dict[str, dict], threshold: float, scores
     candidate carries its idle signal + load so the decision log shows the
     full ranking, not just the winner.
 
+    QRP tie-break (team-dev-process "Minimum Power"): members still tied on
+    (qualified, idle, load) are ordered by power class — lowest class wins.
+    Pool roster order remains the final stability fallback, so an empty or
+    all-equal power-class map preserves the pre-QRP ordering exactly.
+
     Args:
         pool: list of profile names to consider
         states: dict mapping profile name -> state info from idle_balance_check
                 {idle, load, status} - note: NO score here (fix D3)
         threshold: minimum capability score for qualification
         scores_dict: dict from compute_all_scores containing per-profile scores
+        power_classes: dict mapping profile name -> power-class ordinal (CONFIG,
+                never hardcoded — see config/defaults.json and the team config
+                ``power_class`` key; 0 = QRP). Members without an entry default
+                to 0 (QRP), so ties between unconfigured members keep pool order.
 
     Returns:
         Tuple of (ranked_members, gate_applied) where gate_applied is always True
@@ -276,6 +305,9 @@ def rank_pool(pool: list[str], states: dict[str, dict], threshold: float, scores
             "score": float(score_key),
         }
 
+    # QRP: power class per member (config-driven; unconfigured -> 0/QRP)
+    pc_map = power_classes or {}
+
     # First pass: rank all members with merged scores
     ranked = []
     for name in pool:
@@ -297,10 +329,12 @@ def rank_pool(pool: list[str], states: dict[str, dict], threshold: float, scores
             "status": st.get("status"),
             "score": float(score_key),
             "qualified": qualified,
+            "power_class": int(pc_map.get(name, 0)),
         })
 
-    # Sort: qualified members first (idle=True preferred), then by load, then pool order
-    ranked.sort(key=lambda r: (not r["qualified"], not r["idle"], r["load"], pool.index(r["member"])))
+    # Sort: qualified members first (idle=True preferred), then by load, then
+    # lowest power class (QRP tie-break), then pool order as stability fallback
+    ranked.sort(key=lambda r: (not r["qualified"], not r["idle"], r["load"], r["power_class"], pool.index(r["member"])))
 
     gate_applied = True  # Always apply the eligibility gate
 
@@ -402,6 +436,16 @@ def run_assignment(
     delivery_weight = args.weights_delivery or w_dict.get("delivery", 0.3)
     weight_tuple = (completion_weight, delivery_weight)
 
+    # QRP tie-break (team-dev-process "Minimum Power"): per-profile power class
+    # as CONFIG, never hardcoded. Team config overrides the skill's generic
+    # defaults (config/defaults.json); unconfigured members default to 0 (QRP),
+    # so an all-equal or absent map keeps pre-QRP ordering.
+    defaults = load_defaults()
+    power_classes = {
+        **dict(defaults.get("power_class") or {}),
+        **dict(team_config.get("power_class") or {}),
+    }
+
     states = compute_pool_states(args.db, pool, args.window_days)
 
     # Fix D3: First compute ALL scores with the correct weights, then merge into rank_pool
@@ -412,7 +456,7 @@ def run_assignment(
 
     for card in cards:
         # Fix D3/D4: Pass both states (for idle/load/status) AND scores (computed above) to rank_pool
-        ranked, gate_applied = rank_pool(pool, states, threshold, scores)
+        ranked, gate_applied = rank_pool(pool, states, threshold, scores, power_classes)
 
         if not ranked:
             entry = {
@@ -436,6 +480,7 @@ def run_assignment(
             "idle_score": top["idle_score"],
             "idle": top["idle"],
             "load": top["load"],
+            "power_class": top["power_class"],
             "scope": args.scope,
             "scope_source": pool_source,
             "window_days": args.window_days,
@@ -457,6 +502,7 @@ def run_assignment(
             "member": top["member"] if applied else (top["member"] if args.dry_run else None),
             "idle_score": top["idle_score"],
             "load": top["load"],
+            "power_class": top["power_class"],
             "scope": args.scope,
             "scope_source": pool_source,
             "window_days": args.window_days,
@@ -499,6 +545,10 @@ def run_assignment(
         else:
             # Even for unresolved/unassignable cards, log the decision
             append_decision_log(args.evidence_dir, {**entry, "tag": "UNRESOLVED"})
+
+        # Every ranked decision (preview, applied, or fallback) lands in the JSON
+        # report too — not just the no-pool-member branch.
+        decisions.append(entry)
 
         ru = f"runner_up={runner_up['member']}" if runner_up else "runner_up=-"
         member_str = top["member"][:3] if entry["member"] else "N/A"

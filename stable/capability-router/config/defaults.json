@@ -2,5 +2,10 @@
   "liveness_hours": 168,           // Default: 7 days before profile considered maybe-gone
   "decay_rate_per_day": 0.02,      // Optional: daily decay multiplier (not used in MVP yet)
   "infra_flakiness_threshold": 50, // Infra failures > this % don't affect content score
-  "routing_pool_boundary": true     // Enforce routing pool rules in reassignment logic
+  "routing_pool_boundary": true,   // Enforce routing pool rules in reassignment logic
+  "power_class": {                 // QRP (HAM minimum power) tier per profile: 0 = QRP (BC-250 fleet), 1+ = larger-model profiles
+    "bubo": 0,                    // BC-250, qwen3.5:9b
+    "cthugha": 1,                 // Arc B390 iGPU tier, larger model
+    "glaux": 0                    // BC-250, qwen3.5:9b
+  }
 }

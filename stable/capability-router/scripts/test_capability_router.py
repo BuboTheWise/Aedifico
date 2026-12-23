@@ -173,6 +173,67 @@ def test_rank_pool_with_zero_score():
     print("✓ test_rank_pool_with_zero_score PASSED")
 
 
+def test_rank_pool_power_class_tie_break():
+    """QRP: tied idle+qualified members resolve to the lowest power class."""
+    pool = ["bubo", "cthugha", "glaux"]
+
+    states = {
+        "bubo": {"idle": True, "load": 0, "score": 0.8},
+        "cthugha": {"idle": True, "load": 0, "score": 0.8},
+        "glaux": {"idle": True, "load": 0, "score": 0.8},
+    }
+
+    # All tied on (qualified, idle, load) -> power class decides.
+    power_classes = {"bubo": 1, "cthugha": 1, "glaux": 0}
+    ranked, gate_applied = rank_pool(pool, states, 0.6, power_classes=power_classes)
+
+    assert gate_applied == True
+    assert ranked[0]["member"] == "glaux", f"Lowest power class should win the tie, got {ranked[0]['member']}"
+    # Equal-class members keep roster order between them (stability fallback)
+    assert [r["member"] for r in ranked[1:]] == ["bubo", "cthugha"]
+    # power_class is recorded per ranked member (decision log field)
+    assert [r["power_class"] for r in ranked] == [0, 1, 1]
+
+    print("✓ test_rank_pool_power_class_tie_break PASSED")
+
+
+def test_rank_pool_power_class_equal_preserves_pool_order():
+    """Config default keeps current behavior when all power classes are equal."""
+    pool = ["bubo", "cthugha", "glaux"]
+
+    states = {
+        "bubo": {"idle": True, "load": 0, "score": 0.8},
+        "cthugha": {"idle": True, "load": 0, "score": 0.8},
+        "glaux": {"idle": True, "load": 0, "score": 0.8},
+    }
+
+    # No power_classes supplied at all -> roster order unchanged
+    ranked, _ = rank_pool(pool, states, 0.6)
+    assert [r["member"] for r in ranked] == pool, f"Expected pool order, got {[r['member'] for r in ranked]}"
+    assert [r["power_class"] for r in ranked] == [0, 0, 0]
+
+    # Explicit all-equal map -> roster order unchanged
+    ranked2, _ = rank_pool(pool, states, 0.6, power_classes={"bubo": 0, "cthugha": 0, "glaux": 0})
+    assert [r["member"] for r in ranked2] == pool
+
+    print("✓ test_rank_pool_power_class_equal_preserves_pool_order PASSED")
+
+
+def test_rank_pool_power_class_is_tie_breaker_only():
+    """QRP class must not override idle/load: an idle class-1 beats a busy class-0."""
+    pool = ["bubo", "glaux"]
+
+    states = {
+        "bubo": {"idle": False, "load": 3, "score": 0.9},   # class 0 but busy
+        "glaux": {"idle": True, "load": 0, "score": 0.8},   # class 1 but idle
+    }
+
+    ranked, _ = rank_pool(pool, states, 0.6, power_classes={"bubo": 0, "glaux": 1})
+    assert ranked[0]["member"] == "glaux", f"Idle/load must outrank power class; got {ranked[0]['member']}"
+
+    print("✓ test_rank_pool_power_class_is_tie_breaker_only PASSED")
+
+
 if __name__ == "__main__":
     # Run all tests
     test_compute_capability_score_with_weights()
@@ -181,6 +242,9 @@ if __name__ == "__main__":
     test_rank_pool_all_unqualified()
     test_rank_pool_mixed_idle_qualified()
     test_rank_pool_with_zero_score()
+    test_rank_pool_power_class_tie_break()
+    test_rank_pool_power_class_equal_preserves_pool_order()
+    test_rank_pool_power_class_is_tie_breaker_only()
     
     print("\n" + "=" * 60)
     print("ALL TESTS PASSED ✓")

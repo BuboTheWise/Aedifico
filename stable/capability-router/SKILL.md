@@ -1,7 +1,7 @@
 ---
 name: capability-router
 description: 'Generic self-improving loop components: evidence schema, scoring rules, liveness windows, two-tier in-flight policy.'
-version: 0.2.0
+version: 0.2.1
 author: BuboTheWise
 license: MIT
 platforms: [linux, macos, windows]
@@ -37,7 +37,7 @@ Orchestration should route by *demonstrated capability* inferred from performanc
 capability-router/
 ├── SKILL.md              # This file — spec + usage docs
 ├── config/
-│   └── defaults.json     # Generic defaults (liveness window, decay rates)
+│   └── defaults.json     # Generic defaults (liveness, decay, QRP power-class map)
 └── scripts/
     └── capability_router.py  # Derive-on-demand scorer + policy logic
 ```
@@ -108,9 +108,10 @@ Recovery: when profile returns and probes turn green, cards resume via normal di
    (`routing_pool_rules` in team config; falls back to the default dev pool), read the
    idle-balance data source (`idle_balance_check.pool_states()` — the same single source
    of truth for "idle" that the sweep reports on), rank pool members
-   (idle first, then lowest load, then stable pool order), and write the decision to the
+   (idle first, then lowest load, then lowest power class — QRP tie-break, then stable
+   pool order), and write the decision to the
    board: `UPDATE tasks SET assignee=…` plus an `assigned` task event carrying the full
-   ranking (member + idle score + scope check + runner-up), source
+   ranking (member + idle score + load + power class + scope check + runner-up), source
    `capability-router.idle-pick`. The write is a single `BEGIN IMMEDIATE` transaction
    with a `WHERE assignee IS NULL` guard, so a concurrent assignment wins cleanly
    instead of clobbering it. Every decision is also appended to
@@ -156,6 +157,7 @@ To adopt the capability-router in your team:
      "weights": {"completion": 0.6, "delivery": 0.4},
      "threshold": 0.7,
      "liveness_hours": 168,
+     "power_class": {"bubo": 0, "cthugha": 1, "glaux": 0},
      "routing_pool_rules": {
        "dev_work": ["bubo", "cthugha", "glaux"],
        "experimental": ["any"]
@@ -163,7 +165,7 @@ To adopt the capability-router in your team:
    }
    ```
 
-3. **Adjust weights/thresholds** in the config file; no code changes needed.
+3. **Adjust weights/thresholds/power-class** in the config file; no code changes needed. Power class is the QRP tie-break (team-dev-process *Minimum Power*): lowest class wins ties among idle, qualified members; unconfigured members default to 0 (QRP).
 
 4. **Verify dry-run output** before enabling cron integration.
 
@@ -210,8 +212,9 @@ python3 stable/capability-router/scripts/capability_router.py --assign --json
 
 Every routing decision (applied, preview, or unresolved) is appended to
 `<evidence-dir>/capability-router/routing-decisions.jsonl` — one JSON line per
-decision with task id, member, idle score, load, scope, scope source, window,
-runner-up, and the full pool ranking. This is the audit trail for AC3.
+decision with task id, member, idle score, load, power class, scope, scope
+source, window, runner-up, and the full pool ranking. This is the audit trail
+for AC3.
 
 ### Output Format
 
@@ -247,6 +250,7 @@ cthugha: infra_flakiness=2%, content_issues=12%
 | Dry-run mode produces auditable output | Always |
 | Liveness window configurable | Yes, defaults to 168h in `config/defaults.json` |
 | Two-tier policy documented | Yes, see routing section above |
+| QRP power-class tie-break | Yes, config-driven (`power_class`); lowest class wins ties; equal classes preserve pool order |
 | No model names in scoring path | Verified |
 
 ## Testing Checklist
@@ -255,6 +259,7 @@ cthugha: infra_flakiness=2%, content_issues=12%
 - [ ] Stale evidence (>168h) excluded from scoring pool
 - [ ] Infra flakiness events (`crashed`, `reclaimed`) don't penalize score
 - [ ] Output respects routing-pool boundaries (no cross-pool reassignment in dry-run)
+- [ ] QRP power-class tie-break: tied idle members of different classes resolve to the lowest class; equal or absent classes preserve pool order
 - [ ] Cron YAML valid: `hermes cron list` shows job
 
 ## Acceptance Criteria
@@ -280,7 +285,7 @@ Test coverage:
 - compute_capability_score with various weight configurations
 - eligibility gate filtering for qualified/unqualified members
 - idle-pick fallback when all pool members are unqualified
-- ranking order (idle first, then by load, then pool order, then lowest power class — HAM minimum-power principle, team-dev-process *Minimum Power (QRP)*: QRP capacity is abundant as the BC-250 fleet grows; high power is the scarce resource, escalated one evidence-driven step at a time, never by default)
+- ranking order (idle first, then by load, then lowest power class — HAM minimum-power principle, team-dev-process *Minimum Power (QRP)*: QRP capacity is abundant as the BC-250 fleet grows; high power is the scarce resource, escalated one evidence-driven step at a time, never by default — pool roster order is the final stability fallback)
 
 ## Design Decisions
 
