@@ -324,6 +324,13 @@ The HAM principle: use the lowest power you need to make the contact; never blas
 - **Nodes come and go; dispositions outlive hardware:** the process tracks profiles, not boxes. Offline/moved/uninstalled workers produce expected connection errors that health absorbs; a node that returns at a new model re-earns its class from fresh evidence. Cross-node teaching flows through the mentorship protocol, so dispositions learned on one system propagate to the fleet.
 - **Failures are first-class evidence:** rework, REJECTs, transient failures and context deaths feed the same `{profile, scope, check, result, time}` schema and the 30-day audit; the audit's output is rating changes applied one step at a time and logged. The loop's goal is variance reduction (reliability) first, power optimization (efficiency) second, and both whenever the evidence supports it.
 
+### Multi-horizon evidence (fast tripwire, slow rating, backoff cadence)
+
+- **One schema, three windows:** the same evidence rows are read through rolling windows — fast (≤48h), medium (7d), slow (30d). Windows are query slices over the one store, never a second database.
+- **Fast horizon is a tripwire with asymmetric authority:** short-window spikes (first-pass collapse, REJECT loops, context deaths) trigger same-day conservative action — fence, re-cut, class downgrade. Fast evidence may ONLY downgrade or fence; upgrades always require slow-window evidence. Asymmetry is deliberate: mistakes in the fast lane cost a day, mistakes in the slow lane cost a rating.
+- **Analysis cadence backs off like a good client:** per-node observation frequency scales with observed instability. Stable nodes double their analysis interval up to a monthly cap; any instability event resets that node to the fastest horizon. Healthy fleet = rare analysis, work stays work; rogue node = tight sampling until it steadies.
+- **Chaos budget:** analysis output is itself work the fleet must absorb. If one cycle proposes more than a couple of rating changes, batch or defer the remainder to the slow horizon, ordered reliability-first. The loop may not generate more chaos than it removes.
+
 ## Canonical Repo Migration & Skill Sync
 
 When the shared-skill source repo is renamed or superseded by a new canonical repo, migrate all consumers (the canonical repo + every profile's skill copies) per the standing procedure in [`references/canonical-repo-migration.md`](references/canonical-repo-migration.md). The core rules:
