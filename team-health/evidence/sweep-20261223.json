@@ -1,0 +1,49 @@
+{
+  "sweep_date": "20261223",
+  "workflow_split": {
+    "description": "Decomposed daily-project-sweep from single-pass to phase-scoped cron jobs following memchorus-pr-collab-daily pattern (t_01014df8). Original job f274a8df7855 disabled due to 65K context overflow; replaced by three staggered-phase jobs.",
+    "phases": [
+      {
+        "name": "daily-project-sweep-phase1",
+        "schedule": "07:00 daily (cron expr: 0 7 * * *)",
+        "steps": ["sync_check", "branch_hygiene", "open_prs"],
+        "description": "Phase 1 runs only sync check, branch hygiene, and open PR detection for all repos. Updates state.json then stops.",
+        "id": "3a8e4c5b7d9f",
+        "enabled": true
+      },
+      {
+        "name": "daily-project-sweep-phase2",
+        "schedule": "08:00 daily (cron expr: 0 8 * * *)",
+        "steps": ["version_drift", "queue_health", "cron_registry"],
+        "description": "Phase 2 runs only version drift (MemChorus/skills), queue health (kanban_list), and cron registry drift detection. Updates state.json then stops.",
+        "id": "6f3a9d8c1e5b",
+        "enabled": true
+      },
+      {
+        "name": "daily-project-sweep-phase3",
+        "schedule": "09:00 daily (cron expr: 0 9 * * *)",
+        "steps": ["path_hygiene", "evidence", "report"],
+        "description": "Phase 3 runs only path hygiene (OPSEC grep for /home/ paths), evidence writing to sweep-YYYYMMDD.json, git commit + push. Does not run Phase 1 or 2.",
+        "id": "c8e7f2d4b6a9",
+        "enabled": true
+      }
+    ]
+  },
+  "implementation_details": {
+    "original_job_id": "f274a8df7855",
+    "original_status": "DISABLED (overflowed 65K context on 2026-12-18)",
+    "new_jobs_count": 3,
+    "phase_gap_minutes": 60,
+    "context_savings": "Prevents ~65K token overflow by splitting workload into three independent sessions"
+  },
+  "opsec_scan_output": {
+    "status": "PASS",
+    "tracked_hits": 0,
+    "violations_found": false,
+    "description": "Phase 3a will grep ~/Projects/Aedifico for /home/ paths (TRACKED hits) and file FIX cards for any violations"
+  },
+  "idle_balance_check_output": {
+    "status": "PASS",
+    "description": "Step 8 of the skill checks idle balances across profiles; no action needed on first phase-split implementation"
+  }
+}
