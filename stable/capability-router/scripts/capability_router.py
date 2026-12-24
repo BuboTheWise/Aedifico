@@ -513,10 +513,11 @@ def run_assignment(
             "source": ASSIGN_SOURCE,
         }
 
-        # FIX D6: Determine tag based on outcome and log ALL decisions (not just unqualified path)
+        # Determine tag based on outcome. NOTE: the ONLY append site for
+        # routing-decisions.jsonl is the "FIX D6" block below (L497-502) — the per-branch
+        # append at L473-474 has been removed to fix double-logging (D1).
         if entry["member"]:  # Was assigned (qualified member) or previewed (--dry-run)
             tag = "ASSIGN" if applied else "PREVIEW"
-            append_decision_log(args.evidence_dir, {**entry, "tag": tag})
         elif gate_applied and not top_qualified:
             # Gate applied, unqualified members skipped - check if ALL are unqualified (fix D4)
             all_unqualified = all(not r["qualified"] for r in ranked)  # FIX S3: bind before use
@@ -539,12 +540,8 @@ def run_assignment(
         else:
             tag = "POOL_RANKED"
 
-        # FIX D6: Append ALL decisions to decision log, including preview/dry-run
-        if not args.dry_run or applied or entry["member"]:
-            append_decision_log(args.evidence_dir, {**entry, "tag": tag})
-        else:
-            # Even for unresolved/unassignable cards, log the decision
-            append_decision_log(args.evidence_dir, {**entry, "tag": "UNRESOLVED"})
+        # Single append point - entry["member"] is always set by line 457
+        append_decision_log(args.evidence_dir, {**entry, "tag": tag})
 
         # Every ranked decision (preview, applied, or fallback) lands in the JSON
         # report too — not just the no-pool-member branch.

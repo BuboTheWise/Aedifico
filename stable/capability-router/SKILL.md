@@ -39,7 +39,8 @@ capability-router/
 ├── config/
 │   └── defaults.json     # Generic defaults (liveness, decay, QRP power-class map)
 └── scripts/
-    └── capability_router.py  # Derive-on-demand scorer + policy logic
+    ├── capability_router.py      # Derive-on-demand scorer + policy logic  
+    └── test_capability_router.py # Integration tests for main() end-to-end flow
 ```
 
 ### Evidence Schema
@@ -71,7 +72,7 @@ score = weights[0] * completion_rate + weights[1] * delivery_rate
 qualified = score >= threshold
 ```
 
-Weights are read from team config keys `weights.completion` and `weights.delivery` with defaults (0.7, 0.3). CLI flags (`--weights-completion`, `--weights-delivery`) override both config and defaults. Threshold is read from `threshold` config key with argparse default 0.6 as fallback.
+Weights are read from team config keys `weights.completion` and `weights.delivery` with defaults (0.7, 0.3). CLI flags (`--weights-completion`, `--weights-delivery`) override both config and defaults. Threshold uses config's `threshold` key; argparse has no default (reads `None`). The router falls back to 0.6 only when config provides no threshold value.
 
 Eligibility gate: members with score < threshold are excluded from active assignment consideration but still included in ranking for idle-pick fallback (AC2: busy members defer to idle ones). If ALL pool members are unqualified, the board never stalls due to idle-pick fallback.
 

@@ -2,6 +2,7 @@
 """Unit tests for capability_router eligibility gate and config weights."""
 
 import json
+import sqlite3
 import tempfile
 from pathlib import Path
 from typing import TypedDict, Any
@@ -14,6 +15,7 @@ from capability_router import (
     compute_capability_score,
     rank_pool,
     load_evidence,
+    main,
 )
 
 
@@ -234,18 +236,181 @@ def test_rank_pool_power_class_is_tie_breaker_only():
     print("✓ test_rank_pool_power_class_is_tie_breaker_only PASSED")
 
 
+
+# ---------------------------------------------------------------------------
+# main() integration tests (D2): end-to-end over a hermetic temp env.
+#
+# Each test builds an isolated environment (temp evidence dir, temp kanban.db,
+# temp profile dir, temp team config) and drives main() through it via sys.argv,
+# so no test reads or mutates the real ~/.hermes state.
+# ---------------------------------------------------------------------------
+
+def _hermetic_env(status_bubo: str = "green", status_cthugha: str = "green",
+                  task_status: str = "ready", assignee: str | None = None):
+    """Build an isolated env for main(). Returns (tmpdir, ev_dir, prof_dir, db, cfg)."""
+    tmpdir = Path(tempfile.mkdtemp(prefix="caprouter_"))
+    ev_dir = tmpdir / "evidence"
+    ev_dir.mkdir()
+    prof_dir = tmpdir / "profiles"
+    for p in ("bubo", "cthugha"):
+        (prof_dir / p / "state").mkdir(parents=True)
+
+    # Evidence files must carry the "result" wrapper for load_evidence().
+    for p, st in (("bubo", status_bubo), ("cthugha", status_cthugha)):
+        payload = {"result": {"status": st, "metrics": {"task_0": st}}}
+        (ev_dir / f"capability-{p}-2026-12-23.json").write_text(json.dumps(payload))
+
+    db = tmpdir / "kanban.db"
+    con = sqlite3.connect(str(db))
+    con.execute(
+        "CREATE TABLE tasks (id INTEGER PRIMARY KEY, title TEXT, status TEXT, "
+        "assignee TEXT, priority INTEGER DEFAULT 0, created_at INTEGER DEFAULT 0)"
+    )
+    con.execute(
+        "CREATE TABLE task_events (task_id TEXT, kind TEXT, payload TEXT, created_at INTEGER)"
+    )
+    con.execute(
+        "INSERT INTO tasks (id, title, status, assignee, priority, created_at) "
+        "VALUES (1, 'integration-card', ?, ?, 1, 0)",
+        (task_status, assignee),
+    )
+    con.commit()
+    con.close()
+
+    cfg = tmpdir / "profiling.json"
+    cfg.write_text(json.dumps({
+        "profiles": ["bubo", "cthugha"],
+        "routing_pool_rules": {"dev_work": ["bubo", "cthugha"]},
+        "threshold": 0.6,
+        "weights": {"completion": 0.7, "delivery": 0.3},
+    }))
+    return tmpdir, ev_dir, prof_dir, db, cfg
+
+
+def _run_main(extra_args: list[str], ev_dir: Path, prof_dir: Path, db: Path, cfg: Path):
+    """Drive main() through a hermetic env; returns its int code (or SystemExit code)."""
+    argv = (
+        ["capability_router.py", "--assign",
+         "--evidence-dir", str(ev_dir),
+         "--profile-dir", str(prof_dir),
+         "--team-config", str(cfg),
+         "--db", str(db)]
+        + list(extra_args)
+    )
+    sys.argv = argv
+    try:
+        return main()
+    except SystemExit as e:
+        return e.code
+
+
+def _card_assignee(db: Path, task_id: int = 1) -> str | None:
+    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    row = con.execute("SELECT assignee FROM tasks WHERE id = ?", (task_id,)).fetchone()
+    con.close()
+    return (row[0] or "").strip() or None
+
+
+def _decision_lines(ev_dir: Path) -> list[dict]:
+    path = ev_dir / "capability-router" / "routing-decisions.jsonl"
+    if not path.exists():
+        return []
+    out = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            out.append(json.loads(line))
+    return out
+
+
+def test_main_integration_qualified():
+    """Qualified pool member -> card assigned, exactly one ASSIGN decision logged."""
+    tmpdir, ev_dir, prof_dir, db, cfg = _hermetic_env("green", "green", "ready", None)
+    code = _run_main([], ev_dir, prof_dir, db, cfg)
+    assert code == 0, f"main() returned {code}"
+    # The unassigned ready card was routed to a qualified pool member.
+    assert _card_assignee(db) in ("bubo", "cthugha"), \
+        f"expected card assigned to bubo/cthugha, got {_card_assignee(db)!r}"
+    lines = _decision_lines(ev_dir)
+    assert len(lines) == 1, f"expected exactly 1 decision line, got {len(lines)}"
+    assert lines[0]["tag"] == "ASSIGN", f"expected tag ASSIGN, got {lines[0].get('tag')!r}"
+
+
+def test_main_integration_unqualified_fallback():
+    """All members unqualified -> D4 idle-pick fallback, exactly one decision logged."""
+    tmpdir, ev_dir, prof_dir, db, cfg = _hermetic_env("red", "red", "ready", None)
+    code = _run_main([], ev_dir, prof_dir, db, cfg)
+    assert code == 0, f"main() returned {code}"
+    lines = _decision_lines(ev_dir)
+    assert len(lines) == 1, f"expected exactly 1 decision line, got {len(lines)}"
+    assert lines[0]["tag"] in ("UNQUALIFIED_POOL_IDLE_PICK", "UNQUALIFIED_POOL"), \
+        f"expected an UNQUALIFIED_POOL* tag, got {lines[0].get('tag')!r}"
+
+
+def test_main_integration_preview():
+    """--dry-run -> PREVIEW decision logged and the board is NOT mutated."""
+    tmpdir, ev_dir, prof_dir, db, cfg = _hermetic_env("green", "green", "ready", None)
+    code = _run_main(["--dry-run"], ev_dir, prof_dir, db, cfg)
+    assert code == 0, f"main() returned {code}"
+    # Dry-run must not write an assignee to the board.
+    assert _card_assignee(db) is None, \
+        f"expected no board mutation in dry-run, got assignee {_card_assignee(db)!r}"
+    lines = _decision_lines(ev_dir)
+    assert len(lines) == 1, f"expected exactly 1 decision line, got {len(lines)}"
+    assert lines[0]["tag"] == "PREVIEW", f"expected tag PREVIEW, got {lines[0].get('tag')!r}"
+    assert lines[0].get("member") in ("bubo", "cthugha"), \
+        "preview should name the would-be assignee"
+
+
+def test_decision_log_writes():
+    """D1: one applied decision produces EXACTLY ONE routing-decisions.jsonl line."""
+    tmpdir, ev_dir, prof_dir, db, cfg = _hermetic_env("green", "green", "ready", None)
+    code = _run_main([], ev_dir, prof_dir, db, cfg)
+    assert code == 0, f"main() returned {code}"
+    path = ev_dir / "capability-router" / "routing-decisions.jsonl"
+    assert path.exists(), "routing-decisions.jsonl was not created"
+    lines = [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    assert len(lines) == 1, \
+        f"D1 double-logging: expected 1 line for 1 decision, got {len(lines)}"
+    entry = json.loads(lines[0])
+    assert entry.get("tag") == "ASSIGN"
+    assert entry.get("task_id") == 1
+
+
+def test_dry_run_no_mutation():
+    """--dry-run must never assign (board untouched), regardless of qualification."""
+    tmpdir, ev_dir, prof_dir, db, cfg = _hermetic_env("green", "green", "ready", None)
+    code = _run_main(["--dry-run"], ev_dir, prof_dir, db, cfg)
+    assert code == 0, f"main() returned {code}"
+    assert _card_assignee(db) is None, "dry-run mutated the board"
+
+
 if __name__ == "__main__":
-    # Run all tests
-    test_compute_capability_score_with_weights()
-    test_compute_capability_score_zero_evidence()
-    test_rank_pool_with_qualified_members()
-    test_rank_pool_all_unqualified()
-    test_rank_pool_mixed_idle_qualified()
-    test_rank_pool_with_zero_score()
-    test_rank_pool_power_class_tie_break()
-    test_rank_pool_power_class_equal_preserves_pool_order()
-    test_rank_pool_power_class_is_tie_breaker_only()
-    
-    print("\n" + "=" * 60)
-    print("ALL TESTS PASSED ✓")
-    print("=" * 60)
+    tests = [
+        test_compute_capability_score_with_weights,
+        test_compute_capability_score_zero_evidence,
+        test_rank_pool_with_qualified_members,
+        test_rank_pool_all_unqualified,
+        test_rank_pool_mixed_idle_qualified,
+        test_rank_pool_with_zero_score,
+        test_rank_pool_power_class_tie_break,
+        test_rank_pool_power_class_equal_preserves_pool_order,
+        test_rank_pool_power_class_is_tie_breaker_only,
+        test_main_integration_qualified,
+        test_main_integration_unqualified_fallback,
+        test_main_integration_preview,
+        test_decision_log_writes,
+        test_dry_run_no_mutation,
+    ]
+    failures = 0
+    for t in tests:
+        try:
+            t()
+            print(f"  PASS  {t.__name__}")
+        except AssertionError as e:
+            failures += 1
+            print(f"  FAIL  {t.__name__}: {e}")
+        except Exception as e:
+            failures += 1
+            print(f"  ERROR {t.__name__}: {type(e).__name__}: {e}")
+    print(f"\n{len(tests) - failures}/{len(tests)} passed")
+    raise SystemExit(1 if failures else 0)
