@@ -1,7 +1,7 @@
 ---
 name: sdlc-review
 description: Review Kanban handoffs and route verified outcomes.
-version: 1.1.2
+version: 1.1.3
 author: Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -17,6 +17,9 @@ environments:
 # SDLC Review Skill
 
 ## Changelog
+
+### v1.1.3 (unreleased)
+- Added workspace-root false-negative pitfall (workers clone into a scratch SUBdirectory; recursive listing before a missing-work verdict). Landed by edification weekly pass 2026-12-24 from unlanded nested-clone worktree drift.
 
 ### v1.1.2 (unreleased)
 - Fold unique rules from divergent `devops/sdlc-review` lineage (v1.1.0 author Jakub Wolniewicz + Hermes Agent) into canonical. The folded content is structurally identical except for metadata updates and minor punctuation normalization.
@@ -173,6 +176,7 @@ Do not edit the implementation while acting as reviewer. Request changes and let
 - **Skipping prior rounds:** Re-review must confirm both the requested corrections and preservation of previously passing behavior.
 - **Using blockers for ordinary rework:** Correctable defects belong in `kanban_request_changes`; reserve `kanban_block` for genuine external blockers or human decisions.
 - **Completing without evidence:** Every approval summary must name the checks or artifacts actually inspected.
+- **Workspace-root false negatives:** Workers clone the repo into a SUBdirectory of the scratch workspace (e.g. `pithos_repo/`), not the workspace root. Before concluding "no git repo" or "missing implementation", list the workspace tree recursively (`find <workspace> -maxdepth 3 -name .git`). A verdict of missing work that contradicts a later observation is a verification error — re-check before escalating.
 
 ## Verification
 
