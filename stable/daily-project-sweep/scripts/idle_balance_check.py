@@ -36,6 +36,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sqlite3
 import sys
 from datetime import datetime, timezone
@@ -45,6 +46,27 @@ DEFAULT_POOL = ["bubo", "cthugha", "glaux"]
 DEFAULT_WINDOW_DAYS = 7
 NON_TERMINAL_STATUSES = ("ready", "running", "todo", "blocked")
 ACTIVITY_KINDS = ("claimed", "completed")
+
+
+def load_router_defaults() -> dict:
+    """Load power_class config from capability-router's defaults.json.
+
+    Reads the ordinal power class per dev-pool profile for QRP metering.
+    Default unconfigured members get power_class=0 (QRP).
+    """
+    # Three levels up: scripts/ -> daily-project-sweep/ -> stable/ (sibling skill dir)
+    path = Path(__file__).resolve().parent.parent.parent / "capability-router" / "config" / "defaults.json"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    try:
+        # Strip // JSONC comments before parsing
+        data = json.loads(re.sub(r"\s*//.*$", "", text, flags=re.M))
+    except json.JSONDecodeError:
+        return {}
+    # Extract power_class mapping or default to empty
+    return data.get("power_class", {})
 
 
 def as_tilde(value: str) -> str:
@@ -183,7 +205,7 @@ def pool_states(db: Path, pool: list[str], window_days: int) -> dict[str, dict]:
     Single source of truth for the idle definition (team-dev-process Workload
     Balance): zero claimed/completed in the trailing window AND no non-terminal
     work of their own. Returns {member: {activity_window, own_queue, load,
-    last_activity, idle, status}}.
+    last_activity, idle, status, power_class}}.
     """
     cutoff = int(datetime.now(timezone.utc).timestamp()) - window_days * 86400
     con = connect_ro(db)
@@ -192,6 +214,15 @@ def pool_states(db: Path, pool: list[str], window_days: int) -> dict[str, dict]:
     finally:
         con.close()
     evaluate(members)
+
+    # Load power_class config from capability-router
+    power_map = load_router_defaults()
+    # Default unconfigured to 0 (QRP), then override from config
+    power_class_func = lambda n: power_map.get(n, 0)
+
+    for name in members:
+        members[name]["power_class"] = power_class_func(name)
+
     return {
         name: {
             "activity_window": m["state"]["activity_window"],
@@ -200,6 +231,7 @@ def pool_states(db: Path, pool: list[str], window_days: int) -> dict[str, dict]:
             "last_activity": m["state"]["last_activity"],
             "idle": m["idle"],
             "status": m["status"],
+            "power_class": m["power_class"],
         }
         for name, m in members.items()
     }
@@ -213,6 +245,11 @@ def build_report(db: Path, pool: list[str], window_days: int, profile: str) -> d
     finally:
         con.close()
     evaluate(members)
+
+    # Load power_class config from capability-router (needed when build_report is used directly)
+    power_map = load_router_defaults()
+    for name in members:
+        members[name]["power_class"] = power_map.get(name, 0)
 
     flagged = [n for n, m in members.items() if m["idle"]]
     reds = [n for n, m in members.items() if m["status"] == "red"]
@@ -255,6 +292,7 @@ def build_report(db: Path, pool: list[str], window_days: int, profile: str) -> d
                         "work_elsewhere": m["work_elsewhere"],
                         "last_activity": m["state"]["last_activity"],
                         "recommendation": m["recommendation"],
+                        "power_class": m["power_class"],
                     }
                     for n, m in members.items()
                 },
@@ -282,7 +320,7 @@ def human_report(report: dict) -> str:
         act = mm["activity_window"]
         q = mm["own_queue"]
         lines.append(
-            f"  {name:<14} {mm['status']:<6} "
+            f"  {name:<14} {mm['status']:<6} class{mm['power_class']} "
             f"activity(7d)=claimed:{act['claimed']},completed:{act['completed']} "
             f"queue=ready:{q['ready']},running:{q['running']},todo:{q['todo']},blocked:{q['blocked']} "
             f"last={mm['last_activity'] or 'never'}"
