@@ -17,3 +17,6 @@ venv/
 .env
 .env.*
 aedifico-report-*.md
+
+# Multi-horizon cadence state (untracked runtime state — multi_horizon.py)
+team-health/evidence/cadence.json
