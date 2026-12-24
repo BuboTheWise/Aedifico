@@ -3,6 +3,8 @@
 daily_team_report.py — generate the team health daily HTML report.
 
 Includes the Open PRs section (implemented in open_pr_fetcher.py).
+Multi-horizon disposition columns (fast/medium/slow) come from multi_horizon.py
+(read-only build_report path; never mutates cadence state or the kanban store).
 Usage:
   python3 daily_team_report.py               # cron job style, reads config  
   python3 daily_team_report.py --no-api       # demo mode with mock data
@@ -14,6 +16,7 @@ Exit: 0 = success, output written; writes to /tmp/daily-report-YYYYMMDD-HHMMSS.h
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import os
 import sys
@@ -25,6 +28,11 @@ SCRIPT = Path(__file__).resolve()
 AEDIFICO_ROOT = SCRIPT.parents[1]  # .../aedifico
 TEAM_HEALTH_DIR = AEDIFICO_ROOT / "team-health"
 CONFIG_PATH = TEAM_HEALTH_DIR / "config" / "open-prs.json"
+
+# Sibling module lives next to this script; make the import cwd-independent.
+if str(SCRIPT.parent) not in sys.path:
+    sys.path.insert(0, str(SCRIPT.parent))
+import multi_horizon  # noqa: E402 — A1 disposition engine (t_3025f0c8 @ 4c7e1d6)
 
 
 def load_config(explicit_path: str | None) -> dict[str, Any]:
@@ -67,6 +75,119 @@ def load_config(explicit_path: str | None) -> dict[str, Any]:
         "include_archived_repos": True,
         "fail_soft_on_api_error": True,
     }
+
+
+# ---------------------------------------------------------------------------
+# Multi-horizon disposition columns (multi_horizon module, A1)
+# ---------------------------------------------------------------------------
+
+DEFAULT_KANBAN_DB_ENV = "HERMES_KANBAN_DB"
+DISPOSITION_STYLES = {
+    "upgrade": ("disp-upgrade", "UPGRADE"),
+    "hold": ("disp-hold", "HOLD"),
+    "downgrade": ("disp-downgrade", "DOWNGRADE"),
+    "fence": ("disp-fence", "FENCE"),
+}
+
+
+def _badge(disposition: str) -> str:
+    cls, label = DISPOSITION_STYLES.get(disposition, ("disp-hold", disposition.upper()))
+    return f'<span class="status-badge {cls}">{label}</span>'
+
+
+def resolve_kanban_db(cfg: dict[str, Any] | None = None) -> Path:
+    """Locate the kanban store: cfg override > $HERMES_KANBAN_DB > ~/.hermes/kanban.db."""
+    if cfg and cfg.get("kanban_db"):
+        return Path(str(cfg["kanban_db"])).expanduser()
+    env = os.environ.get(DEFAULT_KANBAN_DB_ENV)
+    if env:
+        return Path(env).expanduser()
+    return Path.home() / ".hermes" / "kanban.db"
+
+
+def collect_horizon_report(kanban_db: str | Path | None = None, now=None):
+    """Build a READ-ONLY multi-horizon snapshot for the report.
+
+    Uses multi_horizon.build_report() (pure: windows, asymmetric gate,
+    in-memory cadence) instead of run_cycle(), which persists cadence state —
+    the nightly report must never mutate shared state. Returns
+    (report, error); on any failure report is None and error explains why so
+    the rest of the report degrades gracefully instead of crashing.
+    """
+    db = Path(kanban_db) if kanban_db else resolve_kanban_db()
+    try:
+        con = multi_horizon.connect(db)
+    except Exception as exc:  # fail soft: bad path, missing file, unreadable DB
+        return None, f"{type(exc).__name__}: cannot open kanban DB at {db}"
+    try:
+        report = multi_horizon.build_report(
+            con, now or datetime.now(timezone.utc),
+            {"version": 1, "profiles": {}},  # in-memory only; never saved
+            multi_horizon.DEFAULT_CHAOS_BUDGET,
+        )
+        return report, ""
+    except Exception as exc:
+        return None, f"{type(exc).__name__}: horizon evaluation failed ({exc})"
+    finally:
+        con.close()
+
+
+def render_horizon_section(report: dict | None, error: str = "") -> str:
+    """Render the Multi-Horizon Disposition section (fast/medium/slow columns)."""
+    header = '<div class="section-header">Multi-Horizon Disposition</div>'
+
+    if report is None:
+        note = error or "horizon data unavailable"
+        return (f'{header}<p style="color:#c0392b;">⚠ {html.escape(note)}'
+                f' — horizon columns omitted; rest of the report is unaffected.</p>')
+
+    rows = report.get("profiles") or []
+    if not rows:
+        return f'{header}<p>No profiles with recorded runs in the kanban store yet.</p>'
+
+    hours = report.get("windows_hours") or multi_horizon.WINDOW_HOURS
+    head_cols = "".join(
+        f"<th>{h.capitalize()} ({hours[h]}h)</th>" for h in multi_horizon.HORIZONS)
+
+    body_rows = []
+    for row in rows:
+        cells = [f'<td><strong>{html.escape(str(row["profile"]))}</strong></td>']
+        for h in multi_horizon.HORIZONS:
+            ev = row["evaluations"][h]
+            w = row["windows"][h]
+            stats = (f"{w['runs']} runs · first-pass {w['first_pass_rate']:.0%} · "
+                     f"rework {w['rework_rate']:.0%}")
+            reasons = " | ".join(html.escape(r) for r in ev["reasons"])
+            cells.append(
+                f'<td style="text-align:center;" title="{reasons}">'
+                f'{_badge(ev["disposition"])}<br><small>{stats}</small></td>')
+        supported = ", ".join(html.escape(s) for s in row["supported_by"]) or "—"
+        cells.append(
+            f'<td style="text-align:center;">{_badge(row["disposition"])}'
+            f'<br><small>by: {supported}</small></td>')
+        tripwire = "🔔" if row.get("tripwire") else "—"
+        cells.append(f'<td style="text-align:center;">{tripwire}</td>')
+        next_h = row.get("cadence", {}).get("interval_hours", "?")
+        cells.append(f'<td style="text-align:center;">{next_h}h</td>')
+        body_rows.append("<tr>" + "".join(cells) + "</tr>")
+
+    proposals = report.get("proposals") or {}
+
+    def _names(items):
+        return ", ".join(
+            f'{html.escape(str(p["profile"]))} ({p["disposition"]})' for p in items) or "none"
+
+    foot = (f'<p><small>Chaos budget {proposals.get("budget", "?")}: '
+            f'{_names(proposals.get("emit") or [])} emitted; '
+            f'{_names(proposals.get("batched_to_slow") or [])} batched to slow horizon. '
+            f'Upgrades require slow-window evidence (asymmetric-authority gate).</small></p>')
+
+    return f'''{header}
+<table>
+  <tr><th>Profile</th>{head_cols}<th>Final</th><th>Tripwire</th><th>Next check</th></tr>
+  {''.join(body_rows)}
+</table>
+{foot}'''
 
 
 class PRFetcher:
@@ -344,6 +465,10 @@ def generate_html_report(cfg: dict[str, Any]) -> str:
     
     # Create fetcher and get PR section
     fetcher = PRFetcher(cfg)
+
+    # Multi-horizon disposition columns (read-only; fail soft if DB unavailable)
+    horizon_report, horizon_error = collect_horizon_report(cfg.get("kanban_db"))
+    horizon_section = render_horizon_section(horizon_report, horizon_error)
     pr_section = fetcher.generate_section_html()
     
     # Assemble the full report structure
@@ -379,6 +504,10 @@ def generate_html_report(cfg: dict[str, Any]) -> str:
   .pr-item code {{ font-family: monospace; color: #2c3e50; }}
   .pr-item p {{ margin: 8px 0; color: #34495e; }}
   .pr-item small {{ color: #7f8c8d; display: block; margin-top: 6px; }}
+  .disp-upgrade {{ background: #27ae60; color: white; }}
+  .disp-hold {{ background: #7f8c8d; color: white; }}
+  .disp-downgrade {{ background: #e67e22; color: white; }}
+  .disp-fence {{ background: #c0392b; color: white; }}
 </style>
 </head>
 <body>
@@ -386,6 +515,8 @@ def generate_html_report(cfg: dict[str, Any]) -> str:
 <h1>Daily Team Health Report - {today}</h1>
 
 {pr_section}
+
+{horizon_section}
 
 <p style="margin-top: 50px;">Report generated at {datetime.now().strftime("%Y-%m-%d %H:%M UTC")}</p>
 </div>
@@ -401,6 +532,9 @@ def main():
     parser.add_argument("--no-api", action="store_true", help="Demo mode without API calls")
     parser.add_argument("--output", "-o", type=str, help="Write HTML to file instead of stdout")
     parser.add_argument("--pretty", action="store_true", help="Pretty-print (same as no-api for demo)")
+    parser.add_argument("--kanban-db", type=str,
+                        help="Path to kanban DB for horizon columns "
+                             "(default: $HERMES_KANBAN_DB or ~/.hermes/kanban.db)")
     
     args = parser.parse_args()
     cfg = load_config(None)
@@ -408,6 +542,8 @@ def main():
     # Apply overrides from command line
     if args.no_api or args.pretty:
         cfg["no_api"] = True
+    if args.kanban_db:
+        cfg["kanban_db"] = args.kanban_db
     
     html = generate_html_report(cfg)
     
