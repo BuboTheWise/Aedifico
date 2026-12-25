@@ -1,5 +1,9 @@
 # Aedifico
 
+> All buildings must be executed in such a way as to take account of durability, utility, and beauty.
+>
+> — Vitruvius, *De Architectura*, Book I (c. 25 BC)
+
 **Aedifico isn't a knowledge base — it's an immune system for development process.**
 
 It exists to detect and correct patterns before they become systemic debt. Every artifact it produces is designed to *enforce* or *encourage* a positive feedback loop, or to *prevent* a negative one. If an artifact doesn't do either of those things, it's noise — not improvement.
