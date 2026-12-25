@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.38
+version: 0.1.39
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -195,6 +195,8 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 **Spec-first gate:** any new feature or behavior change starts as a `spec:` card that merges on its own. Dev cards cite their spec card. See [development-process](../../development-process/SKILL.md) for detailed development standard, quality gates, and git discipline. "Read the current specs" is one step short of "specs updated and merged before dev starts" — the latter is the gate.
 
 **QA is discrete:** QA / stress / verification is its own card, run as a separate new task in a fresh context (same agent allowed, per Roles) — never concurrent with, or rolled into, the implementation. "Done" requires pasted real output covering the claimed scope — a full test suite green where the project defines one, never a single test on a non-deterministic model.
+
+**Delivery cards need quantitative acceptance gates (v0.1.39 — anchor: Pithos #128 1/2 REWORK t_63956af4, 2026-12-25).** A worker assigned a "merge → origin/main" delivery can pass its own qualitative verification ("all required components present") while replacing origin's file wholesale with a stale-base attachment — silently regressing already-merged fixes. The anchor worker replaced origin's bin/pithos with an old attachment: #130's wiring marker counts fell (BASE_PACKAGES 7→1, pithos_b1_checks 1→0, _run_phase_oneb 2→0) and the worker's grep check confirmed only fragments it had re-added. Rule: every FIX/delivery card whose output must land on origin carries a quantitative marker-count gate in the body — for each protected symbol, `grep -c` count in the new file ≥ count in origin, plus compile and functional checks; the orchestrator re-verifies against origin independently before accepting the completion. "All components present" is never accepted as evidence.
 
 **Stop-and-report:** unexpected outcome, or a fix outside the card's named scope → STOP and file it as a finding. The fix becomes a NEW card (usually `FIX`, sometimes `spec:`) — it is never a side quest inside the current card.
 
