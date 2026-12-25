@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.37
+version: 0.1.38
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -171,6 +171,8 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 - `FIX` — named changes to named files, nothing else.
 - `spec:` — spec/requirements change; must merge before dev cards that depend on it.
 - **Unclear = RUN.** This is the rule that prevents scope drift on small models.
+
+**Maximum viable atomicity is the prevention; re-cut is the fallback (user-confirmed principle, 2026-12-25).** Every card is decomposed to maximum viable atomicity at authoring time — that decomposition is the PRIMARY control that prevents context crashes, not a recovery measure. Re-cutting after a context death is the pragmatic fallback for when prevention failed, and every re-cut is evidence the authoring-time atomicity was under-applied: tighten the card class so the next card of that kind is born atomic. Do not treat re-cut-as-fallback as the design; treat it as the audit that tells you the decomposition rule needs sharpening. Anchor: Pithos #128/#130 (glaux 64K fleet, 2026-12-24) — original cards crashed at 65,041 and 65,506 of 65,536; atomic re-cuts recovered both and the phase-chain flowed without orchestrator intervention.
 
 **Atomicity test (checkable):** a card is atomic only if the **weakest model on the team** can complete it verbatim from its four elements — Objective, Success Criteria, Required Testing, Verification Steps — with **zero unstated context or judgment calls**. If it needs a tradeoff decision, it is not atomic: split it, or write the decision explicitly into the card. Test phrasing: "could the smallest model do this card from the text alone?"
 
