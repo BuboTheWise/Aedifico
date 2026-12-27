@@ -214,7 +214,11 @@ prompt: |
 - If `gh auth` status check fails, halt immediately (no silent failure)
 - Collision lock is hard and phase-scoped: another job may be mid-investigation *in the same phase*; other phases proceed independently
 
-## Shallow clones break local PR diffing
+### Runtime-Probe Interpreter Pitfall (shell python3 ≠ deployed runtime)
+
+The shell `python3` can resolve `mempalace` from a kanban worker's workspace clone (e.g. `~/.hermes/kanban/workspaces/t_*/work/mempalace`) instead of the deployed runtime — version probes then report the clone's version (observed: shell said 3.13.0 while the deployed mempalace-mcp venv had 3.12.0). Any claim about the DEPLOYED runtime (version, import availability, bug reproduction like #3154's ImportError) must be probed with the actual runtime interpreter: `~/.hermes/tools/mempalace-mcp-venv/bin/python`. Empirical check pattern: verify the exact symbol/import the upstream bug cites (`hasattr(module, 'symbol')`, exec the verbatim import line from the cited file) before classifying an upstream issue as affecting us — Docker-image bugs (e.g. ghcr mismatched builds) often do NOT reproduce in our source-consistent install.
+
+### Shallow clones break local PR diffing
 
 Local clones of team repos (e.g. Aedifico) may be shallow: `git merge-base` / three-dot diff against a fetched PR branch fails with "no merge base" even when GitHub shows a clean ahead/behind. Use `gh api repos/{owner}/{repo}/compare/{base}...{head} --jq '{ahead_by,behind_by}'` for the real relationship; fetch the PR head into a local branch for content review.
 
