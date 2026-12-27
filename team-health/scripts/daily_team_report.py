@@ -324,9 +324,14 @@ def generate_open_prs_section(prs: list[dict], cfg: dict, now=None) -> str:
     for pr in prs:
         bucket, action = classify_pr(pr, our_logins, sla, bot_logins, cfg)
         
-        # Edge case: archived repos forced to STALE when include_archived_repos=True
-        if not cfg.get("include_archived_repos", True):
-            repo = pr.get("repo", "")
+        # Edge case: archived repos forced to STALE bucket per config
+        repo = pr.get("repo", "")
+        if cfg.get("include_archived_repos", True):
+            # When include_archived=True, our own archived repos get STALE action
+            if repo in own_repos or any(repo.startswith(r) for r in our_logins):
+                bucket, action = "STALE", f"Nudge author / close if abandoned (repo archived)"
+        elif not cfg.get("include_archived_repos", True):
+            # When include_archived=False, we still want to mark our own repos as STALE for visibility
             if repo in own_repos or any(repo.startswith(r) for r in our_logins):
                 bucket, action = "STALE", f"Nudge author / close if abandoned (repo archived)"
         
@@ -334,8 +339,8 @@ def generate_open_prs_section(prs: list[dict], cfg: dict, now=None) -> str:
             **pr,
             "bucket": bucket,
             "action": action,
-            "direction": "author" if any(login in pr.get("author") for login in our_logins) else 
-                        ("reviewer" if repo in own_repos else None),
+            "direction": ("author" if any(login in pr.get("author", "") for login in our_logins) 
+                          else ("reviewer" if repo in own_repos else None)),
         })
     
     # Count buckets
@@ -512,6 +517,23 @@ class PRFetcher:
                         all_prs.append({**item, "detail": None, "error": "detail fetch failed"})
                         continue
                     
+                    # Normalize GitHub API response to flat keys per D2 spec
+                    # Extract repo from repository.name and author from pull_request.user.login or similar
+                    repo = detail_data.get("repository", {}).get("name", item.get("repo", ""))
+                    author = (detail_data.get("pull_request", {}).get("user", {}).get("login") 
+                               or detail_data.get("author", "") 
+                               or detail_data.get("user", {}).get("login", "")
+                               or "")
+                    mergeable = detail_data.get("mergeable")  # Keep null/true/false as-is
+                    
+                    # Build normalized PR dict with flat keys for classifier
+                    normalized_pr = {
+                        "repo": repo,
+                        "author": author,
+                        "mergeable": mergeable,
+                        **item,  # Preserve original structure for backwards compatibility
+                    }
+                    
                     # Get reviews per §6
                     reviews_url = f"{detail_url}/reviews?per_page=100"
                     reviews_data, _ = self._gh_api(reviews_url) or []
@@ -574,6 +596,35 @@ class PRFetcher:
                 detail_url = f"repos/{item['repository']['name']}/pulls/{num}"
                 detail_data, _ = self._gh_api(detail_url) or {}
                 
+                # Normalize GitHub API response to flat keys per D2 spec
+                if detail_data:
+                    repo = detail_data.get("repository", {}).get("name", item.get("repo", ""))
+                    author = (detail_data.get("pull_request", {}).get("user", {}).get("login")
+                               or detail_data.get("author", "")
+                               or detail_data.get("user", {}).get("login", "")
+                               or "")
+                    mergeable = detail_data.get("mergeable")
+                    
+                    normalized_pr = {
+                        "repo": repo,
+                        "author": author,
+                        "mergeable": mergeable,
+                        **item,
+                    }
+                else:
+                    # Use item's nested fields if available, or empty strings
+                    repo = (item.get("repository", {}).get("name") 
+                               or item.get("repo", ""))
+                    author = (item.get("pull_request", {}).get("user", {}).get("login") 
+                               or item.get("author", "")
+                               or item.get("user", {}).get("login", "")
+                               or "")
+                    normalized_pr = {
+                        "repo": repo,
+                        "author": author,
+                        **item,
+                    }
+
                 reviews_url = f"{detail_url}/reviews?per_page=100"
                 reviews_data, _ = self._gh_api(reviews_url) or []
                 
@@ -585,9 +636,9 @@ class PRFetcher:
                 if head_sha:
                     checks_url = f"repos/{item['repository']['name']}/commits/{head_sha}/check-runs?per_page=100"
                     checks_data, _ = self._gh_api(checks_url) or []
-                
+
                 results.append({
-                    **item,
+                    **normalized_pr,  # Use normalized dict with flat keys
                     "detail": detail_data,
                     "reviews": reviews_data,
                     "comments": comments_data,
