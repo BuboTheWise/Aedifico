@@ -1,6 +1,6 @@
 {
-  "registry_version": "0.1.11",
-  "updated": "2026-12-21",
+  "registry_version": "0.1.12",
+  "updated": "2026-12-27",
   "note": "Canonical INTENT for team-health cron jobs. Live state is queried at runtime (cronjob_manage list per profile); this file is the documented contract the nightly sweep diffs against. OPSEC: no secrets, no absolute home paths, no palace/DB paths, roles not hostnames.",
   "placement_policy": {
     "orchestrator": "Runs on the coordinating profile only. For jobs that write shared global state: kanban board, GitHub remotes, shared evidence dirs, team-wide reports.",
@@ -134,6 +134,16 @@
       "deliver": "local",
       "purpose": "DWR weekly rollup (T2 cadence, DWR epic t_a3923334): runs team-health/scripts/dev_work_report.py --window 7d --weekly --email from the Aedifico clone; himalaya delivery to the dev team email. Job id 45365d42c38b on nyarlathotep.",
       "notes": "Registered 2026-12-14 via hermes cron CLI (card t_56ee3516). Manual-run verified: exit 0 + Sent envelope readback + weekly evidence JSON."
+    },
+    {
+      "name": "aedifico-context-crash-recut",
+      "schedule": "0 5 * * *",
+      "timezone": "America/Los_Angeles",
+      "placement": "orchestrator",
+      "skills": [],
+      "deliver": "local",
+      "purpose": "Automatic context-wall re-cut loop (user rule 2026-12-27: no user gate). Scans the board for cards with 2+ consecutive context-window-full deaths (no blocker, no bug) and re-cuts them into atomic chained cards: one defect group per card, verdict line-1, <4KB (card_lint.py gate), parent-chained when files overlap, tail linked to QA, monolith completed as superseded with full chain manifest. Also enforces the PR review-remediation class rule (3-card chain: triage/address/verify+reply).",
+      "notes": "Registered 2026-12-27 via hermes cron CLI on nyarlathotep. Doctrine: team-dev-process v0.1.41 'Context-Wall Auto-Tuning Loop'. Evidence: team-health/evidence/context-crash-recut.jsonl, committed+pushed by the job. Anchors: t_60c08272 2x + t_f83ceda9 2x context deaths."
     }
   ]
 }

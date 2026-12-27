@@ -1,7 +1,7 @@
 ---
 name: team-cron-registry
 description: Canonical registry of team-health cron jobs — placement policy (orchestrator vs all-members) and drift prevention.
-version: 0.1.10
+version: 0.1.11
 author: BuboTheWise, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -46,7 +46,7 @@ Rules:
 
 ## Current registry
 
-See `config/registry.json` (canonical). Summary as of v0.1.10:
+See `config/registry.json` (canonical). Summary as of registry 0.1.12:
 
 | Job | Schedule (PST) | Placement | Purpose |
 |-----|----------------|-----------|---------|
@@ -61,6 +61,7 @@ See `config/registry.json` (canonical). Summary as of v0.1.10:
 | `dwr-daily-digest` | 07:30 daily | orchestrator | Dev-work-report daily digest (24h window) → dev team email via himalaya |
 | `dwr-weekly-rollup` | 09:00 Mondays | orchestrator | Dev-work-report weekly rollup (7d window) → dev team email via himalaya |
 | `edification-independent-pass` | 04:30 daily | **all-members (by design)** — live on all four team profiles | Independent reflection per profile over own history; orchestrator consolidates (two-tick protocol) |
+| `aedifico-context-crash-recut` | 05:00 daily | orchestrator | Automatic context-wall re-cut loop (user rule 2026-12-27, no user gate): cards with 2+ consecutive context-window-full deaths (no blocker, no bug) are re-cut into atomic chained cards — one defect group per card, verdict line-1, <4KB (card_lint.py), parent-chained on file overlap, tail linked to QA, monolith completed as superseded with chain manifest. Enforces the PR review-remediation class rule (3-card chain). Doctrine: team-dev-process v0.1.41 |
 
 ### Placement history — edification-independent-pass (resolved v0.1.6)
 
@@ -86,6 +87,10 @@ The registry JSON is read by the `daily-project-sweep` cron job (step: cron regi
 - Cron first-call prompt = system + tool schemas + memory + FULL bodies of every skill in the job's skill list. Profile context is pinned (65K for nyarlathotep); a skill rewrite can push the assembled prompt over and kill every run with "Prompt used X of 65536 ... no room". Keep cron job skill lists minimal (one skill); trim with `hermes cron edit <id> --remove-skill <name>` when a job starts failing on context overflow.
 
 ## Changelog
+
+### v0.1.11 (2026-12-27)
+- Registered `aedifico-context-crash-recut` (daily 05:00 PST, orchestrator, local delivery, no skills — self-contained prompt; registry 0.1.12). Automatic context-wall re-cut loop per user rule 2026-12-27: 2+ consecutive context-window-full deaths on a card (no blocker, no bug) → orchestrator auto re-cuts into atomic chained cards (card_lint.py gate, QA tail-link, superseded manifest); NO user gate. Also enforces the PR review-remediation class rule (3-card chain: triage/address/verify+reply). Doctrine: team-dev-process v0.1.41.
+- Reconciles the previously undocumented registry 0.1.11 bump (hermes-install-purity-watchdog entry in registry.json).
 
 ### v0.1.10 (2026-12-17)
 - Registered `memchorus-pr-split-verify` retroactively after nightly-sweep drift finding 2026-12-17 (card t_f6d35a03): live scheduler had 12 jobs vs 11 registry entries; the missing one is a one-shot post-split verification job (`0 9 19 12 *`, America/Los_Angeles, orchestrator, skills `[memchorus-pr-collab]`, deliver local) created 2026-12-16 (job d05283678c78), after registry v0.1.9 was written. Entry follows the existing schema; notes record its one-shot nature and that it should be retired from the registry after its 2026-12-19 run (same pattern as `pending-discussion-health-sink-pattern`, retired in v0.1.5). No live jobs were modified — registry-only change per drift-prevention rule #1.
