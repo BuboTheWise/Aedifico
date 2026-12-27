@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.40
+version: 0.1.41
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -267,6 +267,24 @@ A context death is a **read-discipline defect** when the worker pulled more sour
 Any card whose step list contains a long-running step (battery, full suite, live smoke) or touches >2 files REQUIRES a lint verdict line in the body before dispatch, e.g.:
 `lint: 1 coherent change, ~18 k tokens estimated, fits 64K weakest tier (no route)` — the default verdict; a `route: <profile>` line appears ONLY for an explicit split-breaking exception, with its one-line justification
 The dispatcher **rejects to the author** any such card missing the verdict line — no dispatch without it. This is a gate, not a suggestion (v0.1.31).
+
+## Context-Wall Auto-Tuning Loop (v0.1.41 — anchors: t_60c08272 2×, t_f83ceda9 2×, 2026-12-27)
+
+The decomposition-defect loop runs **automatically, orchestrator-side** — no user gate, no user prompt. User rule (2026-12-27): this tuning loop must be automatic; a user who has to order a re-cut by hand is the loop leaking.
+
+**Trigger (mechanical, orchestrator-side):** a card's diagnostics show **2+ consecutive context-window-full deaths** (error class paraphrased, not verbatim), no blocker, no code bug → decomposition defect (v0.1.21). The orchestrator re-cuts within the same operating cycle — immediately on detection, or via the daily `aedifico-context-crash-recut` cron sweep. Retrying an oversized card burns budget; never re-dispatch the monolith.
+
+**Re-cut shape (both anchor chains):**
+1. **One defect group per card** — the chain, not the card, is the unit of work.
+2. **Parent-chain sequentially** when consecutive cards touch the same files (parent gating enforces order; no parallel race on one file).
+3. Every body: line 1 = lint verdict line, body < 4096 bytes, mechanically checked with `team-health/scripts/card_lint.py` before dispatch — the v0.1.31 dispatcher gate now has a mechanical checker; "reject to author" is enforced by script, not memory.
+4. **Chain tail gates the QA card** (`kanban_link` parent=tail child=QA) — QA never promotes early.
+5. Original monolith completed as **superseded** with the full chain manifest (every new id) in its summary — audit trail preserved, crash evidence not erased.
+6. Assignee invariant: chains stay on the monolith's profile (dev pool).
+
+**Class rule — external PR review remediation** (CHANGES_REQUESTED + open questions): never a monolith (anchor t_f83ceda9: fetch+fix+test+push+reply in one pass = 2× context death). Always a 3-card chain: (1) **triage** — read-only, maps every review item to a checklist entry (fix / decline+reason / needs-user); (2) **address** the checklist on a branch; (3) **verify + reply** — API readback evidence, reply to each reviewer. The triage card is the atomicity valve: it converts unbounded "fix everything" into an enumerated checklist the fix card executes verbatim.
+
+Chain shapes are codified in `templates/card-chain-bodies.md` (v0.1.9).
 
 ## Worker Push Access (approvals.mode)
 

@@ -1,26 +1,26 @@
 {
  "check": "effectiveness-model-attribution",
- "generated_at": 1798301296.90153,
+ "generated_at": 1798388016.6829245,
  "window_days": 14.0,
- "window_start": 1797091696.90153,
+ "window_start": 1797178416.6829245,
  "effectiveness": {
   "bubo": {
-   "done": 103,
-   "first_pass_rate": 0.786,
-   "fail_transient": 18,
-   "fail_content": 10,
-   "runs_per_task": 1.34,
-   "cycle_hours_median": 1.3,
-   "fix_title_density": 0.447
+   "done": 95,
+   "first_pass_rate": 0.779,
+   "fail_transient": 19,
+   "fail_content": 9,
+   "runs_per_task": 1.37,
+   "cycle_hours_median": 1.6,
+   "fix_title_density": 0.453
   },
   "cthugha": {
-   "done": 130,
-   "first_pass_rate": 0.7,
-   "fail_transient": 64,
-   "fail_content": 13,
-   "runs_per_task": 1.74,
-   "cycle_hours_median": 1.7,
-   "fix_title_density": 0.292
+   "done": 110,
+   "first_pass_rate": 0.718,
+   "fail_transient": 45,
+   "fail_content": 11,
+   "runs_per_task": 1.68,
+   "cycle_hours_median": 2.0,
+   "fix_title_density": 0.309
   },
   "default": {
    "done": 1,
@@ -32,31 +32,31 @@
    "fix_title_density": 0.0
   },
   "glaux": {
-   "done": 46,
-   "first_pass_rate": 0.457,
-   "fail_transient": 33,
-   "fail_content": 3,
-   "runs_per_task": 1.85,
-   "cycle_hours_median": 5.1,
-   "fix_title_density": 0.457
+   "done": 52,
+   "first_pass_rate": 0.442,
+   "fail_transient": 42,
+   "fail_content": 6,
+   "runs_per_task": 1.98,
+   "cycle_hours_median": 6.1,
+   "fix_title_density": 0.442
   },
   "grok": {
-   "done": 2,
+   "done": 1,
    "first_pass_rate": 1.0,
    "fail_transient": 0,
    "fail_content": 0,
-   "runs_per_task": 1.5,
+   "runs_per_task": 2.0,
    "cycle_hours_median": 0.0,
    "fix_title_density": 0.0
   },
   "nyarlathotep": {
-   "done": 36,
-   "first_pass_rate": 0.556,
+   "done": 31,
+   "first_pass_rate": 0.484,
    "fail_transient": 35,
    "fail_content": 6,
-   "runs_per_task": 2.28,
-   "cycle_hours_median": 5.0,
-   "fix_title_density": 0.139
+   "runs_per_task": 2.48,
+   "cycle_hours_median": 5.6,
+   "fix_title_density": 0.161
   }
  },
  "profiles": {
@@ -65,12 +65,12 @@
     "model": "qwen3.5:9b",
     "provider": "ollama",
     "endpoint": "http://bubo:11434/v1",
-    "sessions": 154,
-    "api_calls": 7945,
-    "input_tokens": 56580136,
-    "output_tokens": 3309986,
+    "sessions": 149,
+    "api_calls": 7978,
+    "input_tokens": 65264031,
+    "output_tokens": 3396871,
     "first_seen": 1795709698.3873498,
-    "last_seen": 1798296464.6702683
+    "last_seen": 1798387836.1040366
    }
   ],
   "cthugha": [
@@ -78,10 +78,10 @@
     "model": "qwen38-uncensored-mtp:latest",
     "provider": "cthugha",
     "endpoint": "http://cthugha:11434/v1",
-    "sessions": 180,
-    "api_calls": 14828,
-    "input_tokens": 313302736,
-    "output_tokens": 31377515,
+    "sessions": 158,
+    "api_calls": 13767,
+    "input_tokens": 295178287,
+    "output_tokens": 29784602,
     "first_seen": 1795852489.2405941,
     "last_seen": 1798296494.081046
    }
@@ -91,12 +91,12 @@
     "model": "qwen4:35b-a3b-iq2xxs",
     "provider": "ollama",
     "endpoint": "http://glaux:11434/v1",
-    "sessions": 101,
-    "api_calls": 3640,
-    "input_tokens": 59455565,
-    "output_tokens": 8270795,
+    "sessions": 111,
+    "api_calls": 3968,
+    "input_tokens": 65722485,
+    "output_tokens": 9029390,
     "first_seen": 1797034214.6105368,
-    "last_seen": 1798301296.9731
+    "last_seen": 1798387879.5776236
    }
   ],
   "grok": [
@@ -104,23 +104,12 @@
     "model": "grok-4.3",
     "provider": "xai",
     "endpoint": "https://api.x.ai/v1",
-    "sessions": 4,
-    "api_calls": 473,
-    "input_tokens": 9775970,
-    "output_tokens": 158149,
+    "sessions": 2,
+    "api_calls": 456,
+    "input_tokens": 9662895,
+    "output_tokens": 151854,
     "first_seen": 1795413363.5638204,
     "last_seen": 1798042390.910205
-   },
-   {
-    "model": "qwen3.5:9b",
-    "provider": "custom",
-    "endpoint": "http://glaux:11434/v1",
-    "sessions": 1,
-    "api_calls": 1,
-    "input_tokens": 17014,
-    "output_tokens": 30,
-    "first_seen": 1797091989.212056,
-    "last_seen": 1797091989.212056
    }
   ],
   "nyarlathotep": [
@@ -128,58 +117,58 @@
     "model": "qwen4:35b-a3b",
     "provider": "custom",
     "endpoint": "http://localhost:11434/v1",
-    "sessions": 176,
-    "api_calls": 6861,
-    "input_tokens": 84682611,
-    "output_tokens": 11430262,
+    "sessions": 171,
+    "api_calls": 6871,
+    "input_tokens": 83857687,
+    "output_tokens": 11354579,
     "first_seen": 1796667506.4091039,
-    "last_seen": 1798301296.7085145
+    "last_seen": 1798388011.3013852
    }
   ]
  },
  "task_attribution": {
-  "bubo": {
-   "attributed": 99,
-   "unattributed": 4,
+  "cthugha": {
+   "attributed": 95,
+   "unattributed": 12,
    "by_model": {
-    "qwen38-uncensored-mtp:latest": 2,
-    "qwen3.5:9b": 97,
+    "qwen38-uncensored-mtp:latest": 92,
+    "qwen4:35b-a3b": 1,
+    "qwen4:35b-a3b-iq2xxs": 1,
+    "qwen3.5:9b": 2
+   }
+  },
+  "nyarlathotep": {
+   "attributed": 29,
+   "unattributed": 2,
+   "by_model": {
+    "qwen4:35b-a3b": 25,
+    "qwen38-uncensored-mtp:latest": 3,
+    "qwen4:35b-a3b-iq2xxs": 1
+   }
+  },
+  "bubo": {
+   "attributed": 93,
+   "unattributed": 3,
+   "by_model": {
+    "qwen3.5:9b": 92,
+    "qwen38-uncensored-mtp:latest": 1,
     "qwen4:35b-a3b": 1,
     "qwen4:35b-a3b-iq2xxs": 1
    }
   },
-  "cthugha": {
-   "attributed": 104,
-   "unattributed": 20,
-   "by_model": {
-    "qwen38-uncensored-mtp:latest": 102,
-    "qwen4:35b-a3b": 1,
-    "qwen4:35b-a3b-iq2xxs": 1,
-    "qwen3.5:9b": 1
-   }
-  },
-  "nyarlathotep": {
-   "attributed": 34,
-   "unattributed": 2,
-   "by_model": {
-    "qwen4:35b-a3b": 30,
-    "qwen38-uncensored-mtp:latest": 4
-   }
-  },
   "glaux": {
    "attributed": 45,
-   "unattributed": 7,
+   "unattributed": 9,
    "by_model": {
-    "qwen4:35b-a3b-iq2xxs": 40,
-    "qwen3.5:9b": 3,
+    "qwen4:35b-a3b-iq2xxs": 43,
     "qwen38-uncensored-mtp:latest": 2
    }
   },
   "grok": {
-   "attributed": 2,
+   "attributed": 1,
    "unattributed": 0,
    "by_model": {
-    "grok-4.3": 2
+    "grok-4.3": 1
    }
   },
   "default": {
@@ -189,11 +178,11 @@
   }
  },
  "done_14d_by_assignee": {
-  "bubo": 103,
-  "cthugha": 130,
+  "bubo": 95,
+  "cthugha": 110,
   "default": 1,
-  "glaux": 46,
-  "grok": 2,
-  "nyarlathotep": 36
+  "glaux": 52,
+  "grok": 1,
+  "nyarlathotep": 31
  }
 }
