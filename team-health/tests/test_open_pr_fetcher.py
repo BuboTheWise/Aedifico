@@ -6,8 +6,10 @@ Prove all 12 AC9 acceptance criteria end-to-end with pytest via /usr/bin/python3
 """
 from __future__ import annotations
 
+import importlib.util
 import json
 import subprocess
+import sys
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -115,10 +117,26 @@ FIXTURES = {
 }
 
 
+def _load_guardrails():
+    """Share the conftest instance loaded by pytest, or load it for direct execution."""
+    path = Path(__file__).resolve().with_name("conftest.py")
+    module = sys.modules.get("aedifico_team_health_guardrails")
+    if module is not None and Path(getattr(module, "__file__", "")).resolve() == path:
+        return module
+    spec = importlib.util.spec_from_file_location("aedifico_team_health_guardrails", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+run_subprocess_bounded = _load_guardrails().run_subprocess_bounded
+
+
 def run_report(args: list[str]) -> subprocess.CompletedProcess:
     """Run daily_team_report.py with given args."""
     script = Path(__file__).parent.parent / "scripts" / "daily_team_report.py"
-    return subprocess.run(
+    return run_subprocess_bounded(
         ["/usr/bin/python3", str(script)] + args,
         capture_output=True, text=True, timeout=60,
     )
@@ -275,8 +293,14 @@ def generate_open_pr_section_html(config: dict[str, Any]) -> str:
 def test_ac9_1_pytest_runs_via_usrbin_python3():
     """AC 1: pytest runs via /usr/bin/python3 and exits 0."""
     try:
-        result = subprocess.run(
-            ["/usr/bin/python3", "-m", "pytest", str(Path(__file__).parent), "-v", "--tb=short"],
+        tests_dir = Path(__file__).resolve().parent
+        result = run_subprocess_bounded(
+            [
+                "/usr/bin/python3", "-m", "pytest", str(tests_dir), "-v", "--tb=short",
+                # Never recurse into this test or repeat the guardrail tests.
+                "-k", "not test_ac9_1_pytest_runs_via_usrbin_python3",
+                "--ignore", str(tests_dir / "test_resource_guardrails.py"),
+            ],
             capture_output=True, text=True, timeout=120, cwd=Path(__file__).parent.parent,
         )
         
@@ -601,8 +625,11 @@ if __name__ == "__main__":
     
     if len(sys.argv) > 1 and sys.argv[1] == "--pytest":
         # Run via pytest when invoked directly
-        from subprocess import run
-        run(["/usr/bin/python3", "-m", "pytest", str(Path(__file__).parent), "-v"])
+        result = run_subprocess_bounded(
+            ["/usr/bin/python3", "-m", "pytest", str(Path(__file__).parent), "-v"],
+            timeout=600,
+        )
+        sys.exit(result.returncode)
     else:
         # Run all tests sequentially
         print("\n=== Behavioral Tests for Open PRs Fetcher (D9 Fix) ===\n")
