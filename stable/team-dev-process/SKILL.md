@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.39
+version: 0.1.40
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -268,8 +268,13 @@ Any card whose step list contains a long-running step (battery, full suite, live
 `lint: 1 coherent change, ~18 k tokens estimated, fits 64K weakest tier (no route)` — the default verdict; a `route: <profile>` line appears ONLY for an explicit split-breaking exception, with its one-line justification
 The dispatcher **rejects to the author** any such card missing the verdict line — no dispatch without it. This is a gate, not a suggestion (v0.1.31).
 
+## Worker Push Access (approvals.mode)
+
+Hermes default `approvals.mode: smart` + unattended-default-deny BLOCKS `git push` in headless kanban worker sessions ("awaiting push approval per security policy") — nobody is present to approve the prompt, so the unattended deny path resolves it. Worker profiles that push to origin need `approvals.mode: off` (glaux/cthugha/nyarlathotep already had it; bubo lacked it — 4 commits stranded 2026-12-26). Fix per profile: `HERMES_HOME=~/.hermes/profiles/<p> hermes config set approvals.mode off`, then read back config.yaml to verify. Credentials are user-level (gh keyring shared across profiles) — when a worker can't push, suspect the approvals config FIRST, not auth. New worker profiles: set approvals.mode at creation.
+
 ## Branch Hygiene
 
+- **Commit on a named branch, never on a detached HEAD.** `git checkout origin/<branch>` or checking out a SHA detaches HEAD; the commit then lands outside every branch, and `git push origin <branch>` pushes the STALE branch ref and reports "Everything up-to-date" (exit 0) while origin stays stale — a silent success. Before committing: `git status -sb` must show `## <branch>...origin/<branch>`, never `HEAD detached`. After pushing: confirm no ahead count. "Everything up-to-date" right after creating a commit is a red flag, not success.
 - Every card ends in exactly one of: **merged to main**, or **parked as a named, tracked open PR**. For an **upstream third-party repo** (one we do not control), a **complete open PR with green CI is the card's done state** — we do **not** wait for the maintainer to merge and never block the card on "awaiting merge" (see [development-process](../../development-process/SKILL.md) v0.5.3, *Upstream PR submission is complete*).
 - No uncommitted working-tree changes at end of a session; no orphaned local branches that exist in no issue or PR.
 - **Clone from origin; never `git init`.** Workers must obtain the repo via `git clone https://github.com/BuboTheWise/Aedifico.git` (or add origin as a remote to an existing checkout). An initialized scratch repo becomes an orphan root: every branch cut from it has an unrelated history to main, git refuses to merge it ("refusing to merge unrelated histories"), and QA'd work silently strands on the branch. Hit 2026-12-09: four QA'd loop branches stranded until content-integration recovery.
