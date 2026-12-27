@@ -1,7 +1,7 @@
 ---
 name: memchorus-pr-collab
 description: 'General-purpose work intake and PR responsiveness workflow — detect bugs, file issues, track via kanban, handle PRs professionally.'
-version: 1.1.1
+version: 1.1.2
 author: BuboTheWise
 license: MIT
 platforms: [linux, macos, windows]
