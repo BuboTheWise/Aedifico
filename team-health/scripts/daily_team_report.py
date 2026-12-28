@@ -179,16 +179,28 @@ def classify_pr(pr: dict, our_logins: list[str], sla: dict,
         if user_login and created_at:
             ts = parse_github_timestamp(created_at)
             if ts:
-                if user_login in our_logins:
-                    our_last_ts = max(our_last_ts or ts, ts)
-                elif user_login not in our_logins:
+                if user_login not in our_logins:  # Only non-own comments count for pending age
                     other_last_ts = max(other_last_ts or ts, ts)
     
-    # Also consider PR updated_at as baseline activity
-    updated_at = parse_github_timestamp(pr.get("updated_at"))
-    if updated_at:
-        our_last_ts = max(our_last_ts or updated_at, updated_at)
-        other_last_ts = max(other_last_ts or updated_at, updated_at)
+    # For "our" last activity, use reviews and comments from ourselves
+    for review in all_reviews:
+        user_login = review.get("user", {}).get("login", "")
+        submitted_at = review.get("submitted_at")
+        created_at = review.get("created_at")
+        if user_login and (submitted_at or created_at):
+            ts_values = [parse_github_timestamp(submitted_at), parse_github_timestamp(created_at)]
+            ts = max((t for t in ts_values if t), default=None)
+            if ts and user_login in our_logins:
+                our_last_ts = max(our_last_ts or ts, ts)
+    
+    # STALE fallback (§3.1 rule 6): when conversation events are zero, 
+    # use PR updated_at as the baseline for idle calculation (overdue math fix D3)
+    if our_last_ts is None and other_last_ts is None:
+        updated_at = parse_github_timestamp(pr.get("updated_at"))
+        if updated_at:
+            # When there's no conversation activity at all, use updated_at for stale calc
+            our_last_ts = updated_at
+            other_last_ts = updated_at
     
     is_archived = cfg.get("archived", False)
     
