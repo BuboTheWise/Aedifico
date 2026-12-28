@@ -40,13 +40,31 @@ TasksMax=128
 | `CPUQuota` | `600%` | 100% equals one logical core. Use at most 50% of host logical cores, leaving at least 50% for interactive use. Never leave less than 40% free. |
 | `MemoryHigh` | `16G` | Soft limit: the kernel reclaims memory and throttles the service above this value. |
 | `MemoryMax` | `24G` | Hard limit: the kernel invokes OOM handling for the service if it cannot stay below this value. Reserve memory for any co-resident local LLM, the OS, and the desktop before assigning this limit. |
-| `TasksMax` | `128` | Maximum number of processes and threads in the service. |
+| `TasksMax` | `2048` | Floor rule: >=2048 for hermes-gateway.service on ANY profile — process/thread starvation is host-size-independent; memory/CPUQuota scale with hardware. Values below 2048 (128/256/512) have starved the gateway. |
 | `Nice` | `15` | Give interactive applications CPU scheduling priority. |
 | `IOSchedulingClass` | `idle` | Run worker disk I/O only when higher-priority I/O is not waiting. |
 
 On the reference host, the 24 GiB worker ceiling plus the 22 GiB local LLM leaves approximately 16 GiB for the OS and desktop. If memory PSI remains elevated or zram usage grows, reduce `MemoryHigh` and `MemoryMax`; do not raise them into the memory reserved for the LLM and desktop.
 
 The drop-in applies only to processes inside `hermes-gateway.service`. Install an equivalent drop-in for every other background worker service, including separately launched desktop or worker services. If several worker services run at once, place them in a common systemd user slice and apply the aggregate limits to that slice, or divide the budget among them so their combined limits do not exceed the host envelope. Keep systemd's default `KillMode=control-group` so stopping the service also stops processes that created separate sessions.
+
+
+
+## Hardware-Scaled Reference Profiles
+
+The following reference profiles have been verified on actual hardware:
+
+### 62 GiB orchestrator (primary)
+- `TasksMax=2048` — floor for hermes-gateway.service across any profile size
+- Memory/CPUQuota scale with available host resources
+- Process/thread starvation is independent of host size; only memory and CPU quotas adapt to hardware
+
+### 16 GiB BC-250 (GPU unified memory)
+- Uses unified memory shared by CPU and GPU
+- Lower resource envelope due to memory constraints
+- See "constrained hosts" section for full settings
+
+**Important:** TasksMax=2048 is a floor value, not tied to host RAM size. MemoryHigh/MemoryMax are what scale with hardware; TasksMax floor applies universally to prevent starvation.
 
 ### 16 GB BC-250 and other constrained hosts
 

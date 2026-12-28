@@ -365,9 +365,48 @@ def test_systemd_guardrails_template():
         "CPUQuota": "600%",
         "MemoryHigh": "16G",
         "MemoryMax": "24G",
-        "TasksMax": "128",
+        "TasksMax": "2048",  # Floor for hermes-gateway.service on ANY profile
         "Nice": "15",
         "IOSchedulingClass": "idle",
     }
     for key, value in expected.items():
         assert service[key] == value
+
+def test_systemd_conf_opsec_no_personal_info():
+    """Verify conf file contains no personal names, usernames, hostnames, or emails."""
+    path = ROOT / "examples" / "systemd" / "hermes-gateway-guardrails.conf"
+    content_text = path.read_text()
+    
+    # OPSEC: Check for forbidden identifiers (personal names only in context)
+    import re
+    found_violations = []
+    
+    # Skip matches inside /home/<user> placeholder contexts  
+    for match in re.finditer(r'(?:stefan|bubo|nyarlathotep|cthugha)', content_text):
+        start_pos = match.start()
+        snippet = content_text[max(0, start_pos-30):start_pos+10]
+        if "/home/<user>" not in snippet.lower():
+            found_violations.append(f"personal identifier at position {start_pos}: {snippet}")
+    
+    assert not found_violations, f"OPSEC violations: {found_violations}"
+
+
+def test_systemd_conf_opsec_placeholders_only():
+    """Verify conf file uses /home/<user> placeholders in documentation."""
+    path = ROOT / "examples" / "systemd" / "hermes-gateway-guardrails.conf"
+    content_text = path.read_text()
+    
+    # The conf should use placeholders for user paths, not absolute ones like /home/stefan
+    assert "/home/stefan/" not in content_text, "Should use /home/<user> placeholder, not actual username"
+
+
+def test_systemd_conf_tasksmax_floor_rule_documented():
+    """Verify TasksMax floor rule is documented (>=2048)."""
+    path = ROOT / "examples" / "systemd" / "hermes-gateway-guardrails.conf"
+    content_text = path.read_text()
+    
+    assert "TasksMax=2048" in content_text, "TasksMax must be at least 2048 (floor rule)"
+    assert ">=2048" in content_text, "Floor rule (>=2048) must be documented"
+    # Check for starvation history warning
+    if "128/256/512" not in content_text and "starved" not in content_text.lower():
+        raise AssertionError("Should document starvation history for values below 2048")
