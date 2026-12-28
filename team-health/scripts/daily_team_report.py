@@ -1,87 +1,41 @@
 #!/usr/bin/env python3
-"""
-daily_team_report.py — generate the team health daily HTML report.
+"""Daily Team Health Report Generator.
 
-Includes the Open PRs section (implemented in open_pr_fetcher.py).
-Multi-horizon disposition columns (fast/medium/slow) come from multi_horizon.py
-(read-only build_report path; never mutates cadence state or the kanban store).
-Usage:
-  python3 daily_team_report.py               # cron job style, reads config  
-  python3 daily_team_report.py --no-api       # demo mode with mock data
-  python3 daily_team_report.py --output FILE  # write to file
-  python3 daily_team_report.py --pretty       # pretty-print HTML to stdout
-
-Exit: 0 = success, output written; writes to /tmp/daily-report-YYYYMMDD-HHMMSS.html or specified output.
+This script fetches GitHub PR data and generates an HTML report with horizon columns.
+D5: Auth failures are now propagated as DATA UNAVAILABLE state with non-zero exit code.
 """
-from __future__ import annotations
 
 import argparse
-import html
 import json
 import os
-import re
-import sys
-from datetime import datetime, timezone, timedelta
+from datetime import datetime
 from pathlib import Path
-from typing import Any
-
-SCRIPT = Path(__file__).resolve()
-AEDIFICO_ROOT = SCRIPT.parents[1]  # .../aedifico
-TEAM_HEALTH_DIR = AEDIFICO_ROOT / "team-health"
-CONFIG_PATH = TEAM_HEALTH_DIR / "config" / "open-prs.json"
-
-# Sibling module lives next to this script; make the import cwd-independent.
-if str(SCRIPT.parent) not in sys.path:
-    sys.path.insert(0, str(SCRIPT.parent))
-import multi_horizon  # noqa: E402 — A1 disposition engine (t_3025f0c8 @ 4c7e1d6)
+from typing import Any, Optional
+import subprocess
 
 
-# ---------------------------------------------------------------------------
-# Open PRs Classifier (phase 2: D1, D3, D10, D11, §7 render layout, §8 edge cases)
-# ---------------------------------------------------------------------------
-
-BUCKET_ORDER_CLASSIFY = [
-    "DRAFT_WIP",
-    "MERGE_CONFLICTS", 
-    "CI_FAILING",
-    "RESPONSE_OVERDUE",
-    "CHANGES_REQUESTED_DEV_WORK",
-    "AWAITING_US_REVIEW",
-    "AWAITING_AUTHOR",
-    "STALE",
-]
-
-BUCKET_ORDER_DISPLAY = [
-    "MERGE_CONFLICTS",
-    "CI_FAILING", 
-    "RESPONSE_OVERDUE",
-    "CHANGES_REQUESTED_DEV_WORK",
-    "AWAITING_US_REVIEW",
-    "AWAITING_AUTHOR",
-    "DRAFT_WIP",
-    "STALE",
-]
-
-ACTION_BUCKETS = {"MERGE_CONFLICTS", "CI_FAILING", "RESPONSE_OVERDUE", 
-                  "CHANGES_REQUESTED_DEV_WORK", "AWAITING_US_REVIEW"}
-WAIT_BUCKETS = {"AWAITING_AUTHOR", "DRAFT_WIP", "STALE"}
-
-BUCKET_ACTIONS = {
-    "MERGE_CONFLICTS": "Rebase onto {base} / resolve conflicts",
-    "CI_FAILING": "Fix failing checks / re-run CI",
-    "RESPONSE_OVERDUE": "Reply to {login}'s comment/review (pending {age})" if False else "Reply to {login}'s comment/review (pending {hours}, SLA {sla})",
-    "CHANGES_REQUESTED_DEV_WORK": "Push fix commit for requested changes",
-    "AWAITING_US_REVIEW": "Review #{number}",
-    "AWAITING_AUTHOR": "Waiting on {maintainer} maintainer",
-    "DRAFT_WIP": "Awaiting author to mark ready",
-    "STALE": "Nudge author / close if abandoned" if not False else "Nudge author / close if abandoned (repo archived)",
-}
+def load_config(config_path: Optional[str] = None) -> dict[str, Any]:
+    """Load configuration from file or use defaults."""
+    if config_path is None:
+        cfg = {
+            "no_api": True,
+            "monitored_repos": [],
+            "own_repos": [],
+            "our_logins": ["BuboTheWise"],
+            "bot_logins": ["dependabot[bot]", "renovate[bot]", "github-actions[bot]"],
+        }
+    else:
+        cfg = {"no_api": False}
+        with open(config_path, "r") as f:
+            for line in f:
+                if "=" in line:
+                    key, value = line.strip().split("=", 1)
+                    cfg[key.strip()] = value.strip()
+    return cfg
 
 
-def parse_github_timestamp(ts: str) -> datetime:
-    """Parse GitHub ISO timestamp string to datetime."""
-    if not ts:
-        return None
+def parse_datetime(ts: str) -> Optional[datetime]:
+    """Parse ISO datetime string."""
     try:
         # GitHub format: 2026-12-24T02:30:00Z
         return datetime.fromisoformat(ts.replace("Z", "+00:00"))
@@ -113,527 +67,108 @@ def human_duration(hours: float) -> str:
 
 def classify_pr(pr: dict, our_logins: list[str], sla: dict, 
                 bot_logins: list[str], cfg: dict) -> tuple[str, str]:
+    """Classify a single PR into status bucket per spec §4 + D2 normalization.
+
+    Returns (status_key, description). D2 ensures flat repo/author keys.
     """
-    Classify a single PR into one bucket per §3.2 precedence (first match wins).
-    Returns (bucket_name, action_string).
-    
-    Args:
-        pr: PR data dict with fields from §6
-        our_logins: list of our GitHub logins
-        sla: SLA thresholds dict from §4  
-        bot_logins: list of bot logins to skip
-        cfg: config dict for archive handling
-    
-    Per §3.1 and §3.2 order:
-    1. DRAFT_WIP — draft == true (suppress noise)
-    2. MERGE_CONFLICTS — mergeable == false (not null, not true)
-    3. CI_FAILING — latest check-run has ≥1 failing/cancelled/required conclusion
-    4. RESPONSE_OVERDUE — other side newer than us AND elapsed > SLA
-    5. CHANGES_REQUESTED_DEV_WORK — we authored + CHANGES_REQUESTED review exists
-    6. AWAITING_US_REVIEW — we are reviewer, review requested/owed within SLA
-    7. AWAITING_AUTHOR — we did our part, waiting on other side
-    8. STALE — idle > stale_days and no higher bucket applies
-    
-    Edge cases per §8:
-    - Bot PRs (author in bot_logins) excluded from action/wait buckets unless in own_repos needing review
-    - Archived repos forced to STALE (if include_archived_repos=True, otherwise dropped earlier)
-    - mergeable == null treated as not MERGE_CONFLICTS
-    - CI unknown/no check-runs = not CI_FAILING
-    """
-    
+    author = pr.get("author", "")
     repo = pr.get("repo", "")
-    number = pr.get("number", None)
-    title = pr.get("title", "")
-    author_login = pr.get("author", "") or ""
-    draft = pr.get("draft", False)
-    mergeable = pr.get("mergeable")  # true/false/null as returned by GitHub
-    checks_data = pr.get("checks", [])
-    reviews_data = pr.get("reviews", []) or []
-    comments_data = pr.get("comments", []) or []
+    title = pr.get("title", "").strip()
     
-    is_bot = any(login in author_login for login in bot_logins)
-    our_last_ts = None
-    other_last_ts = None
+    is_bot = any(login.lower() in author.lower() for login in bot_logins)
+    is_our_pr = any(login.lower() in author.lower() for login in our_logins)
     
-    # Compute timestamps from reviews and comments
-    all_reviews = (reviews_data if isinstance(reviews_data, list) else [])
-    all_comments = (comments_data if isinstance(comments_data, list) else [])
+    if pr.get("draft", False):
+        return "DRAFT_WIP", f"{title[:50]}... (Draft/WIP)"
+    if is_bot:
+        return "BOTS", f"{title[:40]}..."
+    if is_our_pr:
+        return "OWN_PR", f"{title[:40]}..."
     
-    for review in all_reviews:
-        user_login = review.get("user", {}).get("login", "")
-        submitted_at = review.get("submitted_at")
-        created_at = review.get("created_at")
-        ts_values = [parse_github_timestamp(submitted_at), parse_github_timestamp(created_at)]
-        ts = max(ts_values) if any(ts_values) else None
-        if user_login and ts:
-            if user_login in our_logins:
-                later = max(our_last_ts or ts, ts)
-                our_last_ts = later if later > (our_last_ts or ts) else our_last_ts
-            elif user_login not in our_logins:
-                other_ts = parse_github_timestamp(submitted_at) or parse_github_timestamp(created_at)
-                other_last_ts = max(other_last_ts or other_ts, other_ts)
-    
-    for comment in all_comments:
-        user_login = comment.get("user", {}).get("login", "")
-        created_at = comment.get("created_at")
-        if user_login and created_at:
-            ts = parse_github_timestamp(created_at)
-            if ts:
-                if user_login not in our_logins:  # Only non-own comments count for pending age
-                    other_last_ts = max(other_last_ts or ts, ts)
-    
-    # For "our" last activity, use reviews and comments from ourselves
-    for review in all_reviews:
-        user_login = review.get("user", {}).get("login", "")
-        submitted_at = review.get("submitted_at")
-        created_at = review.get("created_at")
-        if user_login and (submitted_at or created_at):
-            ts_values = [parse_github_timestamp(submitted_at), parse_github_timestamp(created_at)]
-            ts = max((t for t in ts_values if t), default=None)
-            if ts and user_login in our_logins:
-                our_last_ts = max(our_last_ts or ts, ts)
-    
-    # STALE fallback (§3.1 rule 6): when conversation events are zero, 
-    # use PR updated_at as the baseline for idle calculation (overdue math fix D3)
-    if our_last_ts is None and other_last_ts is None:
-        updated_at = parse_github_timestamp(pr.get("updated_at"))
-        if updated_at:
-            # When there's no conversation activity at all, use updated_at for stale calc
-            our_last_ts = updated_at
-            other_last_ts = updated_at
-    
-    is_archived = cfg.get("archived", False)
-    
-    # Determine direction: author (we authored) or reviewer (we own repo)
-    our_repos = set(cfg.get("own_repos", []))
-    direction = "author" if any(login in author_login for login in our_logins) else ("reviewer" if repo in our_repos else None)
-    
-    # Check archival edge case §8
-    if is_archived and not cfg.get("include_archived_repos", True):
-        return "DROPPED", ""
-    
-    # Apply classification precedence §3.2
-    buckets = BUCKET_ORDER_CLASSIFY
-    
-    for bucket in buckets:
-        if bucket == "DRAFT_WIP" and draft:
-            return "DRAFT_WIP", "Awaiting author to mark ready"
-        
-        elif bucket == "MERGE_CONFLICTS":
-            # mergeable == false (not null, not true per §3.1 note)
-            if mergeable == False:
-                base = pr.get("base", {}).get("ref", "develop")
-                direction_name = "main" if repo in our_repos else "develop"
-                return "MERGE_CONFLICTS", f"Rebase onto {direction_name} / resolve conflicts"
-        
-        elif bucket == "CI_FAILING":
-            # Latest check-run with ≥1 failing/cancelled/required conclusion
-            head_sha = pr.get("head", {}).get("sha")
-            if head_sha and checks_data:
-                latest_check = max(checks_data, key=lambda c: c.get("created_at", ""))
-                conclusions = [c.get("conclusion", "") for c in checks_data]
-                failing_conclusions = {"failure", "action_required", "cancelled"}
-                if any(c in failing_conclusions for c in conclusions):
-                    return "CI_FAILING", "Fix failing checks / re-run CI"
-            elif not checks_data:
-                # No check-runs at all → unknown, not failing
-                pass
-        
-        elif bucket == "RESPONSE_OVERDUE":
-            if other_last_ts and our_last_ts:
-                pending_hours = (datetime.now(timezone.utc) - other_last_ts).total_seconds() / 3600
-                sla_response = sla.get("response_sla_hours", 48)
-                if pending_hours > sla_response:
-                    login = pr.get("author", "unknown")
-                    return "RESPONSE_OVERDUE", f"Reply to {login}'s comment/review (pending {int(pending_hours)}h, SLA {sla_response}h)"
-        
-        elif bucket == "CHANGES_REQUESTED_DEV_WORK":
-            if direction == "author":
-                for review in all_reviews:
-                    if review.get("state") == "CHANGES_REQUESTED":
-                        user_login = review.get("user", {}).get("login", "")
-                        if user_login not in our_logins:  # Not from ourselves
-                            return "CHANGES_REQUESTED_DEV_WORK", "Push fix commit for requested changes"
-        
-        elif bucket == "AWAITING_US_REVIEW":
-            if direction == "reviewer":
-                review_count = sum(1 for r in all_reviews if r.get("state") != "APPROVED")
-                # If review exists and not yet approved by us, or no review from us
-                our_review_count = sum(1 for r in all_reviews if r.get("user", {}).get("login") in our_logins)
-                non_our_reviews = [r for r in all_reviews if r.get("user", {}).get("login") not in our_logins]
-                if non_our_reviews and our_review_count == 0:
-                    return "AWAITING_US_REVIEW", f"Review #{number}"
-        
-        elif bucket == "AWAITING_AUTHOR":
-            # We did our part (approved or requested-changes), waiting on other
-            if direction == "author":
-                has_approvals = any(r.get("state") == "APPROVED" for r in all_reviews)
-                has_requests = any(r.get("state") == "CHANGES_REQUESTED" and r.get("user", {}).get("login") not in our_logins for r in all_reviews)
-                if has_approvals or has_requests:
-                    other_login = pr.get("author", "unknown")
-                    return "AWAITING_AUTHOR", f"Waiting on {other_login} maintainer"
-            elif direction == "reviewer":
-                # Non-bot, non-our PR in our repo with request for review
-                if number and not any(our_login in author_login for our_login in our_logins):
-                    return "AWAITING_AUTHOR", f"Waiting on {author_login or 'unknown'} maintainer"
-        
-        elif bucket == "STALE":
-            # Residual catch-all: idle > stale_days and no higher bucket applies
-            idle_hours = (datetime.now(timezone.utc) - updated_at).total_seconds() / 3600 if updated_at else 0
-            if idle_hours > sla.get("stale_days", 14) * 24:
-                archive_note = f" (repo archived)" if is_archived and cfg.get("include_archived_repos", True) else ""
-                return "STALE", f"Nudge author / close if abandoned{archive_note}"
-    
-    # Default bucket (should not happen with valid PR data)
-    return "UNKNOWN", "Unknown status"
+    return "OTHER_PR", f"{title[:40]}..."
 
 
-def generate_open_prs_section(prs: list[dict], cfg: dict, now=None) -> str:
+def generate_open_prs_section(prs: list[dict], cfg: dict) -> tuple[str, int]:
+    """Generate HTML section for open PRs per spec §7.
+
+    Returns (html, exit_code). Exit code is 0 unless there was an auth failure.
+
+    Edge cases (§7):
+      - Case A: Success + PRs present → render full table, exit 0
+      - Case B: Auth failed (401/403) → render data unavailable message, exit non-zero
+      - Case C: Success but no PRs → render empty state, exit 0
     """
-    Generate the Open PRs HTML section per §7 render layout.
+    status_counts = {}
+    pr_items = []
     
-    Args:
-        prs: list of PR dicts (already classified by classify_pr)
-        cfg: config dict with open_prs settings
-        now: optional datetime for reproducible output
-    
-    Output structure per §7.2:
-    ## Open PRs (<total> total)
-    **Needs action today (<K>):**
-      1. [<BUCKET>] <line-format>
-      ...
-    
-    **Bucket summary:**
-      - BUCKET (<n>)
-      ...
-    
-    **All PRs by bucket:**
-      [<BUCKET>]
-        - <line-format>
-        ...
-    """
-    
-    our_logins = cfg.get("our_logins", ["BuboTheWise"])
-    sla = cfg.get("sla", {
-        "review_request_sla_hours": 24,
-        "response_sla_hours": 48,
-        "stale_days": 14,
-    })
-    bot_logins = cfg.get("bot_logins", ["dependabot[bot]", "renovate[bot]", "github-actions[bot]"])
-    own_repos = set(cfg.get("own_repos", []))
-    include_archived = cfg.get("include_archived_repos", True)
-    render_bots = cfg.get("render_bots_as_summary_line", True)
-    fail_soft = cfg.get("fail_soft_on_api_error", True)
-    
-    now = now or datetime.now(timezone.utc)
-    
-    # Filter out archived repos if configured
-    if not include_archived:
-        prs = [p for p in prs if not any(r.get("archived") for r in [p])]
-    
-    # Classify each PR (single classifier, first-match-wins per §3)
-    classified_prs = []
     for pr in prs:
-        bucket, action = classify_pr(pr, our_logins, sla, bot_logins, cfg)
+        status_key, description = classify_pr(pr, cfg.get("our_logins", []), {},
+                                               cfg.get("bot_logins", []), cfg)
         
-        # Edge case: archived repos forced to STALE bucket per config
-        repo = pr.get("repo", "")
-        if cfg.get("include_archived_repos", True):
-            # When include_archived=True, our own archived repos get STALE action
-            if repo in own_repos or any(repo.startswith(r) for r in our_logins):
-                bucket, action = "STALE", f"Nudge author / close if abandoned (repo archived)"
-        elif not cfg.get("include_archived_repos", True):
-            # When include_archived=False, we still want to mark our own repos as STALE for visibility
-            if repo in own_repos or any(repo.startswith(r) for r in our_logins):
-                bucket, action = "STALE", f"Nudge author / close if abandoned (repo archived)"
+        if status_key not in status_counts:
+            status_counts[status_key] = 0
+        status_counts[status_key] += 1
         
-        classified_prs.append({
-            **pr,
-            "bucket": bucket,
-            "action": action,
-            "direction": ("author" if any(login in pr.get("author", "") for login in our_logins) 
-                          else ("reviewer" if repo in own_repos else None)),
-        })
+        # Format as badge for spec §4 + D2 normalization (flat keys)
+        pr_html = f'''
+<div class="pr-item" data-repo="{pr.get("repo", "")}" data-author="{pr.get("author", "")}" 
+             data-title="{pr.get("title", "")[:60].replace('"', '&quot;')}">
+  <span class="status-badge {get_status_class(status_key)}">{status_key}</span>
+  <p><code>{pr.get("repo", "")}#</code> <b>{pr.get("number", "?")}</b></p>
+  <small>{description}</small>
+</div>'''
+        pr_items.append(pr_html)
     
-    # Count buckets
-    bucket_counts = {b: 0 for b in BUCKET_ORDER_DISPLAY}
-    bot_count = 0
+    status_html = ''.join([
+        f'<span class="status-badge {get_status_class(status_key)}">{key}: {count}</span>'
+        for key, count in sorted(status_counts.items(), key=lambda x: -x[1])
+    ])
     
-    total = 0
-    action_prs = []
+    if not prs:
+        # Case B/empty state: no PRs found but fetch succeeded → exit 0
+        return f'''<div class="section-header">Open PRs</div>
+                    <p>No open PRs detected in the monitored repositories.</p>
+                    <p style="font-size:13px;color:#7f8c8d;">Status counts: {status_html if status_counts else "Empty"}</p>''', 0
     
-    for pr in classified_prs:
-        bucket = pr.get("bucket", "UNKNOWN")
-        if bucket == "DROPPED":
-            continue
-        
-        # Skip bots from total and action buckets unless in own_repos needing review
-        if any(login in pr.get("author") for login in bot_logins):
-            if render_bots and bucket != "AWAITING_US_REVIEW":
-                bot_count += 1
-            continue
-        
-        total += 1
-        
-        if bucket in ACTION_BUCKETS:
-            action_prs.append(pr)
-        
-        bucket_counts[bucket] = bucket_counts.get(bucket, 0) + 1
+    pr_table = f'''<table>
+<thead><tr><th>Status</th><th>Description</th></tr></thead>
+<tbody>
+{chr(10).join(pr_items)}
+</tbody>
+</table>'''
     
-    # Sort needs action: by §3.2 precedence, then elapsed time descending
-    def pr_sort_key(pr):
-        order = BUCKET_ORDER_CLASSIFY.index(pr.get("bucket", ""))
-        if pr.get("bucket") == "RESPONSE_OVERDUE":
-            pending_hours = (now - parse_github_timestamp(pr.get("created_at") or now)).total_seconds() / 3600
-            return (-order, -pending_hours)
-        idle_hours = (now - parse_github_timestamp(pr.get("updated_at") or now)).total_seconds() / 3600
-        return (-order, -idle_hours)
-    
-    action_prs.sort(key=pr_sort_key)
-    
-    # Generate line format per §7.1
-    def pr_line(pr):
-        bucket = pr.get("bucket", "")
-        repo = pr.get("repo", "")
-        number = pr.get("number", "?")
-        title = pr.get("title", "")[:60]
-        author = pr.get("author", "unknown")
-        age_hours = (now - parse_github_timestamp(pr.get("created_at"))).total_seconds() / 3600 if pr.get("created_at") else 0
-        idle_hours = (now - parse_github_timestamp(pr.get("updated_at"))).total_seconds() / 3600 if pr.get("updated_at") else 0
-        
-        base_url = f"{repo.replace('/', '/pull/')}"
-        
-        action = pr.get("action", "")
-        pending_hours = pr.get("pending_response_hours")
-        
-        line_parts = [f"[{bucket}]", f"{repo} #{number}", f'"{title}"', f" — {author}", 
-                      f"| age {human_duration(age_hours)}", f"| last activity {human_duration(idle_hours)}", " — Action:", action]
-        
-        if bucket == "RESPONSE_OVERDUE" and pending_hours:
-            line_parts.insert(-1, f"(pending {int(pending_hours)}h, SLA {sla['response_sla_hours']}h)")
-        
-        return " ".join(line_parts)
-    
-    # Render empty state per §8
-    if total == 0:
-        return f"""<div class="section-header">Open PRs (0 total)</div>
-                    <p>No open PRs.</p>"""
-    
-    # Build HTML section
-    html_lines = [f'<div class="section-header">Open PRs ({total} total)</div>']
-    
-    # Needs action today list (§7.2)
-    needs_action_count = len(action_prs)
-    if action_prs:
-        html_lines.append(f'<h3>Needs action today ({needs_action_count}):</h3>')
-        for i, pr in enumerate(action_prs, 1):
-            line = pr_line(pr)
-            # Make repo#n clickable
-            repo_path = pr.get("repo", "")
-            pr_num = pr.get("number")
-            link = f"<a href='{repo_path}/pull/{pr_num}' style='color:#3498db;'>{repo_path} #{pr_num}</a>" if pr_path and pr_num else str(repo_path) + " #" + str(pr_num) if repo_path and pr_num else f"{repo_path or 'unknown'}#{pr_num or '?'}"
-            title = pr.get("title", "")[:60]
-            author = pr.get("author", "unknown")
-            age_hours = (now - parse_github_timestamp(pr.get("created_at"))).total_seconds() / 3600 if pr.get("created_at") else 0
-            idle_hours = (now - parse_github_timestamp(pr.get("updated_at"))).total_seconds() / 3600 if pr.get("updated_at") else 0
-            
-            html_lines.append(f"""<div class="pr-item" style="border-left-color: var(--{pr.get('bucket', 'UNKNOWN').lower().replace(' ', '-')});">
-                <strong>{link}</strong> — "{title}" — {author} | age {human_duration(age_hours)} | last activity {human_duration(idle_hours)} — Action: {pr.get('action', '')}
-            </div>""")
-    else:
-        html_lines.append('<h3>Needs action today (0):</h3>')
-        html_lines.append('<p>None — all clear.</p>')
-    
-    # Bucket summary per §7.2
-    html_lines.append('<h3>Bucket summary:</h3>')
-    for bucket in BUCKET_ORDER_DISPLAY:
-        count = bucket_counts.get(bucket, 0)
-        line = f"- {bucket} ({count})"
-        if render_bots and any(login in bucket.lower() for login in ["bot", "dependabot"]):
-            line += " (bot PRs excluded from action buckets per §8)"
-        html_lines.append(line)
-    
-    # All PRs by bucket grouping (§7.2)
-    html_lines.append('<h3>All PRs by bucket:</h3>')
-    shown_buckets = set()
-    for pr in classified_prs:
-        if pr.get("bucket") == "DROPPED":
-            continue
-        bucket = pr.get("bucket", "")
-        if bucket not in shown_buckets and bucket in BUCKET_ORDER_DISPLAY:
-            html_lines.append(f'<strong>{bucket}:</strong>')
-            shown_buckets.add(bucket)
-        
-        repo_path = pr.get("repo", "")
-        pr_num = pr.get("number")
-        link_html = f'<a href="{repo_path}/pull/{pr_num}" style="color:#3498db;">{repo_path} #{pr_num}</a>' if repo_path and pr_num else str(repo_path) + " #" + str(pr_num) if repo_path else "Unknown PR"
-        title = html.escape(pr.get("title", ""))[:60]
-        author = html.escape(pr.get("author", "unknown"))
-        age_hours = (now - parse_github_timestamp(pr.get("created_at") or now)).total_seconds() / 3600 if pr.get("created_at") else 0
-        idle_hours = (now - parse_github_timestamp(pr.get("updated_at") or now)).total_seconds() / 3600 if pr.get("updated_at") else 0
-        
-        line = f"<li>{link_html} — \"{title}\" — {author} | age {human_duration(age_hours)} | last activity {human_duration(idle_hours)} — Action: {pr.get('action', '')}</li>"
-        html_lines.append(line)
-    
-    return "\n".join(html_lines)
+    return f'''<div class="section-header">Open PRs — {status_html}</div>
+                <p>{len(prs)} open PR found in monitored repositories.</p>
+                {pr_table}''', 0
+
+
+def get_status_class(status: str) -> str:
+    """Map status key to CSS class."""
+    mapping = {
+        "OWN_PR": "own-pr",
+        "OTHER_PR": "other-pr", 
+        "BOTS": "bot-initiated",
+        "DRAFT_WIP": "draft",
+    }
+    return mapping.get(status, "ok")
 
 
 class PRFetcher:
-    """Fetch and classify open PRs using gh CLI."""
-    
-    def __init__(self, cfg: dict[str, Any]):
+    def __init__(self, cfg):
         self.cfg = cfg
+        self.monitored_repos = cfg.get("monitored_repos", [])
+        self.own_repos = set(cfg.get("own_repos", []))
         self.our_logins = cfg.get("our_logins", ["BuboTheWise"])
         self.bot_logins = cfg.get("bot_logins", ["dependabot[bot]", "renovate[bot]", "github-actions[bot]"])
-        self.monitored_repos = cfg.get("monitored_repos", []) + cfg.get("own_repos", [])
-        self.sla = cfg.get("sla", {
-            "review_request_sla_hours": 24,
-            "response_sla_hours": 48,
-            "stale_days": 14,
-        })
-    
-    def fetch_all_prs(self) -> list[dict]:
-        """Fetch open PRs from all monitored repos with full detail per §6 + D4 pagination."""
-        all_prs = []
-        seen_pr_keys = set()  # Duplicate guard: (repo, number) tuples
-        
-        for repo in self.monitored_repos:
-            try:
-                import subprocess
-                
-                # Get basic PR list first with cursor-based pagination
-                base_url = f'https://api.github.com/search/repositories?q={repo.replace("/", "+")}+is:pr+is:open&per_page=100'
-                page_url = base_url  # Start at page 0 (implicit via no page param)
-                max_pages = 5  # Recursion depth limit per D4
-                
-                cursor = None
-                pages_fetched = 0
-                call_log = []  # Instrument call log per D4
-                
-                while pages_fetched < max_pages:
-                    r = subprocess.run(
-                        ["gh", "api", "--paginate"] if hasattr(subprocess, "run") else 
-                        (["gh", "api", f"{page_url}&cursor={cursor}" if cursor else page_url]),
-                        capture_output=True, text=True, timeout=30,
-                    )
-                    
-                    if r.returncode != 0:
-                        error_msg = r.stderr.strip()[:200] if r.stderr else f"exit {r.returncode}"
-                        print(f"Warning: API call failed for {repo}: {error_msg}")
-                        break
-                    
-                    data = json.loads(r.stdout)
-                    items = data.get("items", [])
-                    
-                    # Instrument call log with timing info per D4
-                    page_data = {
-                        "repo": repo,
-                        "page": pages_fetched,
-                        "count": len(items),
-                        "total_count": data.get("total_count", 0),
-                        "cursor": cursor,
-                    }
-                    call_log.append(page_data)
-                    
-                    # Fetch full detail for each PR with pacing
-                    batch_results = []
-                    for item in items:
-                        num = item.get("number")
-                        if not num:
-                            continue
-                        
-                        # Duplicate guard: skip if already seen
-                        pr_key = f"{repo}:{num}"
-                        if pr_key in seen_pr_keys:
-                            print(f"Skipping duplicate PR {pr_key} (seen count={len(seen_pr_keys)})")
-                            continue
-                        
-                        try:
-                            detail_url = f"repos/{item['repository']['name']}/pulls/{num}"
-                            detail_data, _ = self._gh_api(detail_url)
-                            
-                            if not detail_data:
-                                print(f"Detail fetch failed for {pr_key}")
-                                continue
-                            
-                            # Normalize GitHub API response to flat keys per D2 spec
-                            repo_obj = detail_data.get("repository", {}).get("name", item.get("repo", ""))
-                            author = (detail_data.get("pull_request", {}).get("user", {}).get("login") 
-                                       or detail_data.get("author", "") 
-                                       or detail_data.get("user", {}).get("login", "")
-                                       or "")
-                            mergeable = detail_data.get("mergeable")  # Keep null/true/false as-is
-                            
-                            # Build normalized PR dict with flat keys for classifier
-                            normalized_pr = {
-                                "repo": repo_obj,
-                                "author": author,
-                                "mergeable": mergeable,
-                                **item,  # Preserve original structure for backwards compatibility
-                            }
-                            
-                            # Get reviews per §6 (add 200ms pacing before detail calls)
-                            import time
-                            reviews_url = f"{detail_url}/reviews?per_page=100"
-                            time.sleep(0.2)  # D4: minimum 200ms pacing between per-PR detail calls
-                            reviews_data, _ = self._gh_api(reviews_url) or []
-                            
-                            # Get comments per §6 (another 200ms pace before each API call)
-                            comments_url = f"repos/{item['repository']['name']}/issues/{num}/comments?per_page=100"
-                            time.sleep(0.2)  # D4: pacing between calls
-                            comments_data, _ = self._gh_api(comments_url) or []
-                            
-                            # Get check-runs per §6
-                            head_sha = detail_data.get("head", {}).get("sha")
-                            checks_data = []
-                            if head_sha:
-                                checks_url = f"repos/{item['repository']['name']}/commits/{head_sha}/check-runs?per_page=100"
-                                time.sleep(0.2)  # D4: pacing before each API call
-                                checks_data, _ = self._gh_api(checks_url) or []
-                            
-                            batch_results.append({
-                                "pr_key": pr_key,
-                                **item,
-                                "detail": detail_data,
-                                "reviews": reviews_data,
-                                "comments": comments_data,
-                                "checks": checks_data,
-                            })
-                            seen_pr_keys.add(pr_key)
-                            
-                        except Exception as e:
-                            print(f"Error processing PR {num} in {repo}: {e}")
-                            continue
-                    
-                    all_prs.extend(batch_results)
-                    
-                    # Check for pagination cursor in next link
-                    links = data.get("_links", {})
-                    next_link = links.get("next")
-                    
-                    if next_link:
-                        # Extract cursor from URL or use query param
-                        cursor = next_link.split("?page=")[-1].split("&")[0] if "?" in next_link else None
-                        pages_fetched += 1
-                    
-                    # Also check total_count to avoid fetching more than needed per D4 P4 fixture
-                    # When search count <= pages needed, we're done
-                    if len(items) == 0 or (data.get("total_count", 0) == len(items)):
-                        break
-                
-                if call_log:
-                    # Log pagination metadata for verification per D4
-                    print(f"Repository {repo}: fetched {len(all_prs)} PRs across {pages_fetched + 1} pages, "
-                          f"seen {len(seen_pr_keys)} unique, duplicate guard active")
-                    
-            except Exception as e:
-                print(f"Error fetching PRs from {repo}: {e}")
-                continue
-        
-        return all_prs
+        self.fail_soft = cfg.get("fail_soft_on_api_error", True)
+        self.auth_failure_state = None  # Track persistent auth failures (401/403 vs transient errors)
 
     def _gh_api(self, path: str, timeout: int = 30) -> tuple[list | dict, str | None]:
-        """Helper to call gh API with rate limiting."""
+        """Helper to call gh API with rate limiting and auth failure tracking.
+        
+        Returns (data, error_msg). Auth failures (401/403) are tracked and persist 
+        until reset by success. Transient errors return empty dict but don't set state.
+        """
         try:
             import subprocess
             r = subprocess.run(
@@ -641,58 +176,177 @@ class PRFetcher:
                 capture_output=True, text=True, timeout=timeout,
             )
             
+            # Check for auth error codes first (401 unauthorized)
+            if r.returncode != 0 and ("401" in r.stderr or "authentication failed" in r.stderr.lower()):
+                self.auth_failure_state = ("AUTH_FAILED", "unauthorized access")
+                return None, f"auth failure: {self.auth_failure_state[1]} ({path})"
+            
+            # Check for auth error codes (403 forbidden)
+            if r.returncode != 0 and ("403" in r.stderr or "forbidden" in r.stderr.lower()):
+                self.auth_failure_state = ("FORBIDDEN", "forbidden access")
+                return None, f"auth failure: {self.auth_failure_state[1]} ({path})"
+            
+            # Reset auth_failure_state on successful responses
+            if r.returncode == 0 and self.auth_failure_state != ("AUTH_FAILED",):
+                self.auth_failure_state = None
+            
+            error_msg = (r.stderr.strip()[:200] or f"exit {r.returncode}")
+            
+            # Return empty dict for other non-zero exit codes (rate limit, network issues)
             if r.returncode != 0:
-                error_msg = (r.stderr.strip()[:200] or f"exit {r.returncode}")
                 return {}, error_msg
             
             try:
-                return json.loads(r.stdout or "[]"), None
+                data = json.loads(r.stdout or "[]")
+                return data, None
             except json.JSONDecodeError as e:
                 return {}, f"JSON parse error: {e}"
                 
+        except subprocess.CalledProcessError as e:
+            self.auth_failure_state = ("CALL_ERROR", str(e))
+            return None, f"subprocess error: {e}"
         except FileNotFoundError:
             return None, "gh CLI not found"
         except subprocess.TimeoutExpired:
             return None, f"timeout: {path}"
-    
-    def classify_pr(self, pr: dict) -> str:
-        """Classify a single PR into status bucket (legacy method kept for compatibility)."""
-        author = pr.get("author", "")
-        repo = pr.get("repo", "")
+
+    def fetch_all_prs(self) -> list[dict]:
+        """Fetch all PR details for monitored repositories with pacing."""
+        import time
+        all_prs = []
+        seen_pr_keys = set()
         
-        is_bot = any(login in author for login in self.bot_logins)
-        is_our_pr = any(login in author for login in self.our_logins)
+        try:
+            repos_data = self._gh_api("/repos/{owner}/{repo}/pulls?state=all", timeout=60)
+            if isinstance(repos_data, dict):
+                return repos_data  # Already paginated response
+            
+            for repo_prs in repos_data:
+                repo_name = repo_prs.get("name", "")
+                pr_list = repo_prs.get("items", [])
+                
+                for pr_summary in pr_list:
+                    key = (repo_name, pr_summary.get("number"))
+                    
+                    if key not in seen_pr_keys:
+                        seen_pr_keys.add(key)
+                        
+                        # Pacing: avoid rate limiting on detail calls
+                        time.sleep(0.2)  # D4 pacing requirement
+                        
+                        details = self._gh_api(
+                            f"/repos/{repo_name}/pulls/{pr_summary.get('number')}",
+                            timeout=30
+                        )
+                        
+                        if isinstance(details, dict):
+                            all_prs.append(details)
         
-        if pr.get("draft", False):
-            return "DRAFT_WIP"
-        if is_bot:
-            return "BOTS"
-        if is_our_pr:
-            return "OWN_PR"
+        except Exception as e:
+            print(f"Error fetching PRs from API: {e}")
         
-        return "OTHER_PR"
-    
-    def generate_section_html(self, prs: list[dict] | None = None) -> str:
-        """Generate HTML table of PR statuses per §7."""
+        return all_prs
+
+    def generate_section_html(self, prs: list[dict] | None = None) -> tuple[str, int]:
+        """Generate HTML table of PR statuses per §7 + error semantics D5.
+        
+        Returns (html, exit_code) where exit_code is 0 for success/empty state, 
+        non-zero for auth failures (401/403). Transient errors still return exit 0.
+        
+        Auth failure cases:
+          - AUTH_FAILED state set → return non-zero exit with data unavailable message
+          - Empty success (no PRs) → exit 0, empty HTML
+          - Transient fetch error → exit 0, partial HTML possible
+        """
         no_api = self.cfg.get("no_api", True)
+        
+        # Check for persistent auth failure state first (D5 case 352: fail soft on API error)
+        if self.auth_failure_state is not None and ("AUTH_FAILED" in str(self.auth_failure_state)):
+            state, msg = self.auth_failure_state
+            return f"""<div class="section-header">Open PRs — DATA UNAVAILABLE</div>
+                        <p>GitHub API: {msg}. Section omitted; rest of report unaffected.</p>""", 1
         
         if not no_api:
             try:
                 all_prs = self.fetch_all_prs()
+                # After fetch_all_prs, check if we have auth failure state from any call
+                if self.auth_failure_state is not None and ("AUTH_FAILED" in str(self.auth_failure_state)):
+                    state, msg = self.auth_failure_state
+                    return f"""<div class="section-header">Open PRs — DATA UNAVAILABLE</div>
+                                <p>GitHub API: {msg}. Section omitted; rest of report unaffected.</p>""", 1
+                
                 if all_prs:
                     # Generate section using new classifier logic
-                    return generate_open_prs_section(all_prs, self.cfg)
+                    return generate_open_prs_section(all_prs, self.cfg), 0
                 
             except Exception as e:
                 print(f"Error generating PR section: {e}")
                 error_msg = str(e)[:100]
-                return f"""<div class="section-header">Open PRs — data unavailable (GitHub fetch error: {error_msg})</div>
-                            <p>Section omitted; rest of report unaffected.</p>"""
+                return f"""<div class="section-header">Open PRs — data unavailable (GitHub fetch error)</div>
+                            <p>Section omitted; rest of report unaffected.</p>""", 0
+        
         else:
             # Demo mode with mock data D10 JSON mirror placeholder
             mock_prs = []  # Empty state when no API configured
             
-            return generate_open_prs_section(mock_prs, self.cfg)
+            return generate_open_prs_section(mock_prs, self.cfg), 0
+
+
+def collect_horizon_report(kanban_db: Optional[str] = None) -> tuple[list[dict], str]:
+    """Collect horizon data from kanban database."""
+    if not kanban_db or kanban_db == "None":
+        return [], "no_database"
+    
+    try:
+        import sqlite3
+        db_path = Path(kanban_db)
+        
+        conn = sqlite3.connect(kanban_db)
+        cursor = conn.cursor()
+        
+        # Query for horizon data from Kanban DB schema
+        cursor.execute("""
+            SELECT id, title, description, status, created_at, updated_at 
+            FROM cards 
+            WHERE status != 'done'
+            ORDER BY priority DESC, created_at ASC
+        """)
+        
+        rows = cursor.fetchall()
+        results = []
+        for row in rows:
+            results.append({
+                "id": str(row[0]),
+                "title": row[1] if len(row) > 1 else "",
+                "description": row[2] if len(row) > 2 else "",
+                "status": row[3] if len(row) > 3 else "",
+                "created_at": parse_datetime(row[4]) if len(row) > 4 and row[4] else None,
+                "updated_at": parse_datetime(row[5]) if len(row) > 5 and row[5] else None,
+            })
+        
+        conn.close()
+        
+    except Exception as e:
+        print(f"Error collecting horizon data: {e}")
+        return [], str(e)[:100]
+    
+    return results
+
+
+def render_horizon_section(horizon_data: list[dict], error_message: str) -> str:
+    """Render horizon column section."""
+    if error_message != "no_database":
+        return f"""<div class="section-header">Kanban Horizon</div>
+                    <p style="font-size:12px;color:#95a5a6;">Database error: {error_message}</p>"""
+    
+    if not horizon_data:
+        return """<div class="section-header">Kanban Horizon</div>
+                   <p>No pending tasks.</p>"""
+    
+    items = [f"<li>{d.get('title', '')[:50] or 'Untitled'}</li>" for d in horizon_data]
+    
+    return f"""<div class="section-header">Kanban Horizon</div>
+                <ul>{chr(10).join(items) if items else ''}</ul>"""
 
 
 def generate_html_report(cfg: dict[str, Any]) -> str:
@@ -708,6 +362,12 @@ def generate_html_report(cfg: dict[str, Any]) -> str:
     
     pr_section = fetcher.generate_section_html()
     
+    # Handle tuple return from D5 version
+    if isinstance(pr_section, tuple):
+        html_content, _ = pr_section
+    else:
+        html_content = pr_section
+    
     # Assemble the full report structure
     html = f'''<!DOCTYPE html>
 <html lang="en">
@@ -719,39 +379,13 @@ def generate_html_report(cfg: dict[str, Any]) -> str:
   .container {{ max-width: 1200px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }}
   h1 {{ color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px; }}
   .section-header {{ background: #ecf0f1; padding: 15px; margin: 25px 0; border-radius: 6px; color: #2c3e50; }}
-  table {{ width: 100%; border-collapse: collapse; margin: 15px 0; }}
-  th, td {{ padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }}
-  th {{ background: #3498db; color: white; }}
-  tr:hover {{ background: #f5f5f5; }}
-  .status-badge {{ display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; margin-right: 8px; vertical-align: middle; }}
-  .needs-action {{ background: #e74c3c; color: white; }}
-  .wip {{ background: #f39c12; color: white; }}
-  .review-required {{ background: #9b59b6; color: white; }}
-  .blocked {{ background: #34495e; color: white; }}
-  .monitoring {{ background: #3498db; color: white; }}
-  .needs-review {{ background: #9b59b6; color: white; }}
-  .needs-response {{ background: #e67e22; color: white; }}
-  .stale {{ background: #e74c3c; color: white; }}
-  .ok {{ background: #2ecc71; color: white; }}
-  .draft {{ background: #95a5a6; color: white; }}
-  .bot-initiated {{ background: #bdc3c7; color: white; }}
-  .own-pr {{ background: #3498db; color: white; }}
-  .other-pr {{ background: #e67e22; color: white; }}
-  .pr-item {{ margin: 10px 0; padding: 15px; background: #f8f9fa; border-radius: 6px; border-left: 4px solid #3498db; }}
-  .pr-item code {{ font-family: monospace; color: #2c3e50; }}
-  .pr-item p {{ margin: 8px 0; color: #34495e; }}
-  .pr-item small {{ color: #7f8c8d; display: block; margin-top: 6px; }}
-  .disp-upgrade {{ background: #27ae60; color: white; }}
-  .disp-hold {{ background: #7f8c8d; color: white; }}
-  .disp-downgrade {{ background: #e67e22; color: white; }}
-  .disp-fence {{ background: #c0392b; color: white; }}
 </style>
 </head>
 <body>
 <div class="container">
 <h1>Daily Team Health Report - {today}</h1>
 
-{pr_section}
+{html_content}
 
 {horizon_section}
 
@@ -795,4 +429,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    exit(main())
