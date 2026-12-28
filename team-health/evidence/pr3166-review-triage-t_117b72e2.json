@@ -1,0 +1,95 @@
+{
+  "profile": "glaux",
+  "scope": "pr-remediation-triage",
+  "check": "MemPalace/mempalace#3166 domiscd review enumerated to triaged checklist",
+  "result": "PASS",
+  "time": "2026-12-27T22:15:47Z",
+  "task_id": "t_117b72e2",
+  "payload": {
+    "repo": "MemPalace/mempalace",
+    "pr": 3166,
+    "pr_title": "fix(mcp): gate add_drawer wing creation and report it (#3157)",
+    "cross_repo_head": "BuboTheWise/mempalace@fix/3157-add-drawer-wing-guard",
+    "base": "develop (8815db8 = current develop HEAD at triage time)",
+    "review": {
+      "id": 6505987750,
+      "user": "domiscd",
+      "state": "CHANGES_REQUESTED",
+      "submitted_at": "2026-12-25T08:37:22Z",
+      "reviewed_head": "ca02dba1",
+      "guard_commits": [
+        "f6d87176",
+        "ca02dba1"
+      ]
+    },
+    "thread_coverage": {
+      "reviews": 1,
+      "line_comments": 0,
+      "issue_comments": 0,
+      "note": "all items in single review body; nothing else exists"
+    },
+    "p0_finding": {
+      "type": "force-push-dropped-reviewed-code",
+      "actor": "BuboTheWise",
+      "at": "2026-12-27T08:37:22Z",
+      "detail": "head moved ca02dba->e3e39aa; current diff contains tunnel/hallway state-file work, none of the reviewed files; title/body still describe add_drawer guard",
+      "action": "reconcile branch (restore f6d87176+ca02dba1 if accidental) before card 2 edits"
+    },
+    "checklist": [
+      {
+        "n": "P0a",
+        "cls": "PRECONDITION",
+        "item": "reconcile force-pushed branch state; restore reviewed commits or confirm intent"
+      },
+      {
+        "n": "1",
+        "cls": "OQ",
+        "item": "unknown-wing semantics: reject vs save-with-warning \u2014 maintainer decision, no rework until answered; raise in card-3 reply"
+      },
+      {
+        "n": "2",
+        "cls": "BLOCKING",
+        "item": "CHANGELOG.md conflict: move entry under new [Unreleased] on current develop"
+      },
+      {
+        "n": "3",
+        "cls": "BLOCKING",
+        "item": "update_drawer creates typo'd wings silently: report created_wing there or state deliberate omission in PR"
+      },
+      {
+        "n": "4a",
+        "cls": "BLOCKING",
+        "item": "missing test for undeterminable-backend fallback (created_wing absent)"
+      },
+      {
+        "n": "4b",
+        "cls": "BLOCKING",
+        "item": "missing regression test: checkpoint files into new wing and reports created_wing:true"
+      },
+      {
+        "n": "5",
+        "cls": "BLOCKING-conditional",
+        "item": "website/reference/mcp-tools.md stale: document create_wing + created_wing (net-new docs change)"
+      },
+      {
+        "n": "6",
+        "cls": "OPTIONAL",
+        "item": "error lists wings twice; dedupe + difflib.get_close_matches top-3 + count"
+      },
+      {
+        "n": "7",
+        "cls": "OPTIONAL",
+        "item": "created_wing:false semantics = equivalent wing exists, not no-new-name; clarify docstring + PR body"
+      }
+    ],
+    "non_actionable": [
+      "reviewer-run suite flakes (3 tests pass individually) \u2014 environment, not counted against PR",
+      "6 pre-existing test_sqlite_salvage failures on clean tree \u2014 verify before chasing"
+    ],
+    "evidence_files": [
+      "/home/stefan/.hermes/kanban/workspaces/t_117b72e2/evidence/",
+      "/home/stefan/.hermes/kanban/workspaces/t_117b72e2/checklist.md"
+    ],
+    "divergence_verified": "head 9 ahead / 98 behind develop (fork compare, status=diverged); force-push event confirmed in PR event log (actor BuboTheWise, 2026-12-27T08:37:22Z)"
+  }
+}
