@@ -1,6 +1,6 @@
 {
-  "registry_version": "0.1.12",
-  "updated": "2026-12-27",
+  "registry_version": "0.1.13",
+  "updated": "2026-12-28",
   "note": "Canonical INTENT for team-health cron jobs. Live state is queried at runtime (cronjob_manage list per profile); this file is the documented contract the nightly sweep diffs against. OPSEC: no secrets, no absolute home paths, no palace/DB paths, roles not hostnames.",
   "placement_policy": {
     "orchestrator": "Runs on the coordinating profile only. For jobs that write shared global state: kanban board, GitHub remotes, shared evidence dirs, team-wide reports.",
@@ -144,6 +144,16 @@
       "deliver": "local",
       "purpose": "Automatic context-wall re-cut loop (user rule 2026-12-27: no user gate). Scans the board for cards with 2+ consecutive context-window-full deaths (no blocker, no bug) and re-cuts them into atomic chained cards: one defect group per card, verdict line-1, <4KB (card_lint.py gate), parent-chained when files overlap, tail linked to QA, monolith completed as superseded with full chain manifest. Also enforces the PR review-remediation class rule (3-card chain: triage/address/verify+reply).",
       "notes": "Registered 2026-12-27 via hermes cron CLI on orchestrator-host. Doctrine: team-dev-process v0.1.41 'Context-Wall Auto-Tuning Loop'. Evidence: team-health/evidence/context-crash-recut.jsonl, committed+pushed by the job. Anchors: t_60c08272 2x + t_f83ceda9 2x context deaths."
+    },
+    {
+      "name": "capability-router-rebalance",
+      "schedule": "0 */6 * * *",
+      "timezone": "America/Los_Angeles",
+      "placement": "orchestrator",
+      "skills": ["capability-router"],
+      "deliver": "orchestrator-inbox",
+      "purpose": "Workload rebalance actuator: moves assigned ready/todo cards from the most-loaded active dev-pool member to the least-loaded until skew < 3. No-agent script mode; silent when balanced, one-line notice only when cards move. Keeps manual board-shuffling off the orchestrator's attention.",
+      "notes": "Registered 2026-12-28 via hermes cron CLI on orchestrator-host (job 3b2019d878a0). Canonical script: stable/capability-router/scripts/rebalance_cron.sh; profile scripts dir holds a 2-line exec stager (cron rejects symlink traversal). First live run moved 2 cards glaux->bubo (load 8/2 -> 6/4)."
     }
   ]
 }

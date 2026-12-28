@@ -1,7 +1,7 @@
 ---
 name: capability-router
 description: 'Generic self-improving loop components: evidence schema, scoring rules, liveness windows, two-tier in-flight policy.'
-version: 0.2.1
+version: 0.3.0
 author: BuboTheWise
 license: MIT
 platforms: [linux, macos, windows]
@@ -127,7 +127,9 @@ Recovery: when profile returns and probes turn green, cards resume via normal di
 
 ### Cron Configuration (Hermes scheduled job)
 
-**Job ID**: `TBD` | **Schedule**: `0 4 * * *` America/Los_Angeles
+**Registered**: `capability-router-rebalance` (job id `3b2019d878a0`, `0 */6 * * *` PST, no-agent script mode). Canonical wrapper: `scripts/rebalance_cron.sh` (repo); the profile scripts dir holds a 2-line exec stager because cron rejects symlink traversal. Silent when balanced; one-line notice only when cards move.
+
+**Daily decision-support job (unregistered; on-demand via CLI)**: schedule `0 4 * * *` America/Los_Angeles
 
 ```yaml
 name: capability-router-daily
@@ -189,6 +191,9 @@ python3 stable/capability-router/scripts/capability_router.py --assign --dry-run
 
 # machine-readable (assignment progress goes to stderr; stdout is pure JSON)
 python3 stable/capability-router/scripts/capability_router.py --assign --json
+
+# WORKLOAD REBALANCE — even out assigned ready/todo load across the dev pool
+python3 stable/capability-router/scripts/capability_router.py --rebalance
 ```
 
 ### Flags
@@ -207,6 +212,8 @@ python3 stable/capability-router/scripts/capability_router.py --assign --json
 | `--window-days N` | Idle-qualification window | `7` (team-dev-process) |
 | `--db <path>` | Kanban board to route on | `~/.hermes/kanban.db` |
 | `--dry-run` | With `--assign`: show decisions, no writes | `False` |
+| `--rebalance` | Move assigned ready/todo cards from the most-loaded active dev-pool member to the least-loaded until skew < threshold | `False` |
+| `--max-moves N` | Cap cards moved per rebalance run | `5` |
 | `--json` | Machine-readable report | human-readable |
 
 ### Decision Log

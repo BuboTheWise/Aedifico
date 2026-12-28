@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.11 — 2026-12-28
+
+**Workload rebalance automation (foundational fix: no more manual busy-work shuffling)**
+- `capability-router` 0.2.1 → 0.3.0: new `--rebalance` / `--max-moves` actuator — moves assigned ready/todo cards from the most-loaded active dev-pool member to the least-loaded until skew < threshold; live load counted from the board, active = ≥1 non-terminal card, requires ≥2 active members, running cards never moved. Verified: dry-run correct, first live run moved 2 cards (glaux→bubo, load 8/2 → 6/4, skew 2 < 3 → stopped). 14/14 tests pass.
+- New `capability-router/scripts/rebalance_cron.sh` (canonical wrapper, silent-when-balanced) + cron job `capability-router-rebalance` (3b2019d878a0, every 6h, no-agent, orchestrator delivery) registered via CLI; manual-run verified. Registry 0.1.13.
+
 ## 0.4.10 — 2026-12-27
 
 **Context-wall auto-tuning loop (user rule: automatic, no user gate)**

@@ -423,6 +423,157 @@ def assign_card(db: Path, task_id: str, member: str, detail: dict) -> bool:
         con.close()
 
 
+# ---------------------------------------------------------------------------
+# Workload rebalance: assigned ready/todo cards across active pool members
+# ---------------------------------------------------------------------------
+
+REBALANCE_SOURCE = "capability-router.rebalance"
+
+
+def collect_rebalance_candidates(db: Path, pool: list[str]) -> list[dict]:
+    """Ready/todo cards explicitly assigned to pool members, oldest first.
+
+    Unlike collect_unassigned (which only sees NULL-assignee cards), this is
+    the creator-bias corrector: cards created with an explicit assignee pile
+    up on whichever profile the creator favored; rebalance moves them back to
+    the active pool equilibrium. Never touches running/blocked/review.
+    """
+    if not pool:
+        return []
+    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=10)
+    con.row_factory = sqlite3.Row
+    try:
+        placeholders = ",".join("?" for _ in pool)
+        rows = con.execute(
+            f"SELECT id, title, status, assignee, created_at FROM tasks "
+            f"WHERE assignee IN ({placeholders}) AND status IN ('ready', 'todo') "
+            f"ORDER BY assignee ASC, created_at ASC, id ASC",
+            pool,
+        ).fetchall()
+    finally:
+        con.close()
+    return [
+        {"id": r["id"], "title": r["title"], "status": r["status"],
+         "assignee": r["assignee"], "created_at": r["created_at"]}
+        for r in rows
+    ]
+
+
+def reassign_card(db: Path, task_id: str, new_member: str, old_member: str,
+                  detail: dict) -> bool:
+    """Race-safe move of an assigned card between pool members.
+
+    The UPDATE re-checks assignee and status so a card that started running
+    (or was already moved) between read and write is never clobbered. Writes
+    an 'reassigned' task event as the canonical board record.
+    """
+    con = sqlite3.connect(f"file:{db}", uri=True, timeout=10)
+    try:
+        con.execute("BEGIN IMMEDIATE")
+        cur = con.execute(
+            "UPDATE tasks SET assignee = ? WHERE id = ? AND assignee = ? "
+            "AND status IN ('ready', 'todo')",
+            (new_member, task_id, old_member),
+        )
+        applied = cur.rowcount == 1
+        if applied:
+            con.execute(
+                "INSERT INTO task_events (task_id, kind, payload, created_at) "
+                "VALUES (?, 'reassigned', ?, ?)",
+                (
+                    task_id,
+                    json.dumps({"from": old_member, "to": new_member,
+                                "source": REBALANCE_SOURCE, **detail}),
+                    int(time.time()),
+                ),
+            )
+        con.commit()
+        return applied
+    except Exception:
+        con.rollback()
+        raise
+    finally:
+        con.close()
+
+
+def run_rebalance(args: argparse.Namespace, team_config: dict) -> dict:
+    """Balance assigned ready/todo load across ACTIVE pool members.
+
+    Active = holds non-terminal work (load > 0) or has a fresh heartbeat.
+    Inactive members (offline + empty queue) are excluded from both donating
+    and receiving, so an offline profile never accumulates stuck cards nor
+    drains the active members. Moves the oldest ready (then todo) cards from
+    the most-loaded active member to the least-loaded until max-min load <
+    skew_threshold or max_moves is reached.
+    """
+    pool, pool_source = load_pool_members(team_config, args.scope)
+    states = compute_pool_states(args.db, pool, args.window_days)
+    online = {p: is_profile_online(args.profile_dir, p) for p in pool}
+    live_load = {p: int(states.get(p, {}).get("load", 0)) for p in pool}
+    active = [p for p in pool if live_load[p] > 0 or online[p]]
+
+    skew_threshold = args.skew_threshold
+    max_moves = args.max_moves
+    moves: list[dict] = []
+    note = None
+
+    if len(active) < 2:
+        note = (f"only {len(active)} active pool member(s) "
+                f"({', '.join(active) or 'none'}); nothing to balance")
+    else:
+        candidates = collect_rebalance_candidates(args.db, pool)
+        queues: dict[str, list[dict]] = {}
+        for c in candidates:
+            queues.setdefault(c["assignee"], []).append(c)
+
+        moved = 0
+        while moved < max_moves:
+            hi = max(active, key=lambda p: (live_load[p], -states.get(p, {}).get("power_class", 0)))
+            lo = min(active, key=lambda p: (live_load[p], states.get(p, {}).get("power_class", 0), pool.index(p)))
+            if live_load[hi] - live_load[lo] < skew_threshold:
+                break
+            queue = queues.get(hi) or []
+            ready = [c for c in queue if c["status"] == "ready"]
+            todo = [c for c in queue if c["status"] == "todo"]
+            card = (ready or todo or [None])[0]
+            if card is None:
+                break  # hi holds no movable cards; equilibrium reached for this pass
+            detail = {"from": hi, "to": lo, "card_status": card["status"],
+                      "loads": dict(live_load), "skew_threshold": skew_threshold,
+                      "pool_source": pool_source, "dry_run": bool(args.dry_run)}
+            applied = True if args.dry_run else reassign_card(
+                args.db, card["id"], lo, hi, detail)
+            if applied:
+                detail["task_id"] = card["id"]
+                detail["title"] = card["title"]
+                moves.append(detail)
+                append_decision_log(args.evidence_dir, {"ts": int(time.time()),
+                                                        "tag": "REBALANCE", **detail})
+                live_load[hi] -= 1
+                live_load[lo] += 1
+                queue.remove(card)
+                moved += 1
+            else:
+                break  # concurrent write won; stop this pass
+
+    loads_before = {p: int(states.get(p, {}).get("load", 0)) for p in pool}
+    return {
+        "mode": "rebalance",
+        "scope": args.scope,
+        "pool": pool,
+        "active": active,
+        "online": online,
+        "loads_before": loads_before,
+        "loads_after": live_load,
+        "skew_threshold": skew_threshold,
+        "max_moves": max_moves,
+        "moved": len(moves),
+        "moves": moves,
+        "note": note,
+        "dry_run": bool(args.dry_run),
+    }
+
+
 def append_decision_log(evidence_dir: Path, entry: dict) -> Path | None:
     """Append the routing decision to <evidence-dir>/capability-router/routing-decisions.jsonl."""
     try:
@@ -590,6 +741,7 @@ def report(
     scores: dict[str, dict], threshold: float,
     liveness: dict[str, dict], online: dict[str, bool],
     assignment: dict | None = None,
+    rebalance: dict | None = None,
 ) -> dict:
     qualified = {p: s for p, s in scores.items() if s["score"] >= threshold}
     out: dict[str, Any] = {
@@ -612,6 +764,8 @@ def report(
     }
     if assignment is not None:
         out["assignment"] = assignment
+    if rebalance is not None:
+        out["rebalance"] = rebalance
     return out
 
 
@@ -641,6 +795,13 @@ def main() -> int:
                         "idle qualified pool members before dispatch (default: report-only).")
     p.add_argument("--task", type=str, default=None,
                    help="With --assign: restrict to one card id (card-creation flow).")
+    p.add_argument("--rebalance", action="store_true",
+                   help="Balance assigned ready/todo cards across ACTIVE pool members "
+                        "(creator-bias corrector; moves oldest cards from most- to least-loaded until skew < threshold).")
+    p.add_argument("--skew-threshold", type=int, default=3,
+                   help="With --rebalance: move cards while max-min active load >= this (default 3).")
+    p.add_argument("--max-moves", type=int, default=5,
+                   help="With --rebalance: cap moves per run (default 5).")
     p.add_argument("--scope", type=str, default="dev_work",
                    help="Card scope for the routing-pool lookup (default: dev_work).")
     p.add_argument("--window-days", type=int, default=7,
@@ -698,7 +859,16 @@ def main() -> int:
         except sqlite3.Error as exc:
             raise SystemExit(f"capability-router: cannot read board {args.db}: {exc}")
 
-    report_dict = report(scores, threshold, liveness, online, assignment)
+    rebalance: dict | None = None
+    if args.rebalance:
+        try:
+            rebalance = run_rebalance(args, team_config)
+        except SystemExit:
+            raise
+        except sqlite3.Error as exc:
+            raise SystemExit(f"capability-router: cannot read board {args.db}: {exc}")
+
+    report_dict = report(scores, threshold, liveness, online, assignment, rebalance)
 
     if args.json:
         print(json.dumps(report_dict, indent=2, ensure_ascii=False))
@@ -725,6 +895,18 @@ def main() -> int:
                     gate_note = f" (gate_applied={d.get('gate_applied')}, qualified={d.get('qualified', False)})" if d.get('qualified') is not None else ""
                     print(f"    {d['task_id']}  ->  {member_name}  "
                           f"(idle={d['idle_score']:.1f} load={d['load']} applied={d['applied']}){gate_note}")
+        if rebalance is not None:
+            print("-" * 40)
+            if rebalance.get("note"):
+                print(f"  Rebalance: {rebalance['note']}")
+            else:
+                before = rebalance["loads_before"]
+                after = rebalance["loads_after"]
+                print(f"  Rebalance (moved {rebalance['moved']}, skew<{rebalance['skew_threshold']}):")
+                print(f"    loads before: {before}")
+                print(f"    loads after:  {after}")
+                for m in rebalance["moves"]:
+                    print(f"    {m['task_id']}  {m['from']} -> {m['to']}  ({m['card_status']})")
 
     return 0
 
