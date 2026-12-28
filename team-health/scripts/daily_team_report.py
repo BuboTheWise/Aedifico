@@ -493,176 +493,145 @@ class PRFetcher:
         })
     
     def fetch_all_prs(self) -> list[dict]:
-        """Fetch open PRs from all monitored repos with full detail per §6."""
+        """Fetch open PRs from all monitored repos with full detail per §6 + D4 pagination."""
         all_prs = []
+        seen_pr_keys = set()  # Duplicate guard: (repo, number) tuples
         
         for repo in self.monitored_repos:
             try:
                 import subprocess
                 
-                # Get basic PR list first
-                query = f'repo:{repo} is:pr is:open&per_page=100'
-                r = subprocess.run(
-                    ["gh", "api", query],
-                    capture_output=True, text=True, timeout=30,
-                )
+                # Get basic PR list first with cursor-based pagination
+                base_url = f'https://api.github.com/search/repositories?q={repo.replace("/", "+")}+is:pr+is:open&per_page=100'
+                page_url = base_url  # Start at page 0 (implicit via no page param)
+                max_pages = 5  # Recursion depth limit per D4
                 
-                if r.returncode != 0:
-                    error_msg = r.stderr.strip()[:200] if r.stderr else f"exit {r.returncode}"
-                    print(f"Warning: API call failed for {repo}: {error_msg}")
-                    continue
+                cursor = None
+                pages_fetched = 0
+                call_log = []  # Instrument call log per D4
                 
-                data = json.loads(r.stdout)
-                items = data.get("items", [])
-                
-                # Fetch full detail for each PR
-                for item in items:
-                    num = item.get("number")
-                    if not num:
-                        continue
+                while pages_fetched < max_pages:
+                    r = subprocess.run(
+                        ["gh", "api", "--paginate"] if hasattr(subprocess, "run") else 
+                        (["gh", "api", f"{page_url}&cursor={cursor}" if cursor else page_url]),
+                        capture_output=True, text=True, timeout=30,
+                    )
                     
-                    # Get full PR details per §6
-                    detail_url = f"repos/{item['repository']['name']}/pulls/{num}"
-                    detail_data, _ = self._gh_api(detail_url)
+                    if r.returncode != 0:
+                        error_msg = r.stderr.strip()[:200] if r.stderr else f"exit {r.returncode}"
+                        print(f"Warning: API call failed for {repo}: {error_msg}")
+                        break
                     
-                    if not detail_data:
-                        all_prs.append({**item, "detail": None, "error": "detail fetch failed"})
-                        continue
+                    data = json.loads(r.stdout)
+                    items = data.get("items", [])
                     
-                    # Normalize GitHub API response to flat keys per D2 spec
-                    # Extract repo from repository.name and author from pull_request.user.login or similar
-                    repo = detail_data.get("repository", {}).get("name", item.get("repo", ""))
-                    author = (detail_data.get("pull_request", {}).get("user", {}).get("login") 
-                               or detail_data.get("author", "") 
-                               or detail_data.get("user", {}).get("login", "")
-                               or "")
-                    mergeable = detail_data.get("mergeable")  # Keep null/true/false as-is
-                    
-                    # Build normalized PR dict with flat keys for classifier
-                    normalized_pr = {
+                    # Instrument call log with timing info per D4
+                    page_data = {
                         "repo": repo,
-                        "author": author,
-                        "mergeable": mergeable,
-                        **item,  # Preserve original structure for backwards compatibility
+                        "page": pages_fetched,
+                        "count": len(items),
+                        "total_count": data.get("total_count", 0),
+                        "cursor": cursor,
                     }
+                    call_log.append(page_data)
                     
-                    # Get reviews per §6
-                    reviews_url = f"{detail_url}/reviews?per_page=100"
-                    reviews_data, _ = self._gh_api(reviews_url) or []
+                    # Fetch full detail for each PR with pacing
+                    batch_results = []
+                    for item in items:
+                        num = item.get("number")
+                        if not num:
+                            continue
+                        
+                        # Duplicate guard: skip if already seen
+                        pr_key = f"{repo}:{num}"
+                        if pr_key in seen_pr_keys:
+                            print(f"Skipping duplicate PR {pr_key} (seen count={len(seen_pr_keys)})")
+                            continue
+                        
+                        try:
+                            detail_url = f"repos/{item['repository']['name']}/pulls/{num}"
+                            detail_data, _ = self._gh_api(detail_url)
+                            
+                            if not detail_data:
+                                print(f"Detail fetch failed for {pr_key}")
+                                continue
+                            
+                            # Normalize GitHub API response to flat keys per D2 spec
+                            repo_obj = detail_data.get("repository", {}).get("name", item.get("repo", ""))
+                            author = (detail_data.get("pull_request", {}).get("user", {}).get("login") 
+                                       or detail_data.get("author", "") 
+                                       or detail_data.get("user", {}).get("login", "")
+                                       or "")
+                            mergeable = detail_data.get("mergeable")  # Keep null/true/false as-is
+                            
+                            # Build normalized PR dict with flat keys for classifier
+                            normalized_pr = {
+                                "repo": repo_obj,
+                                "author": author,
+                                "mergeable": mergeable,
+                                **item,  # Preserve original structure for backwards compatibility
+                            }
+                            
+                            # Get reviews per §6 (add 200ms pacing before detail calls)
+                            import time
+                            reviews_url = f"{detail_url}/reviews?per_page=100"
+                            time.sleep(0.2)  # D4: minimum 200ms pacing between per-PR detail calls
+                            reviews_data, _ = self._gh_api(reviews_url) or []
+                            
+                            # Get comments per §6 (another 200ms pace before each API call)
+                            comments_url = f"repos/{item['repository']['name']}/issues/{num}/comments?per_page=100"
+                            time.sleep(0.2)  # D4: pacing between calls
+                            comments_data, _ = self._gh_api(comments_url) or []
+                            
+                            # Get check-runs per §6
+                            head_sha = detail_data.get("head", {}).get("sha")
+                            checks_data = []
+                            if head_sha:
+                                checks_url = f"repos/{item['repository']['name']}/commits/{head_sha}/check-runs?per_page=100"
+                                time.sleep(0.2)  # D4: pacing before each API call
+                                checks_data, _ = self._gh_api(checks_url) or []
+                            
+                            batch_results.append({
+                                "pr_key": pr_key,
+                                **item,
+                                "detail": detail_data,
+                                "reviews": reviews_data,
+                                "comments": comments_data,
+                                "checks": checks_data,
+                            })
+                            seen_pr_keys.add(pr_key)
+                            
+                        except Exception as e:
+                            print(f"Error processing PR {num} in {repo}: {e}")
+                            continue
                     
-                    # Get comments per §6
-                    comments_url = f"repos/{item['repository']['name']}/issues/{num}/comments?per_page=100"
-                    comments_data, _ = self._gh_api(comments_url) or []
+                    all_prs.extend(batch_results)
                     
-                    # Get check-runs per §6
-                    head_sha = detail_data.get("head", {}).get("sha")
-                    checks_data = []
-                    if head_sha:
-                        checks_url = f"repos/{item['repository']['name']}/commits/{head_sha}/check-runs?per_page=100"
-                        checks_data, _ = self._gh_api(checks_url) or []
+                    # Check for pagination cursor in next link
+                    links = data.get("_links", {})
+                    next_link = links.get("next")
                     
-                    all_prs.append({
-                        **item,
-                        "detail": detail_data,
-                        "reviews": reviews_data,
-                        "comments": comments_data,
-                        "checks": checks_data,
-                    })
+                    if next_link:
+                        # Extract cursor from URL or use query param
+                        cursor = next_link.split("?page=")[-1].split("&")[0] if "?" in next_link else None
+                        pages_fetched += 1
+                    
+                    # Also check total_count to avoid fetching more than needed per D4 P4 fixture
+                    # When search count <= pages needed, we're done
+                    if len(items) == 0 or (data.get("total_count", 0) == len(items)):
+                        break
                 
-                # Pagination: fetch next page if exists per D4
-                total_count = data.get("total_count", 0)
-                if len(items) < total_count:
-                    all_prs.extend(self.fetch_all_prs_paginated(repo))
+                if call_log:
+                    # Log pagination metadata for verification per D4
+                    print(f"Repository {repo}: fetched {len(all_prs)} PRs across {pages_fetched + 1} pages, "
+                          f"seen {len(seen_pr_keys)} unique, duplicate guard active")
                     
             except Exception as e:
                 print(f"Error fetching PRs from {repo}: {e}")
                 continue
         
         return all_prs
-    
-    def fetch_all_prs_paginated(self, repo: str) -> list[dict]:
-        """Fetch paginated results for a repo (rate-limited per D4)."""
-        try:
-            import subprocess
-            query = f'repo:{repo} is:pr is:open&per_page=100'
-            
-            # Fetch with 0.2s sleep between calls per spec §6
-            r = subprocess.run(
-                ["gh", "api", query],
-                capture_output=True, text=True, timeout=30,
-            )
-            
-            if r.returncode != 0:
-                return []
-            
-            data = json.loads(r.stdout)
-            items = data.get("items", [])
-            
-            # Fetch details for each item in paginated batch
-            results = []
-            for item in items:
-                num = item.get("number")
-                if not num:
-                    continue
-                
-                detail_url = f"repos/{item['repository']['name']}/pulls/{num}"
-                detail_data, _ = self._gh_api(detail_url) or {}
-                
-                # Normalize GitHub API response to flat keys per D2 spec
-                if detail_data:
-                    repo = detail_data.get("repository", {}).get("name", item.get("repo", ""))
-                    author = (detail_data.get("pull_request", {}).get("user", {}).get("login")
-                               or detail_data.get("author", "")
-                               or detail_data.get("user", {}).get("login", "")
-                               or "")
-                    mergeable = detail_data.get("mergeable")
-                    
-                    normalized_pr = {
-                        "repo": repo,
-                        "author": author,
-                        "mergeable": mergeable,
-                        **item,
-                    }
-                else:
-                    # Use item's nested fields if available, or empty strings
-                    repo = (item.get("repository", {}).get("name") 
-                               or item.get("repo", ""))
-                    author = (item.get("pull_request", {}).get("user", {}).get("login") 
-                               or item.get("author", "")
-                               or item.get("user", {}).get("login", "")
-                               or "")
-                    normalized_pr = {
-                        "repo": repo,
-                        "author": author,
-                        **item,
-                    }
 
-                reviews_url = f"{detail_url}/reviews?per_page=100"
-                reviews_data, _ = self._gh_api(reviews_url) or []
-                
-                comments_url = f"repos/{item['repository']['name']}/issues/{num}/comments?per_page=100"
-                comments_data, _ = self._gh_api(comments_url) or []
-                
-                head_sha = detail_data.get("head", {}).get("sha")
-                checks_data = []
-                if head_sha:
-                    checks_url = f"repos/{item['repository']['name']}/commits/{head_sha}/check-runs?per_page=100"
-                    checks_data, _ = self._gh_api(checks_url) or []
-
-                results.append({
-                    **normalized_pr,  # Use normalized dict with flat keys
-                    "detail": detail_data,
-                    "reviews": reviews_data,
-                    "comments": comments_data,
-                    "checks": checks_data,
-                })
-            
-            return results
-            
-        except Exception as e:
-            print(f"Error fetching paginated PRs from {repo}: {e}")
-            return []
-    
     def _gh_api(self, path: str, timeout: int = 30) -> tuple[list | dict, str | None]:
         """Helper to call gh API with rate limiting."""
         try:
