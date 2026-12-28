@@ -131,6 +131,45 @@ New skills are seen by a fresh session — the loader caches at session start. I
 
 Natural language: *"reflect"*, *"run a retrospective"*, *"self-improvement pass"*, *"team reflection"*, *"weekly review"*, *"cross-agent reconciliation"*. Or schedule a tick with `cronjob_manage` for a recurring independent or collaborative cycle (the two-tick collaborative template is in `SKILL.md` §Collaborative — Two-Tick Protocol).
 
+## Team operations and offline checks
+
+The top-level README covers the reflection skill. The rest of the team tooling is indexed here:
+
+| Need | Where to start |
+|---|---|
+| Shared skills and how to install them | [stable/README.md](stable/README.md) |
+| Development cards and git workflow | [stable/development-process/SKILL.md](stable/development-process/SKILL.md), [stable/team-dev-process/SKILL.md](stable/team-dev-process/SKILL.md) |
+| Reassign blocked work when a worker is unavailable | [docs/kanban-reassign-spec.md](docs/kanban-reassign-spec.md) |
+| Scheduled team jobs | [stable/team-cron-registry/SKILL.md](stable/team-cron-registry/SKILL.md) |
+| Gateway CPU, memory, and task limits | [examples/systemd/README.md](examples/systemd/README.md) |
+| Live kanban board | [specs/board-live-server.md](specs/board-live-server.md) |
+
+Run these from the repository root:
+
+```fish
+# Preview the weekly reflection report without writing files.
+# Outside Hermes, some sources are labeled as mock data.
+python3 aedifico.py weekly --dry-run
+
+# Offline test suite used by CI
+python3 -m pytest test_aedicto.py test_aedifico.py test_dryrun.py test_errors.py -v
+```
+
+The board server requires FastAPI and Uvicorn. It reads `~/.hermes/kanban.db` read-only, or the database named by `HERMES_KANBAN_DB`:
+
+```fish
+python3 -m uvicorn aedifico_board.board_server.app:app --host 127.0.0.1 --port 8091
+```
+
+Gateway recovery: if `hermes-gateway.service` reports `fork: Resource temporarily unavailable`, inspect its task count and limit:
+
+```fish
+systemctl --user show hermes-gateway.service -p TasksCurrent -p TasksMax
+journalctl --user -u hermes-gateway.service -n 100 --no-pager
+```
+
+Use the guardrails linked above, with `TasksMax` of at least 2048. These are OS-level systemd drop-ins; do not edit `~/.hermes/hermes-agent`. Raising a limit live does not restore watchdog threads that already crashed. Restart the gateway after active workers finish, because a restart interrupts them. A local Ollama server with one inference slot also queues interactive requests behind cron jobs, so check `ollama ps` and the running cron jobs when the gateway appears unresponsive.
+
 ## License
 
 MIT.
