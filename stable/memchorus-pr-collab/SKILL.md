@@ -1,7 +1,7 @@
 ---
 name: memchorus-pr-collab
 description: 'General-purpose work intake and PR responsiveness workflow — detect bugs, file issues, track via kanban, handle PRs professionally.'
-version: 1.1.2
+version: 1.2.0
 author: BuboTheWise
 license: MIT
 platforms: [linux, macos, windows]
@@ -25,7 +25,7 @@ Bugs and gaps in deployed systems accumulate without tracking. Review comments o
 | Detect bugs/gaps in deployed systems (code-level) | Data quality / audit-only findings that need migration tools |
 | File GitHub issues + create kanban tasks to track code bugs | Auto-merging or force-pushing anyone else's PRs |
 | Monitor open PRs we care about; respond professionally | Real-time / push notifications |
-| Verify before taking any action (QA, review, test) | Auto-posting comments without LLM drafting and human review |
+| Verify before taking any action (QA, review, test) | Auto-posting comments without LLM drafting and verification |
 | Collision detection — only one instance runs at a time | Running this as a background daemon |
 
 ## Architecture
@@ -107,12 +107,12 @@ The workflow orchestrates three phases in sequence. Each phase has a gate that m
    a) List open PRs: `gh pr list --repo <repo> --state open`
    b) For EACH open PR that we own/have opened:
       - Check for new review comments (>24h without response?)
-      - If nits/praise/questions → draft professional reply (never auto-post)
+      - If nits/praise/questions → draft professional reply; auto-post once verified (autonomy default)
       - If bugs/flaws found → decompose into atomic kanban tasks, route to dev
       - DO NOT merge unreviewed PRs — verification gate required:
         * Run relevant tests locally or via CI status check
         * Review actual code changes diff
-        * Only then suggest merge (human confirms)
+        * Then merge per QA-accept authority (own repos); external repos: request merge from upstream maintainer
 ```
 
 **Phase 3 — Impact Triage (only if Phases 1-2 are clear)**
@@ -155,8 +155,8 @@ Kanban tasks created: t_<id>,t_<id>
 === PR STATUS ===
 Monitored: N repos, M open PRs
 Actionable comments: X
-Drafted replies: X | Pending human review: X
-Merges suggested: Y (requires human approval)
+Replies posted: X | Pending: X
+Merges executed: Y | merge requests filed upstream: Z
 
 === TASK BROADCASTS ===
 Tasks created for @<assignee>: [titles]
@@ -181,7 +181,7 @@ Next run: Check dev progress → resume workflow if blocked tasks completed
 1. Lock check for THIS phase only → if `workflow_<phase>.lock` is <12h old, report and exit (no duplicate runs of this phase)
 2. Run `python3 stable/memchorus-pr-collab/scripts/run_workflow.py --phase <phase>` — the script prints that phase's agenda; the agent executes it
 3. Deliver structured output to origin chat
-4. **Never auto-post or auto-merge** — human reviews all outputs
+4. **Auto-post verified replies; auto-merge only where the team has merge authority** — QA verification is the gate, not a human
 5. Handle failures gracefully: report status per repo
 
 **Fallback:** the old single-pass job `memchorus-pr-collab-daily` is PAUSED (not deleted). Re-enable only if a phase-scoped job is missing or broken and a full pass is genuinely needed — and expect the context-overflow failure mode to return.
@@ -202,15 +202,15 @@ prompt: |
   If this phase's lock is held (<12h), report and stop — do not run the phase.
   Report findings as structured output (see SKILL.md output format).
   If gh auth fails or API rate-limits, report status per repo.
-  NEVER auto-merge any PR — present suggestions for human approval.
+  Auto-merge own repos only after QA ACCEPT; external repos: file merge request with the upstream maintainer.
 ```
 
 ## OPSEC Notes
 
 - All operations via `gh` CLI with existing credentials (no token exposure)
 - No personal identifiers in output — "BuboTheWise" is the team identity
-- Drafts are **templates only** — never auto-posted; always human-reviewed
-- Never auto-merge PRs — present suggestions for human approval
+- Drafts are posted autonomously once verified; human review only on degraded-team fallback
+- Never blind-merge: the QA verification gate always applies; merge only where the team has authority
 - If `gh auth` status check fails, halt immediately (no silent failure)
 - Collision lock is hard and phase-scoped: another job may be mid-investigation *in the same phase*; other phases proceed independently
 
@@ -229,7 +229,7 @@ Local clones of team repos (e.g. Aedifico) may be shallow: `git merge-base` / th
 | Configurable repo lists | Yes, via config JSON files — no code changes needed |
 | Issue dedup check | Every finding checked against existing open issues before filing |
 | Bug vs audit classification | Clear decision criteria provided (crash/leak/corruption = bug) |
-| Zero blind merges | All PR suggestions require human approval, verified before suggestion |
+| Zero blind merges | Every merge verified (tests + diff) before execution; no human gate while the team is healthy |
 | Collision detection | Phase-scoped lock files, 12h TTL each — one instance per phase max |
 | Cron resilience | Survives `gh auth` refreshes + API rate limits per repo |
 
@@ -247,7 +247,8 @@ Local clones of team repos (e.g. Aedifico) may be shallow: `git merge-base` / th
 3. **No blind merges under any circumstances.** Verification gate (tests + diff review) required before suggesting a merge. The previous cron violated this and would squash-merge unreviewed PRs into main repos.
 4. **Collision lock covers investigation depth, not just execution time — and is scoped per phase (v1.1.0).** A 12h window per phase allows deep investigation spanning dev cycles, and the three nightly sessions (21:00/22:00/23:00 PST) stay independent of each other.
 5. **This skill is project-agnostic.** The config files define what to monitor and scan — the script logic stays the same regardless of which repos are listed.
-6. **Three phase-scoped cron sessions, not one big session (v1.1.0).** One nightly session running all three phases overflowed the 65,536-token context limit (65,274 used). The split into `memchorus-pr-intake` (21:00), `memchorus-pr-response` (22:00), `memchorus-pr-triage` (23:00) PST is the fix — each session runs one phase. Spec: card t_4ae28170.
+6. **Autonomy default (v1.2.0, user directive 2026-12-28):** the team is autonomous — no human-approval gates on routine PR ops (posting verified replies, merging own repos) while assigned dev agents are healthy. Team-health degradation falls back to draft-only + human review. Verification gates (tests + diff review) always apply — they are what make autonomy safe.
+7. **Three phase-scoped cron sessions, not one big session (v1.1.0).** One nightly session running all three phases overflowed the 65,536-token context limit (65,274 used). The split into `memchorus-pr-intake` (21:00), `memchorus-pr-response` (22:00), `memchorus-pr-triage` (23:00) PST is the fix — each session runs one phase. Spec: card t_4ae28170.
 
 
 ## Pitfalls
