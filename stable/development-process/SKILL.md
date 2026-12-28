@@ -1,7 +1,7 @@
 ---
 name: development-process
 description: 'Atomic card workflow: spec-first, QA gates, git discipline, OPSEC, install-from-GitHub.'
-version: 0.5.10
+version: 0.5.11
 author: BuboTheWise, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -136,6 +136,15 @@ At that point the work is finished: **do not wait for the upstream maintainer to
 - **Rationale (checked, not assumed):** holding a card hostage to a third-party maintainer's merge timeline converts an out-of-our-control dependency into a fake blocker. PR submission is our point of control; the merge is theirs. **Anchor:** #162008 (idle-DM `message_agent` fix, QA 85/85 green, OPSEC-swept) sat `blocked` waiting on a NousResearch merge; the operator (2026-11-30) ruled submission complete.
 
 **Stop-and-report:** an unexpected outcome, or a fix outside the card's named scope → STOP. Report it as a finding on the card. The fix becomes a NEW card (`FIX` or sometimes `spec:`) — it is never a side quest inside the current card.
+
+## Agnosticism — Third-Party Leveragable by Default (v0.5.11)
+
+Every tracked artifact must work for an outside team without editing our identity:
+
+- **No hardcoded team identity in tracked code**: profile names, hardware classes, org/repo names, absolute paths. Team-specific values belong in user-local config (untracked, e.g. `~/.hermes/team/config/`) with the schema documented in the skill.
+- **Never track runtime state**: state files, evidence dumps, run logs are data, not source. If persistence is needed, ship a `config/example.*` overlay and document the replacement procedure.
+- **Docs**: use generic placeholders (`<profile>`, `<org>`) or explicitly mark team-specific examples.
+- **Card acceptance gate**: tracked code is grep-clean for team identity except documented config overlays; a third party can install and run from the repo alone.
 
 ## QA: A Separate Task
 

@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.41
+version: 0.1.42
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -28,6 +28,15 @@ sha256sum $AED/stable/team-dev-process/SKILL.md \
   ~/.hermes/profiles/<PROFILE>/skills/team-dev-process/SKILL.md
 ```
 If the repo version's `version:` field is higher than the local version, the profile **must** be updated before any dev work begins. This is not optional — using a stale skill means missing rules and inconsistent process enforcement across agents. The install hook is the only mechanism that prevents silent divergence between profiles. When updating all profiles from the repo, always verify hash parity on every profile before proceeding.
+
+## Agnosticism — Third-Party Leveragable by Default
+
+Every tracked artifact must work for an outside team without editing our identity:
+
+- **No hardcoded team identity in tracked code**: profile names, hardware classes, org/repo names, absolute paths. Team-specific values belong in user-local config (untracked, e.g. `~/.hermes/team/config/`) with the schema documented in the skill.
+- **Never track runtime state**: state files, evidence dumps, run logs are data, not source. If persistence is needed, ship a `config/example.*` overlay and document the replacement procedure.
+- **Docs**: use generic placeholders (`<profile>`, `<org>`) or explicitly mark team-specific examples.
+- **Card acceptance gate**: tracked code is grep-clean for team identity except documented config overlays; a third party can install and run from the repo alone.
 
 ## Feedback Loops — Learn From Issues, Don't Get Buried Under Them
 
