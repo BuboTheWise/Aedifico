@@ -1,14 +1,14 @@
 {
-  "profile": "cthugha",
+  "profile": "orchestrator-host",
   "scope": "capability",
   "check": "derive-on-demand",
   "result": {
     "status": "green",
-    "details": "composite 0.775 (qualified); completion 1.0, communication 0.5, recall 0.5, liveness 1.0, infra_isolation 1.0; weights {'completion': 0.35, 'communication': 0.25, 'recall': 0.2, 'liveness': 0.1, 'infra_isolation': 0.1}; freshness 1.0",
+    "details": "composite 0.6 (qualified); completion 0.5, communication 0.5, recall 0.5, liveness 1.0, infra_isolation 1.0; weights {'completion': 0.35, 'communication': 0.25, 'recall': 0.2, 'liveness': 0.1, 'infra_isolation': 0.1}; freshness 1.0",
     "metrics": {
-      "composite_score": 0.775,
+      "composite_score": 0.6,
       "components": {
-        "completion": 1.0,
+        "completion": 0.5,
         "communication": 0.5,
         "recall": 0.5,
         "liveness": 1.0,
@@ -29,13 +29,13 @@
   "_evidence": {
     "score_source": "derive-on-demand",
     "scores": {
-      "completion": 1.0,
+      "completion": 0.5,
       "communication": 0.5,
       "recall": 0.5,
       "liveness": 1.0,
       "infra_isolation": 1.0
     },
-    "composite": 0.775,
+    "composite": 0.6,
     "threshold": null,
     "tasks": []
   }

@@ -1,5 +1,5 @@
 {
-  "profile": "nyarlathotep",
+  "profile": "orchestrator-host",
   "scope": "github-third-party-prs",
   "check": "pr-comment-status",
   "result": {

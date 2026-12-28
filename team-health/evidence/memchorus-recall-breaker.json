@@ -1,5 +1,5 @@
 {
-  "bubo:memory-context:memchorus-recall": {
+  "node-1:memory-context:memchorus-recall": {
     "consecutive": 1,
     "first_seen": "2026-12-15T09:15:42Z",
     "last_digest": "20575971d2c20735",
@@ -7,7 +7,7 @@
     "last_state": "normal",
     "rearm_required": false
   },
-  "cthugha:memory-context:memchorus-recall": {
+  "gpu-host:memory-context:memchorus-recall": {
     "consecutive": 1,
     "first_seen": "2026-12-15T09:15:43Z",
     "last_digest": "57d6f08c7def2894",
@@ -23,7 +23,7 @@
     "last_state": "normal",
     "rearm_required": false
   },
-  "glaux:memory-context:memchorus-recall": {
+  "node-2:memory-context:memchorus-recall": {
     "consecutive": 1,
     "first_seen": "2026-12-15T09:15:45Z",
     "last_digest": "b4413372c4c4cff1",
@@ -39,7 +39,7 @@
     "last_state": "normal",
     "rearm_required": false
   },
-  "nyarlathotep:memory-context:memchorus-recall": {
+  "orchestrator-host:memory-context:memchorus-recall": {
     "consecutive": 1,
     "first_seen": "2026-12-15T09:15:48Z",
     "last_digest": "1953f8b601432374",

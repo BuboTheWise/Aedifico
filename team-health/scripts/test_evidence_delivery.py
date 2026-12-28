@@ -40,7 +40,7 @@ def copy_board(src, dst):
     d.close()
 
 
-def digest_of(profile="cthugha", scope="s", check="c", status="yellow", rate=65.0):
+def digest_of(profile="gpu-host", scope="s", check="c", status="yellow", rate=65.0):
     return ed.finding_digest(
         profile, scope, check,
         {"status": status, "details": "x", "metrics": {"completion_rate": rate}})
@@ -57,14 +57,14 @@ class Base(unittest.TestCase):
         )
         self.baseline_rows = self.health_rows_count()
 
-    def ev(self, status="yellow", profile="cthugha", scope="s", check="c",
+    def ev(self, status="yellow", profile="gpu-host", scope="s", check="c",
            rate=65.0, t="2026-12-12T12:00:00Z"):
         return {"profile": profile, "scope": scope, "check": check,
                 "result": {"status": status, "details": "x",
                            "metrics": {"completion_rate": rate}},
                 "time": t}
 
-    def key(self, profile="cthugha", scope="s", check="c"):
+    def key(self, profile="gpu-host", scope="s", check="c"):
         return f"{profile}:{scope}:{check}"
 
     def health_rows_count(self):
@@ -170,7 +170,7 @@ class Delivery(Base):
         t = self.health_task(self.key(scope="workflow-efficiency",
                                       check="task-completion-rate"))
         self.assertIsNotNone(t)
-        self.assertEqual(t["assignee"], "cthugha")
+        self.assertEqual(t["assignee"], "gpu-host")
         self.assertIn("evidence tracking", t["title"])
 
     def test_normal_green_no_action_card(self):

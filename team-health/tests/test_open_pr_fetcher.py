@@ -51,7 +51,7 @@ FIXTURES = {
     "ci_failing": {
         "id": 204,
         "title": "Fix CI pipeline failures",
-        "user": {"login": "glaux"},
+        "user": {"login": "node-2"},
         "state": "open",
         "draft": False,
         "created_at": (datetime.now(timezone.utc) - timedelta(hours=5)).isoformat(),
@@ -62,7 +62,7 @@ FIXTURES = {
     "response_overdue": {
         "id": 205,
         "title": "Implement power_class feature",
-        "user": {"login": "cthugha"},
+        "user": {"login": "gpu-host"},
         "state": "open",
         "draft": False,
         "created_at": (datetime.now(timezone.utc) - timedelta(hours=26)).isoformat(),  # > 24h SLA
@@ -73,7 +73,7 @@ FIXTURES = {
     "changes_requested_dev_work": {
         "id": 206,
         "title": "Review and address PR comments",
-        "user": {"login": "nyarlathotep"},
+        "user": {"login": "orchestrator-host"},
         "state": "open",
         "draft": False,
         "created_at": (datetime.now(timezone.utc) - timedelta(hours=5)).isoformat(),  # Recent, not overdue
@@ -82,7 +82,7 @@ FIXTURES = {
         "reviews": [
             {
                 "state": "CHANGES_REQUESTED",
-                "user": {"login": "bubo"},
+                "user": {"login": "node-1"},
             }
         ],
     },
@@ -106,7 +106,7 @@ FIXTURES = {
     "stale": {
         "id": 208,
         "title": "Very old PR that needs attention",
-        "user": {"login": "cthugha"},
+        "user": {"login": "gpu-host"},
         "state": "open",
         "draft": False,
         "created_at": (datetime.now(timezone.utc) - timedelta(days=15)).isoformat(),  # > 14d stale
@@ -275,7 +275,7 @@ def classify_pr(pr: dict[str, Any], config: dict[str, Any]) -> str:
         return "OWN_PR"
     
     # Default classification (non-bucket)
-    if author == "bubo":
+    if author == "node-1":
         return "OWN_PR"
     return "OTHER_PR"
 

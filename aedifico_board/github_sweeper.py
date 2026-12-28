@@ -12,6 +12,25 @@ Catches what gh notifications misses: issue comments where we weren't @mentioned
 import subprocess, json, sys, argparse, datetime, os, re, hashlib
 from pathlib import Path
 
+def _load_profile_mapper():
+    import importlib.util
+    from pathlib import Path as _Path
+    candidates = [p / "aedifico_profiles.py" for p in _Path(__file__).resolve().parents]
+    candidates.append(_Path.home() / "Projects" / "Aedifico" / "aedifico_profiles.py")
+    for candidate in candidates:
+        if candidate.is_file():
+            spec = importlib.util.spec_from_file_location("_aedifico_profiles", candidate)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+    return None
+
+_profile_mapper = _load_profile_mapper()
+
+def _profile(alias):
+    return _profile_mapper.profile(alias) if _profile_mapper else alias
+
+
 
 def gh_cli(*args):
     """Run a gh CLI command and return stdout as string."""
@@ -704,7 +723,7 @@ def scan_issues_for_comments(monitored_repos, since_days=24):
                                 body = (c.get('body', '') or '')[:300]
 
                                 # Check for @mentions of us
-                                has_mention = '@bubo' in body.lower() or '@nousresearch' in body.lower()
+                                has_mention = ('@bubothewise' in body.lower() or '@' + _profile('node-1').lower() in body.lower() or '@nousresearch' in body.lower())
 
                                 # Check for substantive patterns (catches actionable non-mentions)
                                 is_substantive = is_substantive_comment(body)
@@ -770,10 +789,12 @@ def _needs_kanban_task(comment):
     return False, None
 
 
-def _create_kanban_task_via_cli(title, body, assignee='bubo', idem_key=None):
+def _create_kanban_task_via_cli(title, body, assignee=None, idem_key=None):
     """Create a kanban task using the hermes CLI.
 
     Returns {'ok': True, 'task_id': 't_xxx'} or {'ok': False, 'error': '...'}."""
+    if assignee is None:
+        assignee = _profile('node-1')
     cmd = ['hermes', 'kanban', 'create']
     import tempfile
 
@@ -859,7 +880,7 @@ def _decompose_for_pr_review(comment):
     tasks.append({
         'title': title,
         'body': body,
-        'assignee': 'bubo',
+        'assignee': _profile('node-1'),
         'idem_key': f'pr_review/{comment["repo"]}/{comment["issue"]}',
     })
 
@@ -951,7 +972,7 @@ def process_triage_items(comment_results, state):
             result = _create_kanban_task_via_cli(
                 title=title,
                 body=body,
-                assignee='bubo',
+                assignee=_profile('node-1'),
                 idem_key=idem_key,
             )
             if result['ok']:
@@ -982,7 +1003,7 @@ def check_skill_versions():
     
     profiles_to_check = [
         (name, str(Path.home() / '.hermes/profiles' / name / 'skills'))
-        for name in ('nyarlathotep', 'cthugha', 'bubo', 'glaux')
+        for name in [_profile(n) for n in ('orchestrator-host', 'gpu-host', 'node-1', 'node-2')]
     ]
     
     canonical_skills = ['team-dev-process', 'development-process']

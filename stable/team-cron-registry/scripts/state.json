@@ -74,7 +74,7 @@
       },
       "followups": [
         "scorecard automation root cause: generator left branch+PR instead of direct push \u2014 follow-up requested on card t_1ce9f0f1",
-        "worker sandbox single-query-mode approval question raised by bubo on t_1ce9f0f1 \u2014 user decision, no config changed"
+        "worker sandbox single-query-mode approval question raised by node-1 on t_1ce9f0f1 \u2014 user decision, no config changed"
       ]
     },
     "phase2_version_drift_queue_cron": {

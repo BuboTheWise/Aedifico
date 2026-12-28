@@ -30,14 +30,14 @@ Each card shows:
 ### 4. Rebalancing Signals (observation only — never automated)
 | Signal | Detection Logic | Alert Example |
 |---|---|---|
-| Work Concentration | Any agent holding >40% of active tasks | "cthugha has 6 tasks, glaux has 1" |
+| Work Concentration | Any agent holding >40% of active tasks | "gpu-host has 6 tasks, node-2 has 1" |
 | Blocked Queue Depth | Tasks in todo/blocked >24h old | "3 tasks blocked on t_f9fcf158 (12h)" |
-| Stale Work | Assigned tasks to agents with no heartbeat in >N hours | "t_b1617290 assigned to glaux — no heartbeat in 4h" |
+| Stale Work | Assigned tasks to agents with no heartbeat in >N hours | "t_b1617290 assigned to node-2 — no heartbeat in 4h" |
 | Skill Divergence | Multiple profiles behind on tracked skills | "team-sitrep: 3 at abc123, 2 at def456" |
-| Capacity Mismatch | Agent with low uptime/high stress holding work | "nyarlathotep: cpu 92%, running t_1a0ec761 (heavy)" |
+| Capacity Mismatch | Agent with low uptime/high stress holding work | "orchestrator-host: cpu 92%, running t_1a0ec761 (heavy)" |
 
 ### 5. Skill Version Audit (per profile)
-This addresses the cthugha stale-skill issue from December 3rd:
+This addresses the gpu-host stale-skill issue from December 3rd:
 - Per-profile installed skills + their commit/SHA
 - Latest known version from git remote (`git ls-remote origin refs/heads/main`)
 - Badge: `✓ up-to-date` / `⚠ N commits behind` / `✗ forked (local SHA != upstream)`
@@ -62,8 +62,8 @@ This addresses the cthugha stale-skill issue from December 3rd:
 1. **Heartbeat writers** (one per agent/box) run `heartbeat.py` every 5–10 minutes, writing JSON to a shared directory:
    ```json
    {
-     "profile": "nyarlathotep",
-     "hostname": "Nyarlathotep",
+     "profile": "orchestrator-host",
+     "hostname": "orchestrator-host",
      "timestamp": "2026-12-04T18:30:00Z",
      "status": "running|idle|blocked|offline",
      "current_tasks": ["t_edd389b2", "t_abfe90c5"],

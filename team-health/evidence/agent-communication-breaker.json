@@ -1,5 +1,5 @@
 {
-  "cthugha:team-coordination:agent-communication": {
+  "gpu-host:team-coordination:agent-communication": {
     "consecutive": 4,
     "first_seen": "2026-12-15T09:03:17Z",
     "last_digest": "0e4d9d2919cdc729",

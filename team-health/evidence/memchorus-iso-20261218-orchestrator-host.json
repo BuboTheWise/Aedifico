@@ -1,11 +1,11 @@
 {
-  "profile": "nyarlathotep",
+  "profile": "orchestrator-host",
   "scope": "memchorus-isolation-self-test",
   "check": "mempalace-roundtrip+status+doctor-deps+doctor-palace-layout-strict+skills-drift",
   "result": "PASS",
   "token": "ed19",
   "get_drawer_match": true,
-  "palace_path": "~/.hermes/profiles/nyarlathotep/.mempalace/palace",
+  "palace_path": "~/.hermes/profiles/orchestrator-host/.mempalace/palace",
   "integrity_ok": true,
   "stale": false,
   "drawer_id": "drawer_isosmoke_20261218_roundtrip_65c6c5cb8c5bf16afe2107fb",

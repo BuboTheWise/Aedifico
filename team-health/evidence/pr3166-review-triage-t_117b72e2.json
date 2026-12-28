@@ -1,5 +1,5 @@
 {
-  "profile": "glaux",
+  "profile": "node-2",
   "scope": "pr-remediation-triage",
   "check": "MemPalace/mempalace#3166 domiscd review enumerated to triaged checklist",
   "result": "PASS",
@@ -87,8 +87,8 @@
       "6 pre-existing test_sqlite_salvage failures on clean tree \u2014 verify before chasing"
     ],
     "evidence_files": [
-      "/home/stefan/.hermes/kanban/workspaces/t_117b72e2/evidence/",
-      "/home/stefan/.hermes/kanban/workspaces/t_117b72e2/checklist.md"
+      "/home/<user>/.hermes/kanban/workspaces/t_117b72e2/evidence/",
+      "/home/<user>/.hermes/kanban/workspaces/t_117b72e2/checklist.md"
     ],
     "divergence_verified": "head 9 ahead / 98 behind develop (fork compare, status=diverged); force-push event confirmed in PR event log (actor BuboTheWise, 2026-12-27T08:37:22Z)"
   }

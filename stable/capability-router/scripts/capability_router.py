@@ -40,7 +40,26 @@ import time
 from pathlib import Path
 from typing import Any
 
-DEFAULT_POOL = ["bubo", "cthugha", "glaux"]
+def _load_profile_mapper():
+    import importlib.util
+    from pathlib import Path as _Path
+    candidates = [p / "aedifico_profiles.py" for p in _Path(__file__).resolve().parents]
+    candidates.append(_Path.home() / "Projects" / "Aedifico" / "aedifico_profiles.py")
+    for candidate in candidates:
+        if candidate.is_file():
+            spec = importlib.util.spec_from_file_location("_aedifico_profiles", candidate)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+    return None
+
+_profile_mapper = _load_profile_mapper()
+
+def _profile(alias):
+    return _profile_mapper.profile(alias) if _profile_mapper else alias
+
+
+DEFAULT_POOL = [_profile(n) for n in ("node-1", "gpu-host", "node-2")]
 NON_TERMINAL = ["ready", "running", "todo", "blocked"]
 
 
@@ -442,7 +461,7 @@ def run_assignment(
     # so an all-equal or absent map keeps pre-QRP ordering.
     defaults = load_defaults()
     power_classes = {
-        **dict(defaults.get("power_class") or {}),
+        **(_profile_mapper.power_classes(dict(defaults.get("power_class") or {})) if _profile_mapper else dict(defaults.get("power_class") or {})),
         **dict(team_config.get("power_class") or {}),
     }
 

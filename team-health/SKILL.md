@@ -2,7 +2,7 @@
 name: team-health
 description: 'Team health monitoring system — separates measurement from routing, uses shared evidence schema.'
 version: 0.3.1+DWR
-author: nyarlathotep
+author: orchestrator-host
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
@@ -80,7 +80,7 @@ Per-check state file: `<team-health>/evidence/<check>-breaker.json`:
 
 ```json
 {
-  "key": "cthugha:memory-context:memchorus-recall",
+  "key": "gpu-host:memory-context:memchorus-recall",
   "consecutive_identical": 3,
   "last_finding": "2026-12-12T18:00:00Z",
   "breaker_state": "collapsed",
@@ -150,7 +150,7 @@ python3 team-health/scripts/check_recall.py --all --pretty --out <file>
 
 **Documented misses (phase gate, live evidence from 2026-11-22 run, `evidence/recall-run-20261122.json`):**
 - **False positive — `default` profile:** check initially went GREEN on a landing from 2026-11-03 (461h / 19 days old) while the profile had zero captured turns since. A green verdict built on 19-day-old evidence asserts a current recall state that is unverified — the check said green, but no work in the last 19 days actually used that recall. **Miss → check change:** freshness window added (`--max-landing-age-hours`, default 72h); `default` now downgrades to YELLOW (stale evidence) instead of GREEN.
-- **False negative — `cthugha` profile:** check says RED (no content in last 3 captured turns; newest captured turn 2026-11-18, probe `inprocess_interpreter` red) while the cthugha session of 2026-11-22 is actively receiving an injected `[MemChorus injected context]` block in its turn prompt (visible in-session). The work is succeeding with recall; the check misses it because request dumps are only written on API-failure paths, so healthy turns never produce evidence, and the probe red reflects the gateway/tools interpreter (which cannot import memchorus) rather than the interpreter actually serving the session (install-env venv, where `import memchorus` succeeds). **Miss → check change (next):** add a second, live evidence source — an active in-process probe that executes the hook's `on_pre_llm_call` under the profile's actual Python and asserts non-empty `context_items`, so GREEN can be verified without waiting for an API failure. Until then, RED verdicts for profiles with an active session should be read as "no captured evidence of landing" rather than "recall is dead".
+- **False negative — `gpu-host` profile:** check says RED (no content in last 3 captured turns; newest captured turn 2026-11-18, probe `inprocess_interpreter` red) while the gpu-host session of 2026-11-22 is actively receiving an injected `[MemChorus injected context]` block in its turn prompt (visible in-session). The work is succeeding with recall; the check misses it because request dumps are only written on API-failure paths, so healthy turns never produce evidence, and the probe red reflects the gateway/tools interpreter (which cannot import memchorus) rather than the interpreter actually serving the session (install-env venv, where `import memchorus` succeeds). **Miss → check change (next):** add a second, live evidence source — an active in-process probe that executes the hook's `on_pre_llm_call` under the profile's actual Python and asserts non-empty `context_items`, so GREEN can be verified without waiting for an API failure. Until then, RED verdicts for profiles with an active session should be read as "no captured evidence of landing" rather than "recall is dead".
 
 ## Pillar 2 — `polygraph-health` (implemented)
 
@@ -172,8 +172,8 @@ python3 team-health/scripts/check_polygraph.py --polygraph-repo <path> --github-
 - **RED** — CLI `--help` exit != 0 (CLI not usable at all).
 
 **Documented misses (phase gate, live evidence from 2026-11-22 run, `evidence/polygraph-run-20261122.json`):**
-- **False positive — `cthugha`:** `--help` returns exit 0 (would be green for the usability probe) but a real run `--tests 1A --base-url http://127.0.0.1:9 --no-tools` fails: `1A ERROR — All connection attempts failed`, Overall Grade FAIL, exit 1. `--help` proves importability + arg-parsing only, NOT that the tool produces a verified result. **Miss → check change:** a green `--help` is treated as necessary but not sufficient — the verdict pairs the usability probe with the blocker scan and records `cli_import_error`, and actual verification still requires exercising the model endpoint.
-- **False negative — `cthugha`:** issue #12 (P0, startup import failure on a missing local package) is OPEN so the blocker scan flags YELLOW, but the current code no longer imports that package and `--help` returns exit 0 from every context (repo root, neutral cwd, nyarlathotep skill dir) — the failure no longer reproduces. A stale open issue over-penalises a tool that works. **Miss → check change (next):** the check records `reproduces: false` on P0 import issues whose described failure the live `--help` probe does not show, so the stale issue is visible in evidence rather than silently over-penalising; such issues should be closed or re-scoped rather than left to keep the tool yellow.
+- **False positive — `gpu-host`:** `--help` returns exit 0 (would be green for the usability probe) but a real run `--tests 1A --base-url http://127.0.0.1:9 --no-tools` fails: `1A ERROR — All connection attempts failed`, Overall Grade FAIL, exit 1. `--help` proves importability + arg-parsing only, NOT that the tool produces a verified result. **Miss → check change:** a green `--help` is treated as necessary but not sufficient — the verdict pairs the usability probe with the blocker scan and records `cli_import_error`, and actual verification still requires exercising the model endpoint.
+- **False negative — `gpu-host`:** issue #12 (P0, startup import failure on a missing local package) is OPEN so the blocker scan flags YELLOW, but the current code no longer imports that package and `--help` returns exit 0 from every context (repo root, neutral cwd, orchestrator-host skill dir) — the failure no longer reproduces. A stale open issue over-penalises a tool that works. **Miss → check change (next):** the check records `reproduces: false` on P0 import issues whose described failure the live `--help` probe does not show, so the stale issue is visible in evidence rather than silently over-penalising; such issues should be closed or re-scoped rather than left to keep the tool yellow.
 
 ## Pillar 2 — `profile-heartbeat` (implemented)
 
@@ -181,7 +181,7 @@ python3 team-health/scripts/check_polygraph.py --polygraph-repo <path> --github-
 
 ```bash
 python3 team-health/scripts/check_heartbeat.py                    # single profile (default)
-python3 team-health/scripts/check_heartbeat.py --profile glaux    # named profile
+python3 team-health/scripts/check_heartbeat.py --profile node-2    # named profile
 python3 team-health/scripts/check_heartbeat.py --all --pretty    # all profiles
 python3 team-health/scripts/check_heartbeat.py --all --window 48 # 48h window
 ```
@@ -230,8 +230,8 @@ python3 team-health/scripts/check_completion.py --limit 50 --kanban-db <path>
 - **RED** — < 60% rate.
 
 **Documented misses (phase gate, live evidence from 2026-11-22 run, `evidence/completion-run-20261122.json`):**
-- **False positive — cthugha:** t_caa89f9b ("wing_isolation: accept `{PROFILE}_{CATEGORY}` as NATIVE for owning profile") shows ONE `completed` run and zero blocked events — a clean completion by this measure — yet issue #304 still required two later [FIX] tasks (t_f360c2e8, t_468a6223, "Fix wing_isolation flags owning-profile wings as foreign") because the delivered code was wrong. Same pattern: t_448d9258 (qa+merge #306, clean) was followed by t_b794de90 ("#308 follow-up: platform guards for 2 Windows test artifacts"). **Miss → reading rule:** a clean run history proves the *gate* passed, not that the *work* was right; a green rate must be read alongside the follow-up-fix density on the same issues (the per-task breakdown in `_evidence.tasks` makes the clean set auditable).
-- **False negative — cthugha:** t_c4232521 ("memchorus-recall retrieve: flat-file fallback") ran 3× crashed (2× "owner admission settled failed", 1× worker exited without a lifecycle call) before one successful `completed` run. This check counts it as rework (correct — the cost is real), but the deliverable landed and the work succeeded; the verdict is a delayed-success penalty, not a failed task. t_fd00e142 (blocked on a behavioral guard, then completed) is the same class. **Miss → check change (next):** distinguish transient-infrastructure rework (`crashed`/`reclaimed`/`timed_out`) from work-content rework (`blocked`/`changes_requested`) in metrics so a green rate is not silently eroded by spawn flakiness.
+- **False positive — gpu-host:** t_caa89f9b ("wing_isolation: accept `{PROFILE}_{CATEGORY}` as NATIVE for owning profile") shows ONE `completed` run and zero blocked events — a clean completion by this measure — yet issue #304 still required two later [FIX] tasks (t_f360c2e8, t_468a6223, "Fix wing_isolation flags owning-profile wings as foreign") because the delivered code was wrong. Same pattern: t_448d9258 (qa+merge #306, clean) was followed by t_b794de90 ("#308 follow-up: platform guards for 2 Windows test artifacts"). **Miss → reading rule:** a clean run history proves the *gate* passed, not that the *work* was right; a green rate must be read alongside the follow-up-fix density on the same issues (the per-task breakdown in `_evidence.tasks` makes the clean set auditable).
+- **False negative — gpu-host:** t_c4232521 ("memchorus-recall retrieve: flat-file fallback") ran 3× crashed (2× "owner admission settled failed", 1× worker exited without a lifecycle call) before one successful `completed` run. This check counts it as rework (correct — the cost is real), but the deliverable landed and the work succeeded; the verdict is a delayed-success penalty, not a failed task. t_fd00e142 (blocked on a behavioral guard, then completed) is the same class. **Miss → check change (next):** distinguish transient-infrastructure rework (`crashed`/`reclaimed`/`timed_out`) from work-content rework (`blocked`/`changes_requested`) in metrics so a green rate is not silently eroded by spawn flakiness.
 
 **Live run 2026-11-22 (verification):** 16/20 clean (80.0%) → **YELLOW** (60–80 band). Penalised: t_718c1bc1 (blocked event), t_fd00e142 (blocked + rework run), t_c4232521 (3 crashed runs), t_db91c30e (1 crashed run). Edge cases verified on a scratch copy of the DB: 15% → RED; 5-task window → YELLOW insufficient data; missing DB → exit 1.
 
@@ -256,8 +256,8 @@ python3 team-health/scripts/check_communication.py --window-days 7 --pretty
 - **RED** — < 80% rate.
 
 **Documented misses (phase gate, live evidence from 2026-11-22 run, `evidence/communication-run-20261122.json`):**
-- **False positive — cthugha→bubo:** a DM (delivery_id `31725c02…`) shows `status:queued` — accepted by the gateway, so counted as *delivered* — yet the DM body is absent from bubo's transcript, i.e. it was dropped before bubo ever read it. "Delivered" = *accepted/queued by the gateway*, NOT *consumed by the recipient*. **Miss → reading rule:** accepted/queued is not proof the recipient received it; an accepted DM can still be a true drop that the rate alone cannot see (recipient-side absence, as here).
-- **False negative — cthugha→nyarlathotep:** a DM (delivery_id `ca57dda5…`) is marked `status:ambiguous` ("admission could not be confirmed" — classified as a *failure*), yet the recipient actually processed it: nyarlathotep's transcript shows the DM body plus a disposition decision on its content. An ambiguous admission is not necessarily a drop; the recipient may still be consuming it. **Miss → reading rule:** `ambiguous`/`failed` means "admission not confirmed", not "definitely dropped" — where the recipient transcript shows consumption, the failure verdict is a false negative.
+- **False positive — gpu-host→node-1:** a DM (delivery_id `31725c02…`) shows `status:queued` — accepted by the gateway, so counted as *delivered* — yet the DM body is absent from node-1's transcript, i.e. it was dropped before node-1 ever read it. "Delivered" = *accepted/queued by the gateway*, NOT *consumed by the recipient*. **Miss → reading rule:** accepted/queued is not proof the recipient received it; an accepted DM can still be a true drop that the rate alone cannot see (recipient-side absence, as here).
+- **False negative — gpu-host→orchestrator-host:** a DM (delivery_id `ca57dda5…`) is marked `status:ambiguous` ("admission could not be confirmed" — classified as a *failure*), yet the recipient actually processed it: orchestrator-host's transcript shows the DM body plus a disposition decision on its content. An ambiguous admission is not necessarily a drop; the recipient may still be consuming it. **Miss → reading rule:** `ambiguous`/`failed` means "admission not confirmed", not "definitely dropped" — where the recipient transcript shows consumption, the failure verdict is a false negative.
 - **Miss → check change (made this run):** the first implementation filtered `content LIKE '%delivery_id%'`, which missed 14 failed DMs (error-only results carrying no delivery_id) and double-counted successes stored across two rows — reporting 93.4% (18 failures) instead of the true 88.3% (28 failures). Fixed by grouping on `tool_call_id` and including error-only rows; both were false negatives of the original query (the check under-counted failures).
 
 **Live run 2026-11-22 (verification):** 212/240 DMs delivered (88.3%) → **YELLOW** (80–95 band). Failure modes: ambiguous x9, runtime_unavailable x5, reason=unknown x14. Outbox stuck=1, stale=0. Edge cases verified: 1d window → 4 DMs < 10 → YELLOW (insufficient data); missing `--scratch-dir` → outbox 0, rate still computed; missing `--profiles-dir` → 0 DMs → YELLOW (no records); `--no-shared` → rate still computed.
@@ -271,7 +271,7 @@ python3 team-health/scripts/check_communication.py --window-days 7 --pretty
 ```bash
 python3 team-health/scripts/check_branch_hygiene.py
 python3 team-health/scripts/check_branch_hygiene.py --repos Aedifico,MemChorus,Polygraph,Pithos
-python3 team-health/scripts/check_branch_hygiene.py --owner BuboTheWise --profile cthugha
+python3 team-health/scripts/check_branch_hygiene.py --owner BuboTheWise --profile gpu-host
 ```
 
 **How it verifies (mechanical 1-remote-branch end state, read-only):**

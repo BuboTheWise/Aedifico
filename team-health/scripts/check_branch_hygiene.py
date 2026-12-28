@@ -36,7 +36,7 @@ CLI:
   python3 check_branch_hygiene.py
   python3 check_branch_hygiene.py --repos Aedifico,MemChorus,Polygraph,Pithos
   python3 check_branch_hygiene.py --owner BuboTheWise
-  python3 check_branch_hygiene.py --profile cthugha --evidence-out /tmp/bh.json
+  python3 check_branch_hygiene.py --profile gpu-host --evidence-out /tmp/bh.json
   python3 check_branch_hygiene.py --timeout 30
 """
 
@@ -49,6 +49,25 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+
+def _load_profile_mapper():
+    import importlib.util
+    from pathlib import Path as _Path
+    candidates = [p / "aedifico_profiles.py" for p in _Path(__file__).resolve().parents]
+    candidates.append(_Path.home() / "Projects" / "Aedifico" / "aedifico_profiles.py")
+    for candidate in candidates:
+        if candidate.is_file():
+            spec = importlib.util.spec_from_file_location("_aedifico_profiles", candidate)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+    return None
+
+_profile_mapper = _load_profile_mapper()
+
+def _profile(alias):
+    return _profile_mapper.profile(alias) if _profile_mapper else alias
+
 
 SCOPE = "branch-hygiene"
 CHECK = "branch-hygiene"
@@ -288,7 +307,7 @@ def main() -> int:
                     help="Comma-separated own repos to check (default: Aedifico,MemChorus,Polygraph,Pithos)")
     ap.add_argument("--owner", default=DEFAULT_OWNER,
                     help=f"GitHub owner of the own repos (default: {DEFAULT_OWNER})")
-    ap.add_argument("--profile", default=os.environ.get("HERMES_PROFILE", "cthugha"),
+    ap.add_argument("--profile", default=os.environ.get("HERMES_PROFILE") or _profile("gpu-host"),
                     help="Agent profile name for the evidence record")
     ap.add_argument("--evidence-out", default=None,
                     help="Write evidence JSON to this path (default: <team-health>/evidence/branch-hygiene-run-<date>.json)")

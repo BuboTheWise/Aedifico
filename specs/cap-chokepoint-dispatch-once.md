@@ -1,7 +1,7 @@
 # Spec: cap-chokepoint — resolve dispatch caps in `dispatch_once()`
 
 **Type:** spec
-**Author:** cthugha
+**Author:** gpu-host
 **Date:** 2026-12-16
 **Target:** `hermes_cli/kanban_db_dispatch.py` — `dispatch_once()` (upstream `NousResearch/hermes-agent`; fork `BuboTheWise/hermes-agent`)
 **Predecessor recon:** card `t_6fe61a5c`, verdict VALIDATED (artifacts: `README.md`, `repro_cap_leak.py`, `repro_output.txt` in the card attachments)

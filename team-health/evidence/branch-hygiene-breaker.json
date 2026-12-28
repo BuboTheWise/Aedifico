@@ -1,5 +1,5 @@
 {
-  "cthugha:branch-hygiene:branch-hygiene": {
+  "gpu-host:branch-hygiene:branch-hygiene": {
     "consecutive": 4,
     "first_seen": "2026-12-14T07:23:50Z",
     "last_digest": "71927d15425b13fd",

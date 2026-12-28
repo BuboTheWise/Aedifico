@@ -2,7 +2,7 @@
 name: pre-flight-check
 description: "Git-state + gateway-health pre-flight; probe-fail → block, don't queue."
 version: 0.2.0
-author: nyarlathotep (from edification pass)
+author: orchestrator-host (from edification pass)
 ---
 
 # Pre-Flight Check for Dependent Tasks

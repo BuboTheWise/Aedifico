@@ -4,7 +4,7 @@
  "window_days": 14.0,
  "window_start": 1797178416.6829245,
  "effectiveness": {
-  "bubo": {
+  "node-1": {
    "done": 95,
    "first_pass_rate": 0.779,
    "fail_transient": 19,
@@ -13,7 +13,7 @@
    "cycle_hours_median": 1.6,
    "fix_title_density": 0.453
   },
-  "cthugha": {
+  "gpu-host": {
    "done": 110,
    "first_pass_rate": 0.718,
    "fail_transient": 45,
@@ -31,7 +31,7 @@
    "cycle_hours_median": 29.5,
    "fix_title_density": 0.0
   },
-  "glaux": {
+  "node-2": {
    "done": 52,
    "first_pass_rate": 0.442,
    "fail_transient": 42,
@@ -49,7 +49,7 @@
    "cycle_hours_median": 0.0,
    "fix_title_density": 0.0
   },
-  "nyarlathotep": {
+  "orchestrator-host": {
    "done": 31,
    "first_pass_rate": 0.484,
    "fail_transient": 35,
@@ -60,11 +60,11 @@
   }
  },
  "profiles": {
-  "bubo": [
+  "node-1": [
    {
     "model": "qwen3.5:9b",
     "provider": "ollama",
-    "endpoint": "http://bubo:11434/v1",
+    "endpoint": "http://node-1:11434/v1",
     "sessions": 149,
     "api_calls": 7978,
     "input_tokens": 65264031,
@@ -73,11 +73,11 @@
     "last_seen": 1798387836.1040366
    }
   ],
-  "cthugha": [
+  "gpu-host": [
    {
     "model": "qwen38-uncensored-mtp:latest",
-    "provider": "cthugha",
-    "endpoint": "http://cthugha:11434/v1",
+    "provider": "gpu-host",
+    "endpoint": "http://gpu-host:11434/v1",
     "sessions": 158,
     "api_calls": 13767,
     "input_tokens": 295178287,
@@ -86,11 +86,11 @@
     "last_seen": 1798296494.081046
    }
   ],
-  "glaux": [
+  "node-2": [
    {
     "model": "qwen4:35b-a3b-iq2xxs",
     "provider": "ollama",
-    "endpoint": "http://glaux:11434/v1",
+    "endpoint": "http://node-2:11434/v1",
     "sessions": 111,
     "api_calls": 3968,
     "input_tokens": 65722485,
@@ -112,7 +112,7 @@
     "last_seen": 1798042390.910205
    }
   ],
-  "nyarlathotep": [
+  "orchestrator-host": [
    {
     "model": "qwen4:35b-a3b",
     "provider": "custom",
@@ -127,7 +127,7 @@
   ]
  },
  "task_attribution": {
-  "cthugha": {
+  "gpu-host": {
    "attributed": 95,
    "unattributed": 12,
    "by_model": {
@@ -137,7 +137,7 @@
     "qwen3.5:9b": 2
    }
   },
-  "nyarlathotep": {
+  "orchestrator-host": {
    "attributed": 29,
    "unattributed": 2,
    "by_model": {
@@ -146,7 +146,7 @@
     "qwen4:35b-a3b-iq2xxs": 1
    }
   },
-  "bubo": {
+  "node-1": {
    "attributed": 93,
    "unattributed": 3,
    "by_model": {
@@ -156,7 +156,7 @@
     "qwen4:35b-a3b-iq2xxs": 1
    }
   },
-  "glaux": {
+  "node-2": {
    "attributed": 45,
    "unattributed": 9,
    "by_model": {
@@ -178,11 +178,11 @@
   }
  },
  "done_14d_by_assignee": {
-  "bubo": 95,
-  "cthugha": 110,
+  "node-1": 95,
+  "gpu-host": 110,
   "default": 1,
-  "glaux": 52,
+  "node-2": 52,
   "grok": 1,
-  "nyarlathotep": 31
+  "orchestrator-host": 31
  }
 }

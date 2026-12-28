@@ -36,7 +36,7 @@ Fast-window signals may ONLY emit downgrade / fence / hold dispositions. Upgrade
 
 ### Backoff cadence (exponential, per profile)
 
-State file `team-health/evidence/cadence.json` (untracked runtime state, schema in script): each profile has an observation interval. Stable windows double the interval up to a monthly cap; any instability event (fast-window tripwire fires) resets that profile to the fastest horizon. The script emits the recommended cadence per profile; the orchestrator (nyarlathotep) uses it to set analysis frequency. Healthy fleet = rare analysis; rogue node = tight sampling until it steadies.
+State file `team-health/evidence/cadence.json` (untracked runtime state, schema in script): each profile has an observation interval. Stable windows double the interval up to a monthly cap; any instability event (fast-window tripwire fires) resets that profile to the fastest horizon. The script emits the recommended cadence per profile; the orchestrator (orchestrator-host) uses it to set analysis frequency. Healthy fleet = rare analysis; rogue node = tight sampling until it steadies.
 
 ### Chaos budget
 

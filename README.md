@@ -97,8 +97,8 @@ sha256sum SKILL.md references/sources-map.md templates/reflection-report.md
 ```
 
 Canonical hashes (origin/main):
-- `SKILL.md` — `3cb6fc9dc300457a050588a7a2bac5de734d15ac34ad39d6d9ebfa521b77413a`
-- `references/sources-map.md` — `ad9ab60764d9b9a9ea5b99b31d1fe44af0253772c152c671a0842bd806dbc25b`
+- `SKILL.md` — `ebdb0a7178e6f71477722fad69fe9ddd90213b009a482fb3c8f4a50f726e5ab7`
+- `references/sources-map.md` — `e8ae84a8cf3af69b3c4479c0ade31db9bbc8a99464d6a3f507f7edf0c9b97b82`
 - `templates/reflection-report.md` — `31f672dd5a2995b13db3228bb6af49882ef4dcd10aedff7343f4e0520ec20fa6`
 
 ### Backup / export for clone-nested installs
@@ -143,6 +143,7 @@ The top-level README covers the reflection skill. The rest of the team tooling i
 | Scheduled team jobs | [stable/team-cron-registry/SKILL.md](stable/team-cron-registry/SKILL.md) |
 | Gateway CPU, memory, and task limits | [examples/systemd/README.md](examples/systemd/README.md) |
 | Live kanban board | [specs/board-live-server.md](specs/board-live-server.md) |
+| Private mapping for generic profile aliases | [docs/local-profiles.md](docs/local-profiles.md) |
 
 Run these from the repository root:
 
@@ -152,10 +153,10 @@ Run these from the repository root:
 python3 aedifico.py weekly --dry-run
 
 # Offline test suite used by CI
-python3 -m pytest test_aedicto.py test_aedifico.py test_dryrun.py test_errors.py -v
+python3 -m pytest test_aedicto.py test_aedifico.py test_dryrun.py test_errors.py test_board_server.py -v
 ```
 
-The board server requires FastAPI and Uvicorn. It reads `~/.hermes/kanban.db` read-only, or the database named by `HERMES_KANBAN_DB`:
+The board server binds to 127.0.0.1 by default. It requires FastAPI and Uvicorn. It reads `~/.hermes/kanban.db` read-only, or the database named by `HERMES_KANBAN_DB`:
 
 ```fish
 python3 -m uvicorn aedifico_board.board_server.app:app --host 127.0.0.1 --port 8091

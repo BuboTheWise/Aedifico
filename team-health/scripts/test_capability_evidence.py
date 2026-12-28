@@ -134,10 +134,10 @@ class TestEndToEndSqlite(unittest.TestCase):
             task_id TEXT, profile TEXT, status TEXT, outcome TEXT, started_at INTEGER)""")
         now = 1_797_000_000  # deterministic "now"
         rows = [
-            ("tA", "glaux", "crashed", "crashed", now - 86400),        # in window
-            ("tA", "glaux", "done", "completed", now - 3600),          # in window
-            ("tB", "glaux", "done", "completed", now - 7200),          # in window
-            ("old", "glaux", "crashed", "crashed", now - 20 * 86400),  # outside window
+            ("tA", "node-2", "crashed", "crashed", now - 86400),        # in window
+            ("tA", "node-2", "done", "completed", now - 3600),          # in window
+            ("tB", "node-2", "done", "completed", now - 7200),          # in window
+            ("old", "node-2", "crashed", "crashed", now - 20 * 86400),  # outside window
         ]
         con.executemany("INSERT INTO task_runs(task_id,profile,status,outcome,started_at)"
                         " VALUES (?,?,?,?,?)", rows)
@@ -147,7 +147,7 @@ class TestEndToEndSqlite(unittest.TestCase):
         self.con.row_factory = sqlite3.Row
 
     def test_window_filter_and_aggregation(self):
-        rows = ce.run_rows(self.con, "glaux", cutoff := 1_797_000_000 - 14 * 86400)
+        rows = ce.run_rows(self.con, "node-2", cutoff := 1_797_000_000 - 14 * 86400)
         self.assertEqual([r["task_id"] for r in rows], ["tA", "tA", "tB"])  # old run filtered
         stats = ce.completion_stats(rows)
         self.assertEqual((stats["tasks"], stats["final_success"]), (2, 2))
@@ -155,7 +155,7 @@ class TestEndToEndSqlite(unittest.TestCase):
                                        stats["final_success"] + stats["final_failure"]), "green")
 
     def test_profile_isolates(self):
-        self.assertEqual(ce.run_rows(self.con, "bubo", 0), [])
+        self.assertEqual(ce.run_rows(self.con, "node-1", 0), [])
 
 
 class TestFixture(unittest.TestCase):

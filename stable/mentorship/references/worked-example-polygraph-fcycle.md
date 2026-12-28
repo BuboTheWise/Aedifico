@@ -96,15 +96,15 @@ not graduation. A timer is not graduation. Evidence is.
 ## 2. Learner-side persistence — drawer-ids + read-back verification
 
 Source: completion of pull card `t_831d569c` (kanban — this card is gated on it).
-On-disk evidence: `~/.hermes/profiles/bubo/memories/` and
-`~/.hermes/profiles/bubo/.mempalace/palace/bubo_LEARNING/` (all three files verified present, 2026-11-16).
+On-disk evidence: `~/.hermes/profiles/node-1/memories/` and
+`~/.hermes/profiles/node-1/.mempalace/palace/node-1_LEARNING/` (all three files verified present, 2026-11-16).
 
 **Card output (pasted):**
 
 > Persisted 3 QA-domain lessons from Polygraph F-cycle into the learner store:
 > `qa-fcycle-exercise-under-condition`, `qa-fcycle-artifact-in-commit`,
-> `qa-fcycle-spec-to-evidence`. All written to `~/.hermes/profiles/bubo/memories/`
-> and indexed in mempalace at `~/.hermes/profiles/bubo/.mempalace/palace/bubo_LEARNING/`.
+> `qa-fcycle-spec-to-evidence`. All written to `~/.hermes/profiles/node-1/memories/`
+> and indexed in mempalace at `~/.hermes/profiles/node-1/.mempalace/palace/node-1_LEARNING/`.
 > Read-back verified via read_file.
 > (quoted from the card output; home-anchored paths rendered `~`-anchored)
 
@@ -119,14 +119,14 @@ On-disk evidence: `~/.hermes/profiles/bubo/memories/` and
   ],
   "lessons_written": 3,
   "status": "hot",
-  "files_path": "~/.hermes/profiles/bubo/memories/",
-  "mempalace_dir": "~/.hermes/profiles/bubo/.mempalace/palace/bubo_LEARNING/"
+  "files_path": "~/.hermes/profiles/node-1/memories/",
+  "mempalace_dir": "~/.hermes/profiles/node-1/.mempalace/palace/node-1_LEARNING/"
 }
 ```
 
 **Read-back verification (pasted — each learner-side drawer file re-read from disk; content matches the distilled lesson in §1):**
 
-`~/.hermes/profiles/bubo/.mempalace/palace/bubo_LEARNING/qa-fcycle-exercise-under-condition.md`:
+`~/.hermes/profiles/node-1/.mempalace/palace/node-1_LEARNING/qa-fcycle-exercise-under-condition.md`:
 
 ```
 # qa-fcycle-exercise-under-condition (domain: qa) - HOT
@@ -138,7 +138,7 @@ On-disk evidence: `~/.hermes/profiles/bubo/memories/` and
 (Origin: F8 — `isoformat(timesep=)` passed static checks, crashed at runtime; the kwarg is `timespec`.)
 ```
 
-`~/.hermes/profiles/bubo/.mempalace/palace/bubo_LEARNING/qa-fcycle-artifact-in-commit.md`:
+`~/.hermes/profiles/node-1/.mempalace/palace/node-1_LEARNING/qa-fcycle-artifact-in-commit.md`:
 
 ```
 # qa-fcycle-artifact-in-commit (domain: qa) - HOT
@@ -150,7 +150,7 @@ On-disk evidence: `~/.hermes/profiles/bubo/memories/` and
 (Origin: F6 — `requirements.txt` existed on disk but was untracked; a stray `*_fixed.py` was left over.)
 ```
 
-`~/.hermes/profiles/bubo/.mempalace/palace/bubo_LEARNING/qa-fcycle-spec-to-evidence.md`:
+`~/.hermes/profiles/node-1/.mempalace/palace/node-1_LEARNING/qa-fcycle-spec-to-evidence.md`:
 
 ```
 # qa-fcycle-spec-to-evidence (domain: qa) - HOT
@@ -324,6 +324,6 @@ Source (full JSON pasted below):
 ## Sources
 
 1. Distilled lessons (L1/L2/L3 + graduation rule): `~/.hermes/profiles/<teacher-profile>/cache/scratch/mentorship-qa-lessons-fcycle.md`
-2. Learner-side persistence (drawer-ids + read-back): kanban pull card `t_831d569c` completion; on-disk `~/.hermes/profiles/bubo/memories/qa-fcycle-{exercise-under-condition,artifact-in-commit,spec-to-evidence}.md` and `~/.hermes/profiles/bubo/.mempalace/palace/bubo_LEARNING/` (same three files)
+2. Learner-side persistence (drawer-ids + read-back): kanban pull card `t_831d569c` completion; on-disk `~/.hermes/profiles/node-1/memories/qa-fcycle-{exercise-under-condition,artifact-in-commit,spec-to-evidence}.md` and `~/.hermes/profiles/node-1/.mempalace/palace/node-1_LEARNING/` (same three files)
 3. F-finding → lesson mapping: per-lesson "Failure this came from" lines in source 1 (F8→L1, F6→L2, F4→L3); static-QA-missed-runtime-typo → L1/L3 per the F8/L3 evidence criteria
 4. Battery verdict: `~/.hermes/profiles/<teacher-profile>/cache/scratch/polygraph-reverify-6549cb7-2026-11-16.json` (run 2026-11-16 06:47–07:02, model `qwen3.5:9b`)

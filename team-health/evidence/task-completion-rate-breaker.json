@@ -1,5 +1,5 @@
 {
-  "cthugha:workflow-efficiency:task-completion-rate": {
+  "gpu-host:workflow-efficiency:task-completion-rate": {
     "consecutive": 1,
     "first_seen": "2026-12-13T02:31:33Z",
     "last_digest": "749702c7f29b086a",

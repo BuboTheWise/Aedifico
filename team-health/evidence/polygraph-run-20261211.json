@@ -1,5 +1,5 @@
 {
-  "profile": "cthugha",
+  "profile": "gpu-host",
   "scope": "tooling",
   "check": "polygraph-health",
   "result": {

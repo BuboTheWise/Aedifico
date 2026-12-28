@@ -121,7 +121,7 @@ Recovery: when profile returns and probes turn green, cards resume via normal di
    member at dispatch time. This turns `routing_pool_rules` from a report-only
    suggestion into an active assignment action.
 5. **Dispatcher fallback** (defense in depth): the gateway config
-   `kanban.default_assignee` is set to a pool member (`cthugha`), not the
+   `kanban.default_assignee` is set to a pool member (`gpu-host`), not the
    orchestrator — so if the router never runs, a card still lands on a pool member
    instead of the orchestrator.
 
@@ -154,13 +154,13 @@ To adopt the capability-router in your team:
 2. **Supply team config** in `config/profiling.json` (template provided on install):
    ```json
    {
-     "profiles": ["bubo", "cthugha", "glaux"],
+     "profiles": ["node-1", "gpu-host", "node-2"],
      "weights": {"completion": 0.6, "delivery": 0.4},
      "threshold": 0.7,
      "liveness_hours": 168,
-     "power_class": {"bubo": 0, "cthugha": 1, "glaux": 0},
+     "power_class": {"node-1": 0, "gpu-host": 1, "node-2": 0},
      "routing_pool_rules": {
-       "dev_work": ["bubo", "cthugha", "glaux"],
+       "dev_work": ["node-1", "gpu-host", "node-2"],
        "experimental": ["any"]
      }
    }
@@ -224,23 +224,23 @@ for AC3.
 
 ### Qualified Profiles
 
-- bubo: score=0.85, completion_rate=72%, delivery_rate=89% [last check 4h ago]
-- cthugha: score=0.68, completion_rate=58%, delivery_rate=71% [last check 8h ago]
+- node-1: score=0.85, completion_rate=72%, delivery_rate=89% [last check 4h ago]
+- gpu-host: score=0.68, completion_rate=58%, delivery_rate=71% [last check 8h ago]
 
 ### Maybe-Gone (no evidence > 168h)
 
-- nyarlathotep: last seen 201 days ago [status: STALE]
+- orchestrator-host: last seen 201 days ago [status: STALE]
 
 ### Dry-Run Routing Suggestions
 
 Card #abc123 (dev-work scope):
-  - Qualified alternates: bubo, cthugha
-  - Suggested reassignment from: nyarlathotep → bubo
+  - Qualified alternates: node-1, gpu-host
+  - Suggested reassignment from: orchestrator-host → node-1
 
 ### Infra vs Content Rework Breakdown
 
-bubo: infra_flakiness=0%, content_issues=8%
-cthugha: infra_flakiness=2%, content_issues=12%
+node-1: infra_flakiness=0%, content_issues=8%
+gpu-host: infra_flakiness=2%, content_issues=12%
 ```
 
 ## Success Criteria

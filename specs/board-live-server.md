@@ -32,9 +32,9 @@ Returns fresh kanban data as JSON:
 ```json
 {
   "agents": {
-    "cthugha": { "running": ["E4"], "ready": ["C1", "NOM-8 HW", "FW-3 HW"], "blocked": [] },
-    "glaux":  { "running": ["F1 REWORK"], "ready": ["I1", "H1", "D1 land"], "blocked": [] },
-    "bubo":   { "running": [], "ready": ["E6"], "blocked": [] }
+    "gpu-host": { "running": ["E4"], "ready": ["C1", "NOM-8 HW", "FW-3 HW"], "blocked": [] },
+    "node-2":  { "running": ["F1 REWORK"], "ready": ["I1", "H1", "D1 land"], "blocked": [] },
+    "node-1":   { "running": [], "ready": ["E6"], "blocked": [] }
   },
   "summary": {
     "total": 539,
@@ -49,18 +49,18 @@ Returns installed service versions per profile:
 ```json
 {
   "profiles": {
-    "nyarlathotep": {
+    "orchestrator-host": {
       "MemChorus": "2.0.81",
       "MemPalace": "latest (git HEAD)",
       "Polygraph": "not installed",
       "Aedifico": "feature/aedifico-dry-run-feature"
     },
-    "cthugha": { ... },
-    "bubo":     { ... },
-    "glaux":    { ... }
+    "gpu-host": { ... },
+    "node-1":     { ... },
+    "node-2":    { ... }
   },
   "last_check": "2026-12-03T06:15:00Z",
-  "outdated": ["cthugha/MemPalace", "bubo/Aedifico"]  // not on latest/main
+  "outdated": ["gpu-host/MemPalace", "node-1/Aedifico"]  // not on latest/main
 }
 ```
 
@@ -87,7 +87,7 @@ Returns `{"status": "ok"}` for uptime monitoring.
 ## UI Design
 - Dark-themed card layout matching Hermes desktop aesthetic
 - **Two-panel layout:** (1) Board state table (above), (2) Runtime health grid (below/right panel)
-- Agent columns horizontally (cthugha | glaux | bubo) within each section
+- Agent columns horizontally (gpu-host | node-2 | node-1) within each section
 - **Board section** per column: Running tasks list (green accent), Ready queue (amber), Blocked (red)
 - **Runtime section** per agent: badge grid — MemChorus, MemPalace, Polygraph, Aedifico, etc.
   - Green badge = on latest/main, amber = ≤2 behind, red = >2 behind or not installed, gray = N/A
@@ -99,6 +99,7 @@ Returns `{"status": "ok"}` for uptime monitoring.
 ## Configuration
 ```ini
 [board-server]
+host = 127.0.0.1                     # default loopback-only bind
 port = 8091                          # listen port
 refresh_interval = 60                # auto-poll seconds
 cache_ttl = 300                      # stale threshold seconds
@@ -117,10 +118,19 @@ kanban_path = ~/.hermes              # hermes root for kanban data
 - Mobile responsive perfection (usable on desktop/laptop viewport primarily)
 
 ## Run Command
-```bash
-python -m aedifico_board.board_server --config /path/to/config.ini
+```fish
+python3 -m aedifico_board.board_server
 # or
-cd ~/Projects/Aedifico && uvicorn aedifico_board.board_server:app --host 0.0.0.0 --port 8091
+python3 -m uvicorn aedifico_board.board_server:app --host 127.0.0.1 --port 8091
 ```
 
-Access at: `http://localhost:8091`
+Access at: http://localhost:8091
+
+The server binds to 127.0.0.1 by default because it has no authentication.
+For intentional access from another trusted machine, explicitly set
+--host <address> or AEDIFICO_BOARD_HOST. The CLI flag takes precedence over
+the environment variable. Use --port to change the listen port.
+
+```fish
+python3 -m aedifico_board.board_server --host <address> --port 8091
+```

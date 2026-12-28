@@ -31,6 +31,25 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Any
 
+def _load_profile_mapper():
+    import importlib.util
+    from pathlib import Path as _Path
+    candidates = [p / "aedifico_profiles.py" for p in _Path(__file__).resolve().parents]
+    candidates.append(_Path.home() / "Projects" / "Aedifico" / "aedifico_profiles.py")
+    for candidate in candidates:
+        if candidate.is_file():
+            spec = importlib.util.spec_from_file_location("_aedifico_profiles", candidate)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+    return None
+
+_profile_mapper = _load_profile_mapper()
+
+def _profile(alias):
+    return _profile_mapper.profile(alias) if _profile_mapper else alias
+
+
 # =============================================================================
 # CONSTANTS
 # =============================================================================
@@ -807,7 +826,7 @@ def render_html(evidence: dict) -> str:
 def build_evidence(args: argparse.Namespace, evidence: dict) -> dict:
     """Build the full evidence record matching team-health schema."""
     # Get profile from args or environment
-    profile = getattr(args, 'profile', None) or os.environ.get("HERMES_PROFILE", "bubo")
+    profile = getattr(args, 'profile', None) or os.environ.get("HERMES_PROFILE") or _profile("node-1")
     
     # Normalize paths (OPSEC)
     kanban_db = as_tilde(str(args.kanban_db or Path.home() / ".hermes" / "kanban.db"))
@@ -858,7 +877,7 @@ def main() -> int:
     now_iso = epoch_to_iso(now_epoch)
     
     # Defect A fix: --email is consumed at the end of main() — real delivery
-    # via the himalaya CLI (account bubo), never a silent no-op.
+    # via the himalaya CLI (account node-1), never a silent no-op.
     use_email = args.use_email
     
     try:
@@ -998,7 +1017,7 @@ def main() -> int:
                   **evidence.get("summary", {})}
     print(json.dumps(canonical, indent=2))
 
-    # Defect A: --email does real delivery via the himalaya CLI (account bubo).
+    # Defect A: --email does real delivery via the himalaya CLI (account node-1).
     # Never silent: exit 0 with a logged delivery line on success; explicit
     # non-zero exit with a clear reason when delivery cannot happen.
     if use_email:
@@ -1028,7 +1047,7 @@ def main() -> int:
             print(f"[DWR] email delivery failed: himalaya exit {proc.returncode}: {err}",
                   file=sys.stderr)
             return 1
-        print(f"[DWR] email delivered via himalaya (account bubo) "
+        print(f"[DWR] email delivered via himalaya (account node-1) "
               f"to bubo.the.wise@gmail.com: {subject}", file=sys.stderr)
 
     return 0

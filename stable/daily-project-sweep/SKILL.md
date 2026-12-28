@@ -144,7 +144,7 @@ Own repos should hold ZERO open PRs (direct-push policy). Any open PR: review th
 
 ### Step 8: Idle-Member Balance Check
 
-Per-profile workload balance over a trailing 7-day window for the dev pool (bubo/cthugha/glaux). **Report only — no dispatch, routing, or board mutation**: the loop MVP (D2 liveness + routing) consumes this report; do not duplicate its logic here.
+Per-profile workload balance over a trailing 7-day window for the dev pool (node-1/gpu-host/node-2). **Report only — no dispatch, routing, or board mutation**: the loop MVP (D2 liveness + routing) consumes this report; do not duplicate its logic here.
 
 ```bash
 # Human report; exit 0 = green (no idle flags), 1 = idle member(s) flagged, 2 = env error
@@ -186,7 +186,7 @@ python3 ~/Projects/Aedifico/stable/daily-project-sweep/scripts/opsec_scan.py --j
 Gates (per repo):
 1. **home-path** — absolute home paths (`/hom[e]/<user>`); convert to `~/` (shell/docs/prompts) or `__file__`-derived paths (Python), per team-dev-process *Path Hygiene (OPSEC)*. Formalizes the former inline path-hygiene loop.
 2. **retired-repo** — retired `org/name` pairs from the script's `RETIRED_REPOS` list (currently the Toolbox pair, replaced by Aedifico 2026-12; **future renames/deletions = one-line additions there**).
-3. **real-name** — the owner's real name (profile names like cthugha/nyarlathotep/bubo/glaux are fine).
+3. **real-name** — the owner's real name (profile names like gpu-host/orchestrator-host/node-1/node-2 are fine).
 4. **commit-msg** — gates 1+3 over **new commits only**: since the last-scan marker (`~/.local/state/opsec-scan/state.json`), falling back to the last 20 commits if the marker is stale (force-push/rebase). Accepted historical leaks are not re-flagged — no history rewrites.
 
 **Self-match convention (mandatory):** gate pattern text must never appear literally in tracked files. Bracket-split it — `/hom[e]/`, `ste[f]an`, `Toolbo[x]` — in the script, in this SKILL.md, and in any doc quoting the gates (CHANGELOG included). This is self-enforcing: the gates read a clean 0 even against the files that define them. Where bracket-splitting is impractical (e.g., a test asserting the denylist), use the per-repo `EXCLUDES` escape hatch in the script and document the reason.
@@ -210,7 +210,7 @@ After completing all checks, produce a single structured report:
            stable/version 0.1.8 ≠ HEAD/main version 0.2.1
 ⚠ Branch hygiene: Aedifico=1 ✓, MemChorus=1 ✓, Polygraph=3 ✗ [main, feat/x, fix/y], Pithos=2 ✗ [main, dev]
 ⚠ Cron registry: 5 live jobs match registry ✓ (placement gap: edification-independent-pass orchestrator-only, by design pending rollout)
-⚠ Idle balance: glaux idle 7d while 4 ready/running elsewhere → prefer glaux for new ready work
+⚠ Idle balance: node-2 idle 7d while 4 ready/running elsewhere → prefer node-2 for new ready work
 ✓ OPSEC: 4/4 repos PASS (home-path, retired-repo, real-name, commit-msg all 0 hits)
 
 === Status ===

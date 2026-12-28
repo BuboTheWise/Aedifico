@@ -16,7 +16,7 @@ Scan deployed systems for bugs/gaps, file issues + kanban tasks to track them, a
 
 ## Problem Statement
 
-Bugs and gaps in deployed systems accumulate without tracking. Review comments on our open PRs go unanswered for days, risking churn or stale conversations. The daily cron that was supposed to handle this (`nyarlathotep-memchorus-pr-collab`) was missing critical safeguards: blind merges of unreviewed code, duplicate task creation, no issue dedup, and broken external PR search filters. This skill fixes all of those patterns.
+Bugs and gaps in deployed systems accumulate without tracking. Review comments on our open PRs go unanswered for days, risking churn or stale conversations. The daily cron that was supposed to handle this (`orchestrator-host-memchorus-pr-collab`) was missing critical safeguards: blind merges of unreviewed code, duplicate task creation, no issue dedup, and broken external PR search filters. This skill fixes all of those patterns.
 
 ## Scope
 

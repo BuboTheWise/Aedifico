@@ -42,7 +42,26 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-DEFAULT_POOL = ["bubo", "cthugha", "glaux"]
+def _load_profile_mapper():
+    import importlib.util
+    from pathlib import Path as _Path
+    candidates = [p / "aedifico_profiles.py" for p in _Path(__file__).resolve().parents]
+    candidates.append(_Path.home() / "Projects" / "Aedifico" / "aedifico_profiles.py")
+    for candidate in candidates:
+        if candidate.is_file():
+            spec = importlib.util.spec_from_file_location("_aedifico_profiles", candidate)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+    return None
+
+_profile_mapper = _load_profile_mapper()
+
+def _profile(alias):
+    return _profile_mapper.profile(alias) if _profile_mapper else alias
+
+
+DEFAULT_POOL = [_profile(n) for n in ("node-1", "gpu-host", "node-2")]
 DEFAULT_WINDOW_DAYS = 7
 NON_TERMINAL_STATUSES = ("ready", "running", "todo", "blocked")
 ACTIVITY_KINDS = ("claimed", "completed")
@@ -66,7 +85,8 @@ def load_router_defaults() -> dict:
     except json.JSONDecodeError:
         return {}
     # Extract power_class mapping or default to empty
-    return data.get("power_class", {})
+    values = data.get("power_class", {})
+    return _profile_mapper.power_classes(values) if _profile_mapper else values
 
 
 def as_tilde(value: str) -> str:
@@ -91,7 +111,7 @@ def iso(ts: int | None) -> str | None:
 
 
 def norm(assignee: str | None) -> str:
-    """Normalize a board assignee: strip leading '@' and lowercase ('@cthugha' == 'cthugha')."""
+    """Normalize a board assignee: strip leading '@' and lowercase ('@gpu-host' == 'gpu-host')."""
     a = (assignee or "").strip()
     if a.startswith("@"):
         a = a[1:]

@@ -1,5 +1,5 @@
 {
-  "profile": "glaux",
+  "profile": "node-2",
   "scope": "capability",
   "check": "derive-on-demand",
   "result": {

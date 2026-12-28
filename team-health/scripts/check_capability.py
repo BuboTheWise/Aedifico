@@ -50,6 +50,25 @@ import sys
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
+def _load_profile_mapper():
+    import importlib.util
+    from pathlib import Path as _Path
+    candidates = [p / "aedifico_profiles.py" for p in _Path(__file__).resolve().parents]
+    candidates.append(_Path.home() / "Projects" / "Aedifico" / "aedifico_profiles.py")
+    for candidate in candidates:
+        if candidate.is_file():
+            spec = importlib.util.spec_from_file_location("_aedifico_profiles", candidate)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+    return None
+
+_profile_mapper = _load_profile_mapper()
+
+def _profile(alias):
+    return _profile_mapper.profile(alias) if _profile_mapper else alias
+
+
 SCOPE = "capability"
 CHECK = "derive-on-demand"
 
@@ -451,7 +470,7 @@ def main() -> int:
         profiles = [p.strip() for p in args.profiles.split(",")]
     else:
         # Default: all profiles that have evidence or runs
-        profiles = ["bubo", "cthugha", "glaux", "nyarlathotep"]
+        profiles = [_profile(n) for n in ("node-1", "gpu-host", "node-2", "orchestrator-host")]
 
     # Dry-run mode
     if args.dry_run:

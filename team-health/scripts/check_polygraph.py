@@ -62,6 +62,25 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
+def _load_profile_mapper():
+    import importlib.util
+    from pathlib import Path as _Path
+    candidates = [p / "aedifico_profiles.py" for p in _Path(__file__).resolve().parents]
+    candidates.append(_Path.home() / "Projects" / "Aedifico" / "aedifico_profiles.py")
+    for candidate in candidates:
+        if candidate.is_file():
+            spec = importlib.util.spec_from_file_location("_aedifico_profiles", candidate)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+    return None
+
+_profile_mapper = _load_profile_mapper()
+
+def _profile(alias):
+    return _profile_mapper.profile(alias) if _profile_mapper else alias
+
+
 SCOPE = "tooling"
 CHECK = "polygraph-health"
 
@@ -251,7 +270,7 @@ def main() -> int:
                     help="Path to the Polygraph repo (default: ~/Projects/Polygraph)")
     ap.add_argument("--github-repo", default="BuboTheWise/Polygraph",
                     help="GitHub repo for the blocker scan (default: BuboTheWise/Polygraph)")
-    ap.add_argument("--profile", default=os.environ.get("HERMES_PROFILE", "cthugha"),
+    ap.add_argument("--profile", default=os.environ.get("HERMES_PROFILE") or _profile("gpu-host"),
                     help="Agent profile name for the evidence record")
     ap.add_argument("--evidence-out", default=None,
                     help="Write evidence JSON to this path (default: <team-health>/evidence/polygraph-run-<date>.json)")
