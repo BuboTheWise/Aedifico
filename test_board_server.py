@@ -73,17 +73,17 @@ def board(monkeypatch, tmp_path):
         aedifico_profiles._load.cache_clear()
 
 
-def test_default_bind_is_localhost(board):
+def test_default_bind_is_all_interfaces(board):
     entry, app, run = board
     entry.main([])
-    run.assert_called_once_with(app.app, host="127.0.0.1", port=8091)
+    run.assert_called_once_with(app.app, host="0.0.0.0", port=8091)
 
 
 def test_explicit_cli_host_override(board, monkeypatch):
     entry, app, run = board
     monkeypatch.setenv("AEDIFICO_BOARD_HOST", "192.0.2.10")
-    entry.main(["--host", "0.0.0.0", "--port", "8092"])
-    run.assert_called_once_with(app.app, host="0.0.0.0", port=8092)
+    entry.main(["--host", "127.0.0.1", "--port", "8092"])
+    run.assert_called_once_with(app.app, host="127.0.0.1", port=8092)
 
 
 def test_environment_host_override(board, monkeypatch):

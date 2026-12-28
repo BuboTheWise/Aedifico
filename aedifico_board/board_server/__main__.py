@@ -2,7 +2,7 @@
 import argparse
 import os
 
-DEFAULT_HOST = "127.0.0.1"
+DEFAULT_HOST = "0.0.0.0"
 DEFAULT_PORT = 8091
 
 
@@ -11,8 +11,7 @@ def parse_args(argv=None):
     parser.add_argument(
         "--host",
         default=os.environ.get("AEDIFICO_BOARD_HOST") or DEFAULT_HOST,
-        help="Bind address (default: AEDIFICO_BOARD_HOST or 127.0.0.1). "
-             "The board has no authentication; use a non-loopback address only on a trusted network.",
+        help="Bind address (default: AEDIFICO_BOARD_HOST or 0.0.0.0 for LAN/tailnet access). Pass --host 127.0.0.1 to restrict to loopback.",
     )
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="Listen port (default: 8091).")
     return parser.parse_args(argv)

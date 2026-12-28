@@ -99,7 +99,7 @@ Returns `{"status": "ok"}` for uptime monitoring.
 ## Configuration
 ```ini
 [board-server]
-host = 127.0.0.1                     # default loopback-only bind
+host = 0.0.0.0                       # default LAN/tailnet bind
 port = 8091                          # listen port
 refresh_interval = 60                # auto-poll seconds
 cache_ttl = 300                      # stale threshold seconds
@@ -121,12 +121,12 @@ kanban_path = ~/.hermes              # hermes root for kanban data
 ```fish
 python3 -m aedifico_board.board_server
 # or
-python3 -m uvicorn aedifico_board.board_server:app --host 127.0.0.1 --port 8091
+python3 -m uvicorn aedifico_board.board_server:app --host 0.0.0.0 --port 8091
 ```
 
 Access at: http://localhost:8091
 
-The server binds to 127.0.0.1 by default because it has no authentication.
+The server binds to 0.0.0.0 by default for trusted LAN/tailnet access (override with `--host 127.0.0.1` or `AEDIFICO_BOARD_HOST=127.0.0.1` to restrict to loopback).
 For intentional access from another trusted machine, explicitly set
 --host <address> or AEDIFICO_BOARD_HOST. The CLI flag takes precedence over
 the environment variable. Use --port to change the listen port.
