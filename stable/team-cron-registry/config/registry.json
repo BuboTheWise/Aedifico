@@ -1,5 +1,5 @@
 {
-  "registry_version": "0.1.1",
+  "registry_version": "0.1.2",
   "updated": "2026-12-29",
   "note": "Canonical INTENT for team-health cron jobs. Live state is queried at runtime (cronjob_manage list per profile); this file is the documented contract the nightly sweep diffs against. OPSEC: no secrets, no absolute home paths, no palace/DB paths, roles not hostnames.",
   "placement_policy": {
@@ -177,6 +177,18 @@
       "purpose": "Overnight fleet-probe scan and verification (no-agent script delivers stdout directly; monitors fleet status during nightly hours)",
       "notes": "Created 2026-12-28 via hermes cron CLI, hourly from 21:30 through 07:30, runs fleet-probe.sh in no-agent mode",
       "script_reference": "fleet-probe.sh"
+    },
+    {
+      "name": "blocked-task-reclaimer",
+      "id": "4fdd028a6814",
+      "schedule": "*/30 * * * *",
+      "timezone": "America/Los_Angeles",
+      "placement": "orchestrator",
+      "skills": [],
+      "deliver": "local",
+      "script_reference": "reclaim_blocked.py",
+      "purpose": "Self-healing watchdog for dependency-blocked tasks: every 30 min, unblocks tasks explicitly blocked (kind NULL/dependency/transient) whose parent tasks are ALL done. Kernel auto-promotes todo-gated children when parents complete, but does NOT auto-promote explicitly blocked ones — they sit until a human notices. Excludes needs_input blocks and parentless gave_up blocks (human judgment / triage).",
+      "notes": "Created 2026-12-29 via hermes cron CLI (job 4fdd028a6814), no-agent script mode, silent when balanced. Canonical script: stable/team-cron-registry/scripts/reclaim_blocked.py; profile scripts dir holds a 2-line exec stager. Write path proven against a scratch DB copy (injected blocked+dependency+done-parent task reclaimed to ready; idempotent on re-run)."
     }
   ]
 }

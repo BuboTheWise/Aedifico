@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.12 — 2026-12-29
+
+**Blocked-task reclaimer watchdog (board self-healing: no more satisfied-dependency stalls)**
+- New `team-cron-registry/scripts/reclaim_blocked.py` + cron job `blocked-task-reclaimer` (4fdd028a6814, every 30 min, no-agent, orchestrator, silent when balanced): unblocks tasks explicitly blocked (kind NULL/dependency/transient) whose parent tasks are ALL done. Fills the kernel gap — todo-gated children auto-promote when parents complete, explicitly blocked ones do not, so they stall until a human notices (2026-12-29 incident: four tasks sat blocked for days while their parents were done). Excludes needs_input blocks and parentless gave_up blocks (human judgment / triage). Registry 0.1.2. Write path proven against a scratch DB copy (injected blocked+dependency+done-parent task reclaimed to ready; idempotent on re-run).
+
 ## 0.4.11 — 2026-12-28
 
 **Workload rebalance automation (foundational fix: no more manual busy-work shuffling)**
