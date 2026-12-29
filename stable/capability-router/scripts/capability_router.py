@@ -161,6 +161,37 @@ def parse_complexity_class(raw: str | None) -> str | None:
     return None
 
 
+def compute_capability_score(evidence: dict, weights: tuple[float, float] | None = None) -> tuple[float, float, float]:
+    """Derive (completion, delivery, score) from evidence result dict.
+
+    - completion: ratio of 'green' to (green+yellow+red) in metrics
+    - delivery:   1.0 if status == 'green', 0.5 if 'yellow', 0.0 otherwise
+    - score:      weights[0] * completion + weights[1] * delivery
+
+    Weights default to (0.7, 0.3) but are threaded from config or CLI flags.
+    """
+    # Use provided weights or defaults
+    if weights is None:
+        weights = (0.7, 0.3)
+
+    metrics = evidence.get("metrics", {})
+    green = yellow = red = 0
+    for v in metrics.values():
+        if isinstance(v, str):
+            if v == "green":
+                green += 1
+            elif v == "yellow":
+                yellow += 1
+            elif v == "red":
+                red += 1
+    total = green + yellow + red
+    completion = (green / total) if total > 0 else 0.0
+    status = evidence.get("status", "")
+    delivery = 1.0 if status == "green" else (0.5 if status == "yellow" else 0.0)
+    score = round(weights[0] * completion + weights[1] * delivery, 4)
+    return round(completion, 4), round(delivery, 4), score
+
+
 def classify_task_complexity(raw_metadata: str | None, default: str = "medium") -> str:
     """Classify task complexity based on metadata or default.
 
@@ -725,19 +756,6 @@ def run_rebalance(args: argparse.Namespace, team_config: dict) -> dict:
         "note": note,
         "dry_run": bool(args.dry_run),
     }
-
-
-def append_decision_log(evidence_dir: Path, entry: dict) -> Path | None:
-    """Append the routing decision to <evidence-dir>/capability-router/routing-decisions.jsonl."""
-    try:
-        out = evidence_dir / "capability-router"
-        out.mkdir(parents=True, exist_ok=True)
-        path = out / "routing-decisions.jsonl"
-        with path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
-        return path
-    except OSError:
-        return None
 
 
 def run_assignment(
