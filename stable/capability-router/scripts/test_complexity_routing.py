@@ -182,9 +182,9 @@ def test_complexity_class_integration():
         "default_model": "qwen:14b",
         "default_provider": "ollama",
         "complexity_lanes": {
-            "small": {"model": "bc-250-class", "provider": "ollama"},
+            "small": {"model": "any_small_model", "provider": "any_provider"},
             "medium": {"model": "qwen:14b", "provider": "ollama"},
-            "heavy": {"model": "glaux_larger_model", "provider": "glaux"},
+            "heavy": {"model": "any_heavy_model", "provider": "glaux"},
         },
     }
 
@@ -192,14 +192,14 @@ def test_complexity_class_integration():
     class_name = classify_task_complexity("complexity: heavy", default="medium")
     model, provider = select_model_for_complexity_class(class_name, config)
     assert class_name == "heavy"
-    assert model == "glaux_larger_model"
+    assert model == "any_heavy_model"
     assert provider == "glaux"
 
-    # Small task flow  (team-agnostic: small lane, not team-specific names)
+    # Small task flow (team-agnostic: small lane, not team-specific names)
     class_name = classify_task_complexity("complexity: small", default="medium")
     model, provider = select_model_for_complexity_class(class_name, config)
     assert class_name == "small"
-    assert model == "bc-250-class"
+    assert model == "any_small_model"
 
     # Medium task flow (falls back to config or defaults)
     class_name = classify_task_complexity(None, default="medium")

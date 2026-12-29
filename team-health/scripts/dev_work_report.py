@@ -1067,7 +1067,7 @@ def main() -> int:
                   file=sys.stderr)
             return 1
         print(f"[DWR] email delivered via himalaya (account node-1) "
-              f"to bubo.the.wise@gmail.com: {subject}", file=sys.stderr)
+              f"to {from_addr}: {subject}", file=sys.stderr)
 
     return 0
 

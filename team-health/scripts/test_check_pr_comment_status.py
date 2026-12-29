@@ -46,15 +46,19 @@ class TestParseTs(unittest.TestCase):
 
 class TestLoginOf(unittest.TestCase):
     def test_nested_user(self):
-        self.assertEqual(m.login_of({"user": {"login": "BuboTheWise"}}), "bubothewise")
+        """Test login extraction from nested GitHub API response."""
+        self.assertEqual(m.login_of({"user": {"login": "TestUser"}}), "testuser")
 
     def test_missing_user(self):
+        """Test login extraction when user object is absent."""
         self.assertEqual(m.login_of({"body": "x"}), "")
 
     def test_non_dict(self):
+        """Test login extraction from non-dict input."""
         self.assertEqual(m.login_of(None), "")
 
     def test_lowercased(self):
+        """Test login extraction handles mixed case in GitHub API response."""
         self.assertEqual(m.login_of({"user": {"login": "MiXeD"}}), "mixed")
 
 
@@ -95,7 +99,8 @@ class TestScanPr(unittest.TestCase):
     """scan_pr is network-bound via gh_api; monkeypatch it with canned data."""
 
     def setUp(self):
-        self.skip = {"bubothewise"}
+        """Set up test fixtures."""
+        self.skip = {"testuser"}  # Generic test skip; overridden by env/config in integration tests
         self.pr = {"number": 42, "title": "test PR", "created_at": ts(30),
                    "html_url": "https://github.com/x/y/pull/42"}
 
