@@ -2,18 +2,18 @@
   "generated_at": "2026-12-28",
   "threshold_seconds": 300,
   "created->ready": {
-    "median": 1097.7,
+    "median": 1101.3,
     "p95": 14992.1,
-    "count": 1097
+    "count": 1098
   },
   "ready->running": {
-    "median": 1646.55,
+    "median": 1651.95,
     "p95": 22488.15,
-    "count": 1097
+    "count": 1098
   },
   "running->done": {
-    "median": 8232.75,
+    "median": 8259.75,
     "p95": 112440.75,
-    "count": 1097
+    "count": 1098
   }
 }

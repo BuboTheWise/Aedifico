@@ -1097,3 +1097,4 @@
 | t_8e946ef1 | hermes-agent | glaux | 1876.9s | 2815.3s | 14076.8s |
 | t_b3f715e6 | hermes-agent | bubo | 1345.0s | 2017.5s | 10087.5s |
 | t_28a56aeb | hermes-agent | nyarlathotep | 91.0s | 136.5s | 682.5s |
+| t_1388144a | hermes-agent | bubo | 2525.9s | 3788.8s | 18944.2s |
