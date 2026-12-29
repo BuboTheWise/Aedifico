@@ -1,0 +1,52 @@
+{
+  "component": "kanban",
+  "metric": "card-lint-gate",
+  "period": "weekly",
+  "generated_at": "2026-12-29T08:41:30.190296+00:00",
+  "spec": "/home/stefan/Projects/Aedifico/team-health/docs/spec-definition-of-ready.md",
+  "implementation": "/home/stefan/Projects/Aedifico/team-health/team-health/scripts/card_lint.py",
+  "tests_run": 5,
+  "tests_passed": 5,
+  "results": [
+    {
+      "test": "valid_card",
+      "status": "PASS",
+      "should_pass": true,
+      "actual_passed": true,
+      "matched": true,
+      "failure_reasons": null
+    },
+    {
+      "test": "missing_verdict",
+      "status": "FAIL",
+      "should_pass": false,
+      "actual_passed": false,
+      "matched": true,
+      "failure_reasons": "/home/stefan/Projects/Aedifico/team-health/scripts/tmp_lint_tests/lint_malformed_flofhu88.md: line 1 is not a lint verdict line (expected `lint: [PASS \u2014] N coherent change(s) [group] ...`) \u2014 v0.1.23/3"
+    },
+    {
+      "test": "over_budget",
+      "status": "FAIL",
+      "should_pass": false,
+      "actual_passed": false,
+      "matched": true,
+      "failure_reasons": "/home/stefan/Projects/Aedifico/team-health/scripts/tmp_lint_tests/lint_malformed_lum35kjo.md: body 4380 B >= 4096 B budget \u2014 split the card or move bulk to an attachment (v0.1.32)"
+    },
+    {
+      "test": "no_repo_path",
+      "status": "FAIL",
+      "should_pass": false,
+      "actual_passed": false,
+      "matched": true,
+      "failure_reasons": "/home/stefan/Projects/Aedifico/team-health/scripts/tmp_lint_tests/lint_malformed_y48r5xto.md: card body must include repository path reference (~/Projects/Aedifico or /home/stefan/Projects/Aedifico)"
+    },
+    {
+      "test": "missing_acceptance",
+      "status": "FAIL",
+      "should_pass": false,
+      "actual_passed": false,
+      "matched": true,
+      "failure_reasons": "/home/stefan/Projects/Aedifico/team-health/scripts/tmp_lint_tests/lint_malformed_ymosz_gt.md: card body must contain '## Acceptance' section with machine-verifiable acceptance criteria"
+    }
+  ]
+}

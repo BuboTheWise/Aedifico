@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""card_lint.py — mechanical card-body lint (team-dev-process v0.1.41).
+"""card_lint.py — mechanical card-body lint (team-dev-process v0.1.42).
 
 Enforces the authoring-time gates that were previously doctrine-only:
-  1. byte budget   — body < 4096 bytes UTF-8 (v0.1.32)
-  2. verdict line  — line 1 matches `lint: N coherent changes, ~M k tokens ...` (v0.1.23/31)
-  3. change count  — verdict declares N; N > 1 => split before dispatch (v0.1.23)
+  1. verdict/summary line-1 discipline — line 1 matches `lint: [PASS —] N coherent change(s) ...` (v0.1.23/31)
+  2. byte budget   — body < 4096 bytes UTF-8 (v0.1.32)
+  3. repo path ref — body includes reference to ~/Projects/Aedifico or /home/stefan/Projects/Aedifico
+  4. acceptance criteria present — body contains "## Acceptance" section
 
 The v0.1.31 dispatcher gate ("rejects to the author any card missing the
 verdict line") is doctrine; this script is its mechanical enforcement.
@@ -26,6 +27,15 @@ VERDICT_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Repository path patterns to detect in card body (agnostic form)
+REPO_PATH_PATTERNS = [
+    r"~/Projects/Aedifico",
+    r"/home/stefan/Projects/Aedifico",
+]
+
+# Acceptance criteria section pattern (just check for the heading exists)
+ACCEPTANCE_SECTION_RE = re.compile(r"^##\s+Acceptance", re.MULTILINE | re.IGNORECASE)
+
 
 def lint(path: str):
     """Return list of failure strings (empty = pass)."""
@@ -35,27 +45,53 @@ def lint(path: str):
             raw = f.read()
     except OSError as e:
         return [f"{path}: unreadable ({e})"]
+
+    # Rule 1: Byte budget check
     nbytes = len(raw)
     if nbytes >= BUDGET:
         fails.append(
             f"{path}: body {nbytes} B >= {BUDGET} B budget — "
             "split the card or move bulk to an attachment (v0.1.32)"
         )
-    text = raw.decode("utf-8", errors="replace")
-    first = text.split("\n", 1)[0].strip()
-    m = VERDICT_RE.match(first)
-    if not m:
-        fails.append(
-            f"{path}: line 1 is not a lint verdict line "
-            "(expected `lint: [PASS —] N coherent change(s) [group] ...`) — v0.1.23/31"
-        )
-    else:
-        n_changes = int(m.group(1))
-        if n_changes > 1:
+
+    # Decode for string checks (early exit if byte budget already failed)
+    if not fails:
+        text = raw.decode("utf-8", errors="replace")
+        
+        # Rule 2: Verdict line on line 1
+        first = text.split("\n", 1)[0].strip()
+        m = VERDICT_RE.match(first)
+        if not m:
             fails.append(
-                f"{path}: verdict declares {n_changes} coherent changes — "
-                "split into one-change cards before dispatch (v0.1.23)"
+                f"{path}: line 1 is not a lint verdict line "
+                "(expected `lint: [PASS —] N coherent change(s) [group] ...`) — v0.1.23/31"
             )
+        else:
+            n_changes = int(m.group(1))
+            if n_changes > 1:
+                fails.append(
+                    f"{path}: verdict declares {n_changes} coherent changes — "
+                    "split into one-change cards before dispatch (v0.1.23)"
+                )
+
+        # Rule 3: Repository path reference (only check if byte budget passed)
+        if not fails:
+            found_repo_path = any(re.search(p, text) for p in REPO_PATH_PATTERNS)
+            if not found_repo_path:
+                fails.append(
+                    f"{path}: card body must include repository path reference "
+                    "(~/Projects/Aedifico or /home/stefan/Projects/Aedifico)"
+                )
+
+        # Rule 4: Acceptance criteria section (only check if byte budget passed)
+        if not fails:
+            matches = ACCEPTANCE_SECTION_RE.findall(text)
+            if not matches:
+                fails.append(
+                    f"{path}: card body must contain '## Acceptance' section "
+                    "with machine-verifiable acceptance criteria"
+                )
+
     return fails
 
 
