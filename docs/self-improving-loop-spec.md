@@ -196,4 +196,5 @@ resilience is this yardstick's acceptance test, live-tested 2026-12-08.
 - `team-health` skill — 4 implemented pillars, shared evidence schema
 - `aedifico/skills/productivity/edification` — weekly retrospective, two-tick reconciliation, net-change line
 - `docs/kanban-reassign-spec.md`, `docs/mentorship-spec.md` — sibling specs (pattern reference)
+- **Weekly attention audit ritual:** [`docs/spec-improvement-ledger.md`](./spec-improvement-ledger.md) — queryable traceability table for closed-loop improvements; first audit completed within 7 days of landing per Acceptance §3.
 - Standing routing rule: dev work → node-1/gpu-host/node-2; grok/doby only on explicit user request
