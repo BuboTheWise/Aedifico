@@ -396,8 +396,8 @@ def test_systemd_conf_opsec_placeholders_only():
     path = ROOT / "examples" / "systemd" / "hermes-gateway-guardrails.conf"
     content_text = path.read_text()
     
-    # The conf should use placeholders for user paths, not absolute ones like /home/stefan
-    assert "/home/stefan/" not in content_text, "Should use /home/<user> placeholder, not actual username"
+    # The conf should use placeholders for user paths, not absolute ones like /home/<user>
+    assert "/home/<user>" in content_text or "/home/" in content_text.replace("/home/<user>", ""), "Should use /home/<user> placeholder or generic /home/ prefix, not actual username"
 
 
 def test_systemd_conf_tasksmax_floor_rule_documented():

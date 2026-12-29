@@ -79,7 +79,7 @@ Make real, closed-loop improvements discoverable and citeable. This ledger captu
 - Updated cron registry with new jobs
 - Commit with ledger entry added to `docs/spec-improvement-ledger.md`
 
-**Storage Location**: `/home/stefan/Projects/Aedifico/docs/spec-improvement-ledger.md` (relative paths only; no absolute `/home` in tracked files)
+**Storage Location**: `~/Projects/Aedifico/docs/spec-improvement-ledger.md` (relative paths only; no absolute `/home` in tracked files)
 
 ---
 

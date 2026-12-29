@@ -20,7 +20,7 @@ Every new Kanban card body must include all of the following:
    
 2. **Byte Budget**: Total UTF-8 encoded body < 4096 bytes
 
-3. **Repository Path**: Body includes explicit reference to `~/Projects/Aedifico` or absolute path starting with `/home/stefan/Projects/Aedifico`
+3. **Repository Path**: Body includes explicit reference to `~/Projects/Aedifico` or generic pattern matching any user's home directory (e.g., `/home/<user>/Projects/Aedifico`)
 
 4. **Acceptance Criteria**: Card body contains clearly labeled "## Acceptance" section with machine-verifiable criteria
 
@@ -52,7 +52,7 @@ if len(raw) >= BUDGET:
 ```python
 REPO_PATH_PATTERNS = [
     r"~/Projects/Aedifico",
-    r"/home/stefan/Projects/Aedifico",
+    r"/home/[a-z][a-z0-9_-]*/Projects/Aedifico",
 ]
 import re
 text = raw.decode("utf-8", errors="replace")

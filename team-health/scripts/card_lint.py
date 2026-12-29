@@ -4,7 +4,7 @@
 Enforces the authoring-time gates that were previously doctrine-only:
   1. verdict/summary line-1 discipline — line 1 matches `lint: [PASS —] N coherent change(s) ...` (v0.1.23/31)
   2. byte budget   — body < 4096 bytes UTF-8 (v0.1.32)
-  3. repo path ref — body includes reference to ~/Projects/Aedifico or /home/stefan/Projects/Aedifico
+  3. repo path ref — body includes reference to ~/Projects/Aedifico or matches generic user path r"/home/[a-z][a-z0-9_-]*/Projects/Aedifico"
   4. acceptance criteria present — body contains "## Acceptance" section
 
 The v0.1.31 dispatcher gate ("rejects to the author any card missing the
@@ -27,10 +27,10 @@ VERDICT_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Repository path patterns to detect in card body (agnostic form)
+# Repository path patterns to detect in card body (agnostic form for any user)
 REPO_PATH_PATTERNS = [
     r"~/Projects/Aedifico",
-    r"/home/stefan/Projects/Aedifico",
+    r"/home/[a-z][a-z0-9_-]*/Projects/Aedifico",
 ]
 
 # Acceptance criteria section pattern (just check for the heading exists)
@@ -80,7 +80,7 @@ def lint(path: str):
             if not found_repo_path:
                 fails.append(
                     f"{path}: card body must include repository path reference "
-                    "(~/Projects/Aedifico or /home/stefan/Projects/Aedifico)"
+                    "(~/Projects/Aedifico or matches pattern r'/home/[a-z][a-z0-9_-]*/Projects/Aedifico')"
                 )
 
         # Rule 4: Acceptance criteria section (only check if byte budget passed)

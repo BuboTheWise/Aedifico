@@ -38,7 +38,7 @@ VERDICT_RE = re.compile(
 
 REPO_PATH_PATTERNS = [
     r"~/Projects/Aedifico",
-    r"/home/stefan/Projects/Aedifico",
+    r"/home/[a-z][a-z0-9_-]*/Projects/Aedifico",
 ]
 
 ACCEPTANCE_SECTION_RE = re.compile(r"^##\s+Acceptance", re.MULTILINE | re.IGNORECASE)
@@ -132,7 +132,7 @@ def lint_card(path: str):
         if not found_repo_path:
             fails.append(
                 f"{path}: card body must include repository path reference "
-                "(~/Projects/Aedifico or /home/stefan/Projects/Aedifico)"
+                "(~/Projects/Aedifico or matches pattern r'/home/[a-z][a-z0-9_-]*/Projects/Aedifico')"
             )
     
     # Rule 4: Acceptance criteria section (only check if byte budget passed)
