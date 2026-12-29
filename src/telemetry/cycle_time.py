@@ -23,7 +23,7 @@ from statistics import median
 # Configuration (agnostic, env-driven)
 # =============================================================================
 
-HERMES_KANBAN_DB = "/home/stefan/.hermes/kanban.db"  # Canonical location; override via env var
+HERMES_KANBAN_DB = Path.home() / ".hermes/kanban.db"  # Canonical location; override via env var
 BOTTLENECK_THRESHOLD_SECONDS = int(os.environ.get("CYCLE_TIME_BOTTLENECK_THRESHOLD", "300"))
 
 
@@ -243,7 +243,7 @@ def main():
     evidence_dir = Path("/evidence")
     
     if not os.path.exists(evidence_dir):
-        repo_root = Path("/home/stefan/Projects/Aedifico")
+        repo_root = Path.home() / "Projects/Aedifico"
         evidence_dir = repo_root / "evidence"
     
     evidence_dir.mkdir(parents=True, exist_ok=True)
