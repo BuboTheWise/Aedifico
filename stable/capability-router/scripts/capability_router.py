@@ -211,50 +211,69 @@ def classify_task_complexity(raw_metadata: str | None, default: str = "medium") 
 
 
 def select_model_for_complexity_class(complexity_class: str, config: dict) -> tuple[str, str]:
-    """Select model and provider based on complexity class routing rules.
+    """Select model and provider based on config-driven complexity lanes.
 
-    Per spec-complexity-routing.md:
-    - small → BC-250-class lane (smaller models for cost efficiency)
-    - medium → Default lane based on profile config
-    - heavy → glaux headless larger-model lane
+    Per spec-complexity-routing.md §1:
+    - Complexity classes are roles (small/medium/heavy), not hardcoded team names.
+    - Lanes map from complexity_lanes in config: {"small": {...}, "medium": {...}, "heavy": {...}}.
+    - Fallback with no config or unknown class: use deployment default (default_model/default_provider)
+      or neutral values that let caller fall through to normal dispatch.
 
     Args:
-        complexity_class: Normalized class from classify_task_complexity()
-        config: Team config with model/provider mappings
+        complexity_class: Normalized class from classify_task_complexity() or run_assignment().
+        config: Team config dict; look for key ``complexity_lanes`` then fallback to defaults.
 
-    Returns: Tuple of (model_name, provider_name)
+    Returns:
+        Tuple of (model_name, provider_name). On no lanes in config or unknown class,
+        uses default_model/default_provider from config if present, else neutral (None, None).
     """
-    # Default profiles for each complexity class
-    small_configs = {
-        "model": "bc-250-class",  # BC-250-class smaller model
-        "provider": "ollama",
-    }
+    # Default model/provider from config for neutral fallback
+    default_model = config.get("default_model")
+    default_provider = config.get("default_provider")
+
+    # Look for config-driven complexity_lanes mapping; keys: small, medium, heavy (roles)
+    lanes_config = config.get("complexity_lanes", {})
     
-    medium_configs = {
-        "model": config.get("default_model") or "qwen:14b",  # Fall back to profile default
-        "provider": config.get("default_provider") or "ollama",
-    }
-    
-    heavy_configs = {
-        "model": "glaux_larger_model",  # Larger model in glaux lane
-        "provider": "glaux",
-    }
-    
+    # Build effective lane configs with fallback to defaults
+    def get_lane(lane_key: str):
+        return lanes_config.get(lane_key, {})
+
+    # Get configurations for each role
+    small = get_lane("small")
+    medium = get_lane("medium")
+    heavy = get_lane("heavy")
+
+    # Build class map with fallback to defaults
     class_map = {
-        "small": small_configs,
-        "medium": medium_configs,
-        "heavy": heavy_configs,
+        "small": {
+            **small,
+            "model": small.get("model") or default_model or None,
+            "provider": small.get("provider") or default_provider or None,
+        },
+        "medium": {
+            **medium,
+            "model": medium.get("model") or default_model or None,
+            "provider": medium.get("provider") or default_provider or None,
+        },
+        "heavy": {
+            **heavy,
+            "model": heavy.get("model") or default_model or None,
+            "provider": heavy.get("provider") or default_provider or None,
+        },
     }
-    
-    config_entry = class_map.get(complexity_class, medium_configs)
-    
-    # Fall back to medium configs if class not found
+
+    config_entry = class_map.get(complexity_class, {})
+
+    # Handle unknown complexity class: fall back to defaults
     if complexity_class not in COMPLEXITY_CLASSES:
-        return (config_entry.get("model", "qwen:14b"), config_entry.get("provider", "ollama"))
-    
+        model = config_entry.get("model") or default_model
+        provider = config_entry.get("provider") or default_provider
+        return (model or "qwen:14b", provider or "ollama")
+
+    # Return model/provider from lane config, with secondary fallback to defaults
     return (
-        config_entry.get("model", config.get("default_model") or "qwen:14b"),
-        config_entry.get("provider", config.get("default_provider") or "ollama")
+        config_entry.get("model", default_model or None),
+        config_entry.get("provider", default_provider or None)
     )
 
 
@@ -689,6 +708,10 @@ def run_rebalance(args: argparse.Namespace, team_config: dict) -> dict:
     drains the active members. Moves the oldest ready (then todo) cards from
     the most-loaded active member to the least-loaded until max-min load <
     skew_threshold or max_moves is reached.
+
+    NOTE: --threshold stays absolute (structural imbalance in absolute card count).
+    Large deployments may tune it per deployment; no code change required beyond
+    documenting that this threshold is not relative/scale-normalized.
     """
     pool, pool_source = load_pool_members(team_config, args.scope)
     states = compute_pool_states(args.db, pool, args.window_days)
