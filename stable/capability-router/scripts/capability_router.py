@@ -104,7 +104,160 @@ def load_evidence(evidence_dir: Path, profile: str) -> dict:
     return {}
 
 
-def compute_capability_score(evidence: dict, weights: tuple[float, float] | None = None) -> tuple[float, float, float]:
+# --- Complexity class routing (spec v0.1) ----------------------------------
+
+COMPLEXITY_CLASSES = {"small", "medium", "heavy"}
+
+
+def parse_complexity_class(raw: str | None) -> str | None:
+    """Parse complexity class from task metadata string.
+
+    Accepts formats like:
+    - complexity: small
+    - complexity.class: medium  
+    - complexity class: heavy
+    
+    Returns normalized class or None if not specified.
+    """
+    if raw is None:
+        return None
+    
+    raw = str(raw).strip().lower()
+    
+    # Handle "complexity:" prefix
+    if raw.startswith("complexity:"):
+        candidate = raw[12:].strip()
+    elif raw.startswith("complexity.class:"):
+        candidate = raw[18:].strip()
+    elif ":" in raw:
+        # Might be "task_type: complexity class" format
+        parts = raw.split(":")
+        candidate = parts[-1].strip() if len(parts) > 1 else raw
+    else:
+        candidate = raw
+    
+    # Normalize to small/medium/heavy
+    if candidate in COMPLEXITY_CLASSES:
+        return candidate
+    return None
+
+
+def classify_task_complexity(raw_metadata: str | None, default: str = "medium") -> str:
+    """Classify task complexity based on metadata or default.
+
+    Args:
+        raw_metadata: Task body/metadata field containing complexity info
+        default: Default class if not specified (default: medium)
+
+    Returns: Normalized complexity class (small/medium/heavy)
+    """
+    class_name = parse_complexity_class(raw_metadata)
+    
+    if class_name:
+        return class_name
+    
+    # Fallback to default
+    return default
+
+
+def select_model_for_complexity_class(complexity_class: str, config: dict) -> tuple[str, str]:
+    """Select model and provider based on complexity class routing rules.
+
+    Per spec-complexity-routing.md:
+    - small → BC-250-class lane (smaller models for cost efficiency)
+    - medium → Default lane based on profile config
+    - heavy → glaux headless larger-model lane
+
+    Args:
+        complexity_class: Normalized class from classify_task_complexity()
+        config: Team config with model/provider mappings
+
+    Returns: Tuple of (model_name, provider_name)
+    """
+    # Default profiles for each complexity class
+    small_configs = {
+        "model": "bc-250-class",  # BC-250-class smaller model
+        "provider": "ollama",
+    }
+    
+    medium_configs = {
+        "model": config.get("default_model") or "qwen:14b",  # Fall back to profile default
+        "provider": config.get("default_provider") or "ollama",
+    }
+    
+    heavy_configs = {
+        "model": "glaux_larger_model",  # Larger model in glaux lane
+        "provider": "glaux",
+    }
+    
+    class_map = {
+        "small": small_configs,
+        "medium": medium_configs,
+        "heavy": heavy_configs,
+    }
+    
+    config_entry = class_map.get(complexity_class, medium_configs)
+    
+    # Fall back to medium configs if class not found
+    if complexity_class not in COMPLEXITY_CLASSES:
+        return (config_entry.get("model", "qwen:14b"), config_entry.get("provider", "ollama"))
+    
+    return (
+        config_entry.get("model", config.get("default_model") or "qwen:14b"),
+        config_entry.get("provider", config.get("default_provider") or "ollama")
+    )
+
+
+# --- routing decisions logging -----------------------------------------------
+
+def append_decision_log(evidence_dir: Path, decision: dict):
+    """Append a routing decision to the log file.
+
+    Decision schema includes complexity_class and power_class dimensions
+    per spec-complexity-routing.md.
+    """
+    log_path = evidence_dir / "capability-router" / "routing-decisions.jsonl"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    
+    # Add timestamp if not present
+    decision.setdefault("timestamp", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+    
+    with log_path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(decision, ensure_ascii=False) + "\n")
+
+
+def record_routing_decision(
+    task_id: str,
+    member: str | None,
+    complexity_class: str,
+    power_class: str,
+    scope: str,
+    evidence_dir: Path,
+    applied: bool = True,
+    tag: str = "ROUTED",
+    dry_run: bool = False,
+) -> None:
+    """Record a routing decision with complexity class dimension.
+
+    This ensures the spec requirement that routing-decisions.jsonl records
+    the class dimension is met.
+    """
+    decision = {
+        "task_id": task_id,
+        "member": member or None,
+        "complexity_class": complexity_class,
+        "power_class": power_class or "unknown",
+        "scope": scope,
+        "applied": applied,
+        "tag": tag,
+        "dry_run": dry_run,
+        "source": ASSIGN_SOURCE,
+    }
+    
+    append_decision_log(evidence_dir, decision)
+
+
+def compute_all_scores(profiles: list[str], evidence_dir: Path, threshold: float, weights: tuple[float, float]) -> dict[str, dict]:
     """Derive (completion, delivery, score) from evidence result dict.
 
     - completion: ratio of 'green' to (green+yellow+red) in metrics
@@ -452,7 +605,25 @@ def run_assignment(
     scores = compute_all_scores(pool, args.evidence_dir, threshold, weight_tuple)
 
     cards = collect_unassigned(args.db, args.task)
+    
+    # Complexity class routing integration
+    # Parse complexity.class from card metadata if present
+    for card in cards:
+        raw_metadata = card.get("body", "") or card.get("title", "")
+        card["complexity_class"] = classify_task_complexity(raw_metadata, default="medium")
+        
+        # Select model/provider based on complexity class
+        selected_model, selected_provider = select_model_for_complexity_class(
+            card["complexity_class"], team_config
+        )
+        card["routing"] = {
+            "model": selected_model,
+            "provider": selected_provider,
+            "class": card["complexity_class"]
+        }
+    
     decisions: list[dict] = []
+
 
     for card in cards:
         # Fix D3/D4: Pass both states (for idle/load/status) AND scores (computed above) to rank_pool
@@ -541,7 +712,26 @@ def run_assignment(
             tag = "POOL_RANKED"
 
         # Single append point - entry["member"] is always set by line 457
-        append_decision_log(args.evidence_dir, {**entry, "tag": tag})
+        # Include complexity class routing info in decision log
+        decision_record = {**entry, "tag": tag, 
+                          "complexity_class": card.get("complexity_class", "medium"),
+                          "routing_info": card.get("routing", {})}
+        
+        # Use record_routing_decision for proper JSONL logging with class dimension
+        record_routing_decision(
+            task_id=card["id"],
+            member=entry.get("member"),
+            complexity_class=card["complexity_class"],
+            power_class=power_classes.get(card["member"]) or "unknown",  # fallback
+            scope=args.scope,
+            evidence_dir=args.evidence_dir,
+            applied=applied if not args.dry_run else False,
+            tag=tag,
+            dry_run=args.dry_run,
+        )
+        
+        append_decision_log(args.evidence_dir, decision_record)
+
 
         # Every ranked decision (preview, applied, or fallback) lands in the JSON
         # report too — not just the no-pool-member branch.
