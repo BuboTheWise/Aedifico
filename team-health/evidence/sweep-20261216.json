@@ -1,6 +1,6 @@
 {
  "check": "daily-project-sweep",
- "profile": "nyarlathotep",
+ "profile": "orchestrator-host",
  "time": "2026-12-16T09:03:03Z",
  "sync": {
   "Aedifico": {
@@ -75,8 +75,8 @@
    "capability-router": {
     "canonical": "0.2.0",
     "stale_profiles": [
-     "bubo",
-     "glaux",
+     "node-1",
+     "node-2",
      "grok"
     ],
     "stale_version": "0.1.0"
@@ -84,9 +84,9 @@
    "memchorus-pr-collab": {
     "canonical": "1.0.3",
     "stale_profiles": [
-     "bubo",
-     "cthugha",
-     "glaux",
+     "node-1",
+     "gpu-host",
+     "node-2",
      "grok"
     ],
     "stale_version": "1.0.2"
@@ -94,14 +94,14 @@
    "team-cron-registry": {
     "canonical": "0.1.5",
     "stale_profiles": [
-     "bubo",
-     "glaux",
+     "node-1",
+     "node-2",
      "grok"
     ],
     "stale_version": "0.1.3"
    }
   },
-  "content_drift": "cthugha memchorus-pr-collab/SKILL.md differs from canonical (version gap 1.0.2 vs 1.0.3); nyarlathotep content-clean (only state files differ)"
+  "content_drift": "gpu-host memchorus-pr-collab/SKILL.md differs from canonical (version gap 1.0.2 vs 1.0.3); orchestrator-host content-clean (only state files differ)"
  },
  "queue_health": {
   "status": "green",
@@ -114,9 +114,9 @@
   "stale_running": 0,
   "blocked": [
    "t_07177f80 Pithos #107 phase2 (gated on phase 1, by design)",
-   "t_61a6283c HEALTH memchorus-recall sink (bubo)",
+   "t_61a6283c HEALTH memchorus-recall sink (node-1)",
    "t_4779e67c HEALTH memchorus-recall sink (default)",
-   "t_61f49486 dispatcher fallback gateway restart (nyarlathotep)"
+   "t_61f49486 dispatcher fallback gateway restart (orchestrator-host)"
   ]
  },
  "cron_registry": {
@@ -125,7 +125,7 @@
   "registered": 8,
   "name_mismatches": 0,
   "schedule_mismatches": 0,
-  "finding": "edification-independent-pass registered placement=all-members but live only on cthugha (bubo/glaux/nyarlathotep do not run it)"
+  "finding": "edification-independent-pass registered placement=all-members but live only on gpu-host (node-1/node-2/orchestrator-host do not run it)"
  },
  "opsec": {
   "scan": "opsec",
@@ -327,13 +327,13 @@
    "metrics": {
     "window_days": 7,
     "pool": [
-     "bubo",
-     "cthugha",
-     "glaux"
+     "node-1",
+     "gpu-host",
+     "node-2"
     ],
     "flagged": [],
     "members": {
-     "bubo": {
+     "node-1": {
       "status": "green",
       "idle": false,
       "activity_window": {
@@ -350,7 +350,7 @@
       "last_activity": "2026-12-15T11:43:23Z",
       "recommendation": null
      },
-     "cthugha": {
+     "gpu-host": {
       "status": "green",
       "idle": false,
       "activity_window": {
@@ -367,7 +367,7 @@
       "last_activity": "2026-12-16T00:47:03Z",
       "recommendation": null
      },
-     "glaux": {
+     "node-2": {
       "status": "green",
       "idle": false,
       "activity_window": {

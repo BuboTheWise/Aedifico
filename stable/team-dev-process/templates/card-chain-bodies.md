@@ -1,4 +1,4 @@
-# Card Chain Bodies Template v0.1.8
+# Card Chain Bodies Template v0.1.9
 
 This template encodes the atomic card pattern used across all Hermes profile cards on this project. It ensures every card meets the [development-process](../../development-process/SKILL.md) and [team-dev-process](../SKILL.md) standards without reinventing the wheel.
 
@@ -47,6 +47,16 @@ $ <test-command>
 
 Card ends in exactly one terminal board call — `kanban_complete` (with structured handoff) / `kanban_block` (with reason) / `kanban_request_review`. No terminal call = the card is not done and the card is not closed.
 ```
+
+## Chain shapes (v0.1.9 — team-dev-process v0.1.41)
+
+Two recurring chains, both recovered same-day from 2× context-wall deaths (anchors t_60c08272, t_f83ceda9, 2026-12-27):
+
+**Defect-group chain** (REWORK wave: N defects from one QA report): one card per defect group, parent-chained sequentially when cards touch the same files; chain tail gates the QA card. Card i's body names only its defect group + its verdict line; cross-cutting context lives in the chain manifest on the superseded monolith's completion summary, not in each body.
+
+**PR review remediation chain** (external CHANGES_REQUESTED + open questions): (1) triage — read-only, review items → enumerated checklist (fix / decline+reason / needs-user); (2) address the checklist on a branch; (3) verify + reply — API readback evidence, reply to each reviewer. Never one monolith: fetch+fix+test+push+reply in a single pass is the exact shape that dies 2× on context.
+
+Every body in every chain: line 1 = `lint: N coherent change(s), ~M k tokens ...` verdict, whole body < 4096 bytes, checked with `team-health/scripts/card_lint.py` before `hermes kanban create --body-file`.
 
 ## Template Usage
 

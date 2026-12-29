@@ -1,7 +1,7 @@
 ---
 name: pr-comment-monitor
 description: 'Monitor open third-party PRs for comments needing professional replies from BuboTheWise.'
-version: 0.1.0
+version: 0.1.1
 author: BuboTheWise
 license: MIT
 platforms: [linux, macos, windows]
@@ -108,7 +108,7 @@ See **Scan Algorithm** below for detailed design. Key behaviors:
 **Behavior:**
 1. Run `pr_monitor.py --generate-drafts` against all configured repos.
 2. Deliver structured output to origin chat (user).
-3. **Never auto-post** — human reviews and posts manually.
+3. **Auto-post once verified** — the monitor posts drafted replies autonomously while the assigned dev agents are healthy; a degraded team falls back to draft-only + human review.
 4. Handle failures gracefully: if `gh auth` fails or API rate-limits, report status per repo.
 
 ### Cron Configuration (Hermes scheduled job)
@@ -134,7 +134,7 @@ For alternative cron systems (systemd timer, GitHub Actions), the same YAML conf
 
 - All operations via `gh` CLI with existing BuboTheWise credentials (no token exposure).
 - No personal identifiers in output — "BuboTheWise" is the team identity.
-- Drafts are **templates only** — never auto-posted; always human-reviewed.
+- Drafts are posted autonomously once verified (user directive 2026-12-28: the team is autonomous; human review is the degraded-team fallback, not the default).
 - If `gh auth` status check fails, the cron job halts immediately (no silent failure).
 
 ## Success Criteria

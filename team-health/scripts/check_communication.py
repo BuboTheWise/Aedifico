@@ -48,6 +48,25 @@ import sqlite3
 import sys
 import time
 
+def _load_profile_mapper():
+    import importlib.util
+    from pathlib import Path as _Path
+    candidates = [p / "aedifico_profiles.py" for p in _Path(__file__).resolve().parents]
+    candidates.append(_Path.home() / "Projects" / "Aedifico" / "aedifico_profiles.py")
+    for candidate in candidates:
+        if candidate.is_file():
+            spec = importlib.util.spec_from_file_location("_aedifico_profiles", candidate)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+    return None
+
+_profile_mapper = _load_profile_mapper()
+
+def _profile(alias):
+    return _profile_mapper.profile(alias) if _profile_mapper else alias
+
+
 DEFAULT_PROFILES_DIR = os.path.expanduser("~/.hermes/profiles")
 DEFAULT_SCRATCH_DIR = os.path.expanduser("~/.hermes/cache/scratch")
 SHARED_DB = os.path.expanduser("~/.hermes/state.db")
@@ -260,7 +279,7 @@ def fmt_failures(failures, limit=6):
 
 
 def build_evidence(args) -> dict:
-    profile = args.profile or os.environ.get("HERMES_PROFILE") or "cthugha"
+    profile = args.profile or os.environ.get("HERMES_PROFILE") or _profile("gpu-host")
     time_now = now_iso()
 
     records_all, scanned = load_dm_records(args.profiles_dir, not args.no_shared)
@@ -405,7 +424,7 @@ def main(argv=None):
     p.add_argument("--stale-h", type=float, default=OUTBOX_STALE_H,
                    help=f"outbox age (hours) above which a DM counts as stale (default {OUTBOX_STALE_H})")
     p.add_argument("--profile", default=None,
-                   help="profile name to report in evidence (default $HERMES_PROFILE or cthugha)")
+                   help="profile name to report in evidence (default $HERMES_PROFILE or gpu-host)")
     p.add_argument("--pretty", action="store_true", help="pretty-print JSON")
     p.add_argument("--kanban-db",
                    default=os.environ.get("HERMES_KANBAN_DB",

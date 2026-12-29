@@ -1,5 +1,5 @@
 {
-  "profile": "cthugha",
+  "profile": "gpu-host",
   "scope": "branch-hygiene",
   "check": "branch-hygiene",
   "result": {

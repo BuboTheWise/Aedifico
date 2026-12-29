@@ -1,6 +1,6 @@
 # Development Work Report (DWR) — spec
 
-Status: draft for implementation (kanban t_52e74d4c). Author: nyarlathotep. Date: 2026-12-13.
+Status: draft for implementation (kanban t_52e74d4c). Author: orchestrator-host. Date: 2026-12-13.
 Extends: `specs/team-health-report-pr-tracking.md` (pillars 1–4), `specs/team-effectiveness-metrics.md` (E1–E7), team-health skill ≥0.2.0, team-insights-reporter skill.
 Root requirement card: t_a3923334 ("Development work rerporting").
 
@@ -43,7 +43,7 @@ job purpose change updates `team-cron-registry` in the same commit).
 | Tier | Name | Trigger | Output |
 |------|------|---------|--------|
 | T0 | Disposition ledger | derived on every generator run (event-driven in effect) | `team-health/evidence/dev-work-ledger.jsonl` (append-only cache; DB is source of truth; rebuildable via `--rebuild`) |
-| T1 | Daily digest | extend existing `team-health-report-daily` (08:00 PST, orchestrator) | email to `bubo.the.wise@gmail.com` (himalaya account `bubo`) with DWR section appended; Desktop JSON/HTML still written; alarm cards filed per §7 |
+| T1 | Daily digest | extend existing `team-health-report-daily` (08:00 PST, orchestrator) | email to `bubo.the.wise@gmail.com` (himalaya account `node-1`) with DWR section appended; Desktop JSON/HTML still written; alarm cards filed per §7 |
 | T2 | Weekly rollup | same cron job, `--weekly` on the first run of each week (Sunday) | `team-health/evidence/dev-work-weekly-<ISO-week>.json`; feeds the edification weekly retrospective as input evidence |
 | T3 | On-demand | any profile via CLI | `dev_work_report.py --window 24h --tied-up` answers "what are we tied up on right now?" |
 
@@ -65,7 +65,7 @@ One JSON object per terminal task (done, or blocked >24h) per run window, append
 {
   "task_id": "t_xxxxxxxx",
   "title": "...",
-  "assignee": "bubo",
+  "assignee": "node-1",
   "created_by": "auto-decomposer|dashboard|cron:<job>|<profile>",
   "work_type": "feature|fix|qa-verify|spec|process|cleanup|probe|admin|unclassified",
   "classification_basis": "title-prefix|keyword|parent-body|manual",
@@ -204,12 +204,12 @@ Consumed by edification; stored under `team-health/evidence/`.
 
 ## 7. Delivery and routing
 
-- **Daily email**: digest via himalaya (account `bubo`, SMTP 587) to `bubo.the.wise@gmail.com`.
+- **Daily email**: digest via himalaya (account `node-1`, SMTP 587) to `bubo.the.wise@gmail.com`.
   Subject: `[DWR] <date> — <n> alarms, V1 <pct>%`. Email failure must never lose the data: Desktop
   JSON/HTML always written as well.
 - **Alarm cards**: fired TU/LV rules file board cards titled `[DWR] <rule> — <one-line finding>`,
   assigned per source owner (process alarms → the profile owning the generator; worker alarms →
-  nyarlathotep triages and creates an action card child). Dedup: same `(rule, scope)` within 24h →
+  orchestrator-host triages and creates an action card child). Dedup: same `(rule, scope)` within 24h →
   append a comment to the existing card instead of a new one (same collapse discipline as circuit
   breakers). Cards auto-archive when the rule clears for 7d.
 - **Registry-first**: extending `team-health-report-daily`'s purpose updates
@@ -233,7 +233,7 @@ Consumed by edification; stored under `team-health/evidence/`.
   (unclassified < 10%); `classification_basis` recorded per row.
 - AC-2: every rule TU-1..TU-5, LV-1..LV-3 fires on a seeded synthetic case AND is exercised against
   live board data (known cases: t_cf537b98 redundant-class work must surface as `redundant`/V1;
-  glaux bottleneck state must be consistent with TU-4 assessment).
+  node-2 bottleneck state must be consistent with TU-4 assessment).
 - AC-3: `landed_on_origin=true` rows with a commit sha are verified against origin, not the tree.
 - AC-4: daily digest email delivered; weekly rollup produced on the first Sunday run; evidence
   files committed to origin.
@@ -253,7 +253,7 @@ Consumed by edification; stored under `team-health/evidence/`.
 - **Value rubric gaming**: value tags are derived, never self-scored. Human overrides go through
   board comments and are counted — a worker who repeatedly overrides V1→V3 without evidence is
   itself a signal.
-- **TU-1 threshold drift**: medians recompute weekly; a ramping profile (glaux-class) will look
+- **TU-1 threshold drift**: medians recompute weekly; a ramping profile (node-2-class) will look
   "stale" early — report window bounds per assignee (same discipline as E4/E7).
 - **Ledger drift**: the ledger is a cache. `--rebuild` regenerates it from the DB; any disagreement
   between ledger and DB is resolved in favor of the DB.

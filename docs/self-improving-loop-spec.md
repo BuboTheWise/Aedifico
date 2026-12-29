@@ -1,11 +1,11 @@
 # Self-Improving Loop — Functional Specification (v1 draft)
 
-**Status:** `spec:` — QA **APPROVED** 2026-12-08 (glaux, t_4297d8b1; minor corrections applied in v1.2)
+**Status:** `spec:` — QA **APPROVED** 2026-12-08 (node-2, t_4297d8b1; minor corrections applied in v1.2)
 **Date:** 2026-12-08
-**Revision:** v1.2 (2026-12-08) — v1.1 + SPEC-Q corrections (glaux, t_4297d8b1): D1 phrasing, D2 configurability, D5 boundary wording
-**Author:** nyarlathotep (board coordination), with architecture review by grok (kanban card t_33c18b6f, attachment `architecture-review-response.md`)
+**Revision:** v1.2 (2026-12-08) — v1.1 + SPEC-Q corrections (node-2, t_4297d8b1): D1 phrasing, D2 configurability, D5 boundary wording
+**Author:** orchestrator-host (board coordination), with architecture review by grok (kanban card t_33c18b6f, attachment `architecture-review-response.md`)
 **Standard (how to build):** `team-dev-process` / `development-process` — atomic cards, spec-first, QA gate
-**Related invariants:** per-profile memory isolation (MemChorus); standing routing rule (dev work → bubo/cthugha/glaux; grok/doby only on explicit user request)
+**Related invariants:** per-profile memory isolation (MemChorus); standing routing rule (dev work → node-1/gpu-host/node-2; grok/doby only on explicit user request)
 
 > Scope fence: this document is **documentation only**. It changes no code. Implementation
 > happens in the downstream atomic cards listed in §7.
@@ -17,7 +17,7 @@
 > 3. Generalized process, safe to add to Aedifico, benefiting other teams too.
 > 4. After team re-alignment, first order of business = **MemChorus fixed and confirmed working**.
 > 5. The BC-250s are the yardstick of decomposition efficiency: tasks must decompose so BC-250-class
->    configs (bubo = "GUI overall use" mode, glaux = "headless slightly larger model" mode) can
+>    configs (node-1 = "GUI overall use" mode, node-2 = "headless slightly larger model" mode) can
 >    execute them efficiently (§2.6 D6).
 
 ---
@@ -57,8 +57,8 @@ rate/100; communication delivery rate → rate/100; weighted sum per profile; th
 qualification for assignment. Weights and thresholds are **team-specific config**, not code.
 
 **Config-class as a scoring dimension:** run history records the deployment config-class alongside
-outcomes (team-defined labels; on this team the BC-250 boxes run "GUI overall use" mode (bubo) and
-"headless slightly larger model" mode (glaux)). Performance patterns then aggregate per
+outcomes (team-defined labels; on this team the BC-250 boxes run "GUI overall use" mode (node-1) and
+"headless slightly larger model" mode (node-2)). Performance patterns then aggregate per
 config-class, not only per profile — making knowledge transferable ("headless larger-model configs
 handle detailed work better") and immune to individual profile turnover. Config-class labels are
 team-specific config (D3), not code.
@@ -85,7 +85,7 @@ Recovery: when a profile returns and its probes turn green, its cards resume via
 dispatcher path; stale evidence ages out of scoring automatically.
 
 **Announced departures** fire the same policy earlier: when the user announces an agent is going
-offline (first live test: cthugha, 2026-12-08), the coordinator proactively reassigns that
+offline (first live test: gpu-host, 2026-12-08), the coordinator proactively reassigns that
 agent's *queued* cards to pool members at notice time rather than waiting out the 168h window.
 *Running* cards are left to finish naturally; if the run dies mid-flight, Tier 1 reassignment
 applies immediately.
@@ -123,7 +123,7 @@ must not become a crusade that delays it.
 
 ### 2.6 D6 — BC-250 is the decomposition yardstick
 
-The team's general workhorses are BC-250 systems: bubo runs in "GUI overall use" mode, glaux in
+The team's general workhorses are BC-250 systems: node-1 runs in "GUI overall use" mode, node-2 in
 "headless slightly larger model" mode. Task decomposition is measured against these configs:
 atomic cards must be sized so a BC-250-class worker can execute them efficiently without heroics.
 If a card consistently exceeds what a BC-250-class config delivers (timeouts, rework loops,
@@ -131,7 +131,7 @@ blocks), that is a **decomposition failure signal** — re-cut the card, never a
 
 "How efficient is our decomposition?" becomes a measurable property: completion rate and rework on
 BC-250 configs (consumed via D1 scoring, aggregated per config-class) are the yardstick. When the
-pool shrinks (e.g., after cthugha goes offline), the process must keep functioning — that
+pool shrinks (e.g., after gpu-host goes offline), the process must keep functioning — that
 resilience is this yardstick's acceptance test, live-tested 2026-12-08.
 
 ## 3. MVP Components
@@ -184,10 +184,10 @@ resilience is this yardstick's acceptance test, live-tested 2026-12-08.
 
 | Card | Assignee | Depends on |
 |---|---|---|
-| [Loop SPEC-Q] QA review of this spec | glaux | — |
-| [Loop G2] rework-split metrics in `check_completion.py` | bubo | — |
-| [Loop G1] `profile-heartbeat` pillar | glaux | — |
-| [Loop MVP] capability scorer + routing procedure | glaux (was cthugha; proactively reassigned 2026-12-08 per announced departure — D2) | G1, G2 |
+| [Loop SPEC-Q] QA review of this spec | node-2 | — |
+| [Loop G2] rework-split metrics in `check_completion.py` | node-1 | — |
+| [Loop G1] `profile-heartbeat` pillar | node-2 | — |
+| [Loop MVP] capability scorer + routing procedure | node-2 (was gpu-host; proactively reassigned 2026-12-08 per announced departure — D2) | G1, G2 |
 | [Loop GEN] `stable/capability-router` packaging | (routing per standing rule) | MVP |
 
 ## 8. References
@@ -196,4 +196,5 @@ resilience is this yardstick's acceptance test, live-tested 2026-12-08.
 - `team-health` skill — 4 implemented pillars, shared evidence schema
 - `aedifico/skills/productivity/edification` — weekly retrospective, two-tick reconciliation, net-change line
 - `docs/kanban-reassign-spec.md`, `docs/mentorship-spec.md` — sibling specs (pattern reference)
-- Standing routing rule: dev work → bubo/cthugha/glaux; grok/doby only on explicit user request
+- **Weekly attention audit ritual:** [`docs/spec-improvement-ledger.md`](./spec-improvement-ledger.md) — queryable traceability table for closed-loop improvements; first audit completed within 7 days of landing per Acceptance §3.
+- Standing routing rule: dev work → node-1/gpu-host/node-2; grok/doby only on explicit user request

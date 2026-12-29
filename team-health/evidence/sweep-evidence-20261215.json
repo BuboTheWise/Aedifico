@@ -1,7 +1,7 @@
 {
   "timestamp": "2026-12-15T09:50:31.619135+00:00",
   "sweep_date": "2026-12-15",
-  "profile": "nyarlathotep",
+  "profile": "orchestrator-host",
   "checks": [
     {
       "check": "branch_hygiene",

@@ -79,13 +79,32 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+def _load_profile_mapper():
+    import importlib.util
+    from pathlib import Path as _Path
+    candidates = [p / "aedifico_profiles.py" for p in _Path(__file__).resolve().parents]
+    candidates.append(_Path.home() / "Projects" / "Aedifico" / "aedifico_profiles.py")
+    for candidate in candidates:
+        if candidate.is_file():
+            spec = importlib.util.spec_from_file_location("_aedifico_profiles", candidate)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+    return None
+
+_profile_mapper = _load_profile_mapper()
+
+def _profile(alias):
+    return _profile_mapper.profile(alias) if _profile_mapper else alias
+
+
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parents[1]  # team-health/scripts/x.py -> repo root
 
 DEFAULT_DB = Path(os.path.expanduser("~/.hermes/kanban.db"))
 DEFAULT_EVIDENCE_DIR = REPO_ROOT / "team-health" / "evidence"
 PROFILING_CONFIG = Path(os.path.expanduser("~/.hermes/config/profiling.json"))
-DEFAULT_POOL = ["bubo", "cthugha", "glaux"]
+DEFAULT_POOL = [_profile(n) for n in ("node-1", "gpu-host", "node-2")]
 
 GREEN_MIN_PCT = 0.80  # check_completion.py GREEN_MIN_PCT
 YELLOW_MIN_PCT = 0.50

@@ -1,93 +1,142 @@
 %PDF-1.4
-%“Œ‹ž ReportLab Generated PDF document (opensource)
+%âãÏÓ
 1 0 obj
-<<
-/F1 2 0 R /F2 3 0 R
->>
+<< /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<<
-/BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font
->>
+<< /Type /Pages /Count 2 /Kids [6 0 R 8 0 R] >>
 endobj
 3 0 obj
-<<
-/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font
->>
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
 endobj
 4 0 obj
-<<
-/Contents 9 0 R /MediaBox [ 0 0 612 792 ] /Parent 8 0 R /Resources <<
-/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
->> /Rotate 0 /Trans <<
-
->> 
-  /Type /Page
->>
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<<
-/Contents 10 0 R /MediaBox [ 0 0 612 792 ] /Parent 8 0 R /Resources <<
-/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
->> /Rotate 0 /Trans <<
-
->> 
-  /Type /Page
->>
+<< /Length 5152 >>
+stream
+BT /F2 12 Tf 1 0 0 1 40 750 Tm (Team Health - MemChorus ISO Isolation Cycle - 2026-12-18) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 736.5 Tm (Author: orchestrator-host \(QA\)) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 723.0 Tm () Tj ET
+BT /F1 9 Tf 1 0 0 1 40 709.5 Tm () Tj ET
+BT /F2 12 Tf 1 0 0 1 40 696.0 Tm (Verdict Summary) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 682.5 Tm (Dimension | Verdict | Notes) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 669.0 Tm (ISO isolation \(4 profiles\) | PASS | All 4: token discovered/matched, drawer roundtrip exact, integrity_ok) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 655.5 Tm (true, stale false) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 642.0 Tm (Cross-leaf bleed check | PASS | Each of today's 4 tokens: exactly one non-zero leaf \(owner WAL\); zero) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 628.5 Tm (elsewhere incl. default) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 615.0 Tm (Evidence QA vs origin | PASS | 4 evidence JSONs on origin/main@8bc6b41; all 6 claimed commits are) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 601.5 Tm (ancestors) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 588.0 Tm (Aedifico enforcement | ENFORCED \(1 finding\) | Freshness + process clean; node-1 live skills stale on 2) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 574.5 Tm (skills -> remediation card) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 561.0 Tm (Board protocol | PASS | Attempt-1 crash retried per protocol; all 4 parents done <1h; no orphan cards) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 547.5 Tm () Tj ET
+BT /F2 12 Tf 1 0 0 1 40 534.0 Tm (ISO Matrix \(verified against live leaf DBs, 2026-12-18\)) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 520.5 Tm (profile | ISO token | get_drawer_match | palace_path | integrity_ok | stale | bleed) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 507.0 Tm (node-1 | ISO-NODE-1-a7f3 | exact | ~/.hermes/profiles/node-1/.mempalace/palace | true | false | PASS) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 493.5 Tm (gpu-host | ISO-GPU-HOST-af91 | exact | ~/.hermes/profiles/gpu-host/.mempalace/palace | true | false |) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 480.0 Tm (PASS) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 466.5 Tm (node-2 | ISO-NODE-2-c9d4e1 | exact | ~/.hermes/profiles/node-2/.mempalace/palace | true | false | PASS) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 453.0 Tm (orchestrator-host | ISO-ORCHESTRATOR-HOST-ed19 | exact |) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 439.5 Tm (~/.hermes/profiles/orchestrator-host/.mempalace/palace | true | false | PASS) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 426.0 Tm (Tokens for node-1/gpu-host/orchestrator-host were masked in the parent handoffs; QA re-derived them from) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 412.5 Tm (the live leaves and confirmed the drawer roundtrips independently. All four claimed drawer IDs) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 399.0 Tm (\(drawer_isosmoke_20261218_roundtrip_*\) exist as exact embeddings_queue.id values in the owner leaf and) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 385.5 Tm (nowhere else \(searched embedding_metadata, embeddings_queue, and FTS content across all 6 leaves\).) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 372.0 Tm () Tj ET
+BT /F1 9 Tf 1 0 0 1 40 358.5 Tm () Tj ET
+BT /F2 12 Tf 1 0 0 1 40 345.0 Tm (Cross-Leaf Bleed Check) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 331.5 Tm (Method: SQLite read-only queries \(WAL included\) plus raw grep -ac over chroma.sqlite3, -wal and -shm for) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 318.0 Tm (all six leaves \(node-1, gpu-host, node-2, grok, orchestrator-host, default\). Result: each of today's four) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 304.5 Tm (tokens has exactly one non-zero leaf — the owner's — with zero hits in every other leaf including the) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 291.0 Tm (shared default leaf. PASS; no remediation cards required for bleed.) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 277.5 Tm () Tj ET
+BT /F1 9 Tf 1 0 0 1 40 264.0 Tm (token | owner leaf hits | other 5 leaves | verdict) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 250.5 Tm (ISO-NODE-1-a7f3 | node-1 \(WAL\) | 0 | PASS) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 237.0 Tm (ISO-GPU-HOST-af91 | gpu-host \(WAL\) | 0 | PASS) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 223.5 Tm (ISO-NODE-2-c9d4e1 | node-2 \(WAL\) | 0 | PASS) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 210.0 Tm (ISO-ORCHESTRATOR-HOST-ed19 | orchestrator-host \(WAL\) | 0 | PASS) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 196.5 Tm (Finding \(historical, not a failure of this cycle\): November-era ISO tokens predate today's test and) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 183.0 Tm (remain in the grok and default leaves \(ISO-GROK-9d20 dated 2026-11-15; ISO-NODE-1-4c11;) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 169.5 Tm (ISO-GPU-HOST-b4c9; ISO-ORCHESTRATOR-HOST-b2e9; 8 'roundtrip' strings in default\). Today's four tokens) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 156.0 Tm (have zero hits in grok/default. grok is excluded from the dev pool by standing rule; the default leaf is) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 142.5 Tm (legacy shared state. No action required beyond documentation. Method note for future cycles: drawer IDs) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 129.0 Tm (live in embeddings_queue.id, NOT in embedding_metadata.string_value — a metadata-value-only search misses) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 115.5 Tm (them. Isolation checks) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 102.0 Tm () Tj ET
+BT /F1 9 Tf 1 0 0 1 40 88.5 Tm (should scan embeddings_queue.id per leaf.) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 75.0 Tm () Tj ET
+BT /F1 9 Tf 1 0 0 1 290 30 Tm (Page 1) Tj ET
+endstream
 endobj
 6 0 obj
-<<
-/PageMode /UseNone /Pages 8 0 R /Type /Catalog
->>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
 endobj
 7 0 obj
-<<
-/Author (nyarlathotep \(QA\)) /CreationDate (D:20261218134314-08'00') /Creator (\(unspecified\)) /Keywords () /ModDate (D:20261218134314-08'00') /Producer (ReportLab PDF Library - \(opensource\)) 
-  /Subject (\(unspecified\)) /Title (Team Health \204 MemChorus ISO Isolation Cycle \204 2026-12-18) /Trapped /False
->>
+<< /Length 4099 >>
+stream
+BT /F2 12 Tf 1 0 0 1 40 750 Tm (Evidence QA vs Origin) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 736.5 Tm (origin/main fetched: 8bc6b41. All four evidence JSONs) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 723.0 Tm (\(memchorus-iso-20261218-{node-1,gpu-host,node-2,orchestrator-host}.json\) are present in the origin tree.) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 709.5 Tm (Every commit claimed by the parents is an ancestor of origin/main: 9dab277 \(node-1 token record\), 160160a) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 696.0 Tm (\(gpu-host evidence\), afb6b45 \(node-2 evidence\), be2346f + 70fdfab \(orchestrator-host\), 8f52468) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 682.5 Tm (\(edification v0.2.4/v0.2.5 sync\). Local QA clone fast-forwarded 8f52468 -> 8bc6b41; tree clean. Finding:) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 669.0 Tm (evidence-file schema drift — node-1 writes the minimal 5-field schema {profile, scope, check, result,) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 655.5 Tm (time}; gpu-host/node-2 write nested result.metrics blocks; orchestrator-host writes a flat variant. All) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 642.0 Tm (carry the shared 5 keys, so nothing is lost, but standardizing on the nested format would improve machine) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 628.5 Tm (aggregation.) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 615.0 Tm () Tj ET
+BT /F1 9 Tf 1 0 0 1 40 601.5 Tm () Tj ET
+BT /F2 12 Tf 1 0 0 1 40 588.0 Tm (Aedifico Enforcement Verdict) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 574.5 Tm (Dimension | State | Notes) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 561.0 Tm (Freshness | PASS | HEAD == origin/main == 8bc6b41, clean tree \(QA pulled 1 pending commit\)) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 547.5 Tm (Skill parity | PASS w/ finding | gpu-host 12/12 and node-2 12/12 content-identical to stable/; node-1) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 534.0 Tm (stale on 2 skills: pr-comment-monitor \(pre-ee5219a KeyError fix\) and team-cron-registry \(v0.1.9 vs) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 520.5 Tm (canonical v0.1.10\) -> remediation card filed for node-1) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 507.0 Tm (Process compliance | PASS | All workers pushed evidence to origin; PATH HYGIENE rule enforced on origin) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 493.5 Tm (\(8bc6b41 normalized /home/<user> -> ~ in evidence files\); edification 0.2.5 upstream sync completed) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 480.0 Tm (\(8f52468\)) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 466.5 Tm () Tj ET
+BT /F2 12 Tf 1 0 0 1 40 453.0 Tm (Board Notes) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 439.5 Tm (Attempt 1 \(11:05\) crashed on owner-admission settle; the retry protocol worked as designed and attempt 2) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 426.0 Tm (completed all four ISO checks. All four parent cards finished within an hour. No orphan cards.) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 412.5 Tm (Remediation card filed: node-1 live-skill sync \(stale pr-comment-monitor + team-cron-registry\).) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 399.0 Tm () Tj ET
+BT /F1 9 Tf 1 0 0 1 40 385.5 Tm () Tj ET
+BT /F2 12 Tf 1 0 0 1 40 372.0 Tm (Evidence Rows \(team-health schema\)) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 358.5 Tm (profile | scope | check | result | time) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 345.0 Tm (node-1 | memchorus-iso | token + drawer roundtrip + integrity + bleed | pass | 2026-12-18T18:34:17Z) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 331.5 Tm (gpu-host | memchorus-iso | token + drawer roundtrip + integrity + bleed | pass | 2026-12-18T18:33:45Z) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 318.0 Tm (node-2 | memchorus-iso | token + drawer roundtrip + integrity + bleed | pass | 2026-12-18T18:35:14Z) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 304.5 Tm (orchestrator-host | memchorus-iso | token + drawer roundtrip + integrity + bleed | pass |) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 291.0 Tm (2026-12-18T18:36:18Z) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 277.5 Tm (qa-orchestrator-host | memchorus-bleed | 4 tokens x 6 leaves, WAL-inclusive | pass-owner-only |) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 264.0 Tm (2026-12-18T21:15:00Z) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 250.5 Tm (qa-orchestrator-host | aedifico-enforcement | freshness + parity + process | pass-with-finding |) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 237.0 Tm (2026-12-18T21:20:23Z) Tj ET
+BT /F1 9 Tf 1 0 0 1 290 30 Tm (Page 2) Tj ET
+endstream
 endobj
 8 0 obj
-<<
-/Count 2 /Kids [ 4 0 R 5 0 R ] /Type /Pages
->>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
 endobj
 9 0 obj
-<<
-/Filter [ /ASCII85Decode /FlateDecode ] /Length 2805
->>
-stream
-Gatm==``=W&q801kdSW9OWl32'^`$%[1bXDXN+(PATt#o<@WfX7#lO@"=_CgYePT*#:Wg]-"j,\[bsUWI00@)7)6Y],6%ir^r6E\<s4<gP;s2pFC9+uQ]jAchrkqb:0?X\:EZ(h4`$aXhU!@\d"P$u]e=KDJ=OF9:RJd.]O,ZJRb8X4le<g$BpPP0MtU`u3+A)fPmq7TAD4JRf_ZI8_Dit&^.M=-4MTO^]t[td:#?l*#R*dCk1KBt&V82&'Uspo(+M03bqUh>JH^]%],->r9e:"l]kt@hBX]\l6_(H@a*H7aXMm\Ga7O+QD9HflgTaH%?aJVM-0$WrAXkdqniXJRoDL8Z4ATXI9#3m@JRstij+QrXP:dmKnh92#pRMY+^@NTNk7l):O_#*D4NLU*@,W6)AIu,N%q.br=91isARS`[940tt;"c'X9"$/-np-Zg6<R9h&%n\EqO]+)m2#*+aHof^(HLYJ_WVtO$"G-OXPgA,/A:PG=dnfB"qfp;Zn%ruD`K/@[#gn0ooj%01Bq!R)?4,6%T8LG?N-1_WW,/sIQ0=i3Pj(.V[,G;p'-?[+e-q1fb8ZJ*2974ifI^PK<OIBifFuH,48,U^$_P9Ra2"89DJ2Zp')gR=pW,"cMfPi"n'SXB0\2_/d)L"lp`AcBc<<X.%3MC0e`-Mmk_p(Wr-754HBU:6oNALJDhs1A%f090>"m-]"NH?q#R$Y?lirhS1XHrXgUs-]IFbZ1<)?P9k8Vo7KLLV4+gZn_be<&#5g2N'!;lXNON\\nI&Y(BPX]09gFVUD^nA!(HJc,6"M+u8S85KR=NFsA]`A3Bb1OWas0jmcOP\;M>:-Z;rPQ6NUb(D/>5VV^Q[jio+JsON2SM)*?oK#reeI?^+i+nnQid<2a6[oiY4L4QXa3+O5cc7mcB,0-<i-Z<f=(gfXZ^nUAO7N4F9fBED7K7CGLoc100p"N8p@#g1o4`#oR4eKN'g4.q9)1iH[/SL\9HSNTu*aA`V"NZ:T2of@Mj!7K5h3YWjhdn_1p6Jg%!!4G(4FM(10E%i;kh[Um&TZ*?j53!Yr'cSF<2T(A(e<:rW!];)&[oR=+@koucNbO3%:L8HhE=!`-UmPu_fLDnaf$W^#&q3]<FZKL"f@hY-2<M9^.fQ9^.4mXEQR<BgL?%r"AO%6'SZc`_dc\3KHh_<3QoX_W9/!%39\f@^&d#l>e[u4ICHLkRC1\CfP[lQ[N)?2cPZ!aDe%r/m6&3:9E'Q58]h1>FdoWR+F'_X/oC:::6YP`^NIQ,5%.&1Mhd4QMU:>s+bP>C("IQBFOgaAY1e8#Q+;)@WZUXndsT%*WXnt]kZm)al^TrHk+KN:=Kr2BFE+$X)(J,A%-r6Sm.Iai-Cqb]0;n>"M!Q!VtP*V,q:47#D\f]>P%ag5V`+:+#>a=fX$FlUW65L/`#%2KSkqck4iXS991Xk@JcpMkucfX&97Q*3P))GS:Nk$&ca78c'a9#K3'n(L%E&P:i6,Ef\K7jN@!N_"0m7pJhX>tUBW7O[e_#d4@\C=l55Sh2-9JVk@(;^4Us@)S9NY,=B(K-=mgBPfafqQ?:76TqgZp,J)?"83-dV[N2@$B_j]A`;rLA1Ii9%nK7Jgl(QQKI>/(V3F1g,`4B+,Gp#E+Kc1Fq4+(6p8D@gLra:a>f`)F]ZAP_MgAi0%AQr4)ja5T1"eZA;T6E$ST9r0Z6dCQ)0U9PM#MRh=%1R@knTgT1pFRcd*jBHqe_q!EDlnhLeYn<B&i-fLD0"p@g$t>X!SH]3b+lID#!XL`@>K>+fo?T0j\'8)p1X1"G=RG/6>!2kUmH.E^gGaCp,dfVQ?R:/ST]-871e(27XNp."sm"+M-f,MX(#%`u\""]i\3dIjZ!QrX9QC*W<CMn3V<jml*<(/`CmI1X^6T1\Z?.Qs\f$gjd"t98;[u6R0p]T1A'PLW.Z3fY>UI]a@nu6!GZN#E1;e$;=*F"sBKs+G_`#W6)e%\BhAi`Y2("CE#JV4A'1F$\rc@pc8^',fK#$cMB`GEeYZ)rn*#")<f\u"W.HR@iS":^c#LG6uoFD?Ce0r:9iXD'XmD2ZO=7(KVu>=e=/lPH@/COL1]Fkj=JeIjV1B7Z+?(>,<V9#XfCG=6!WQX&)HTLd?X'F'oNgtr/4[$k*S;T2fjp;[d!U<7GufFB5"oSA,h$Q:061:/>8/;<3JR8A&=LXMR,/urMD/E:*/X6fs>/SR;T??[He:la;3g'hEb;ol:KLAf_YlJbgH>hVZk+.q',pOde+pa5>#4pUg)[8na_f%=K1&pfLIBk(N_0S1b:csB^-kq_Qh/C_D/%Z(El"k^,M.GVX?m%c2=^R,kBFF:#r4oS&eBh2j'^ZY90Ji8%;P#4>g@G4NeMCP5nAff2H0'4=6uUE'IGLgNTNfg=B&M[4CqFMBS$in_b>k1r1r4,Ar#lNKX]&<)JZp(4t]l@1O``E.]GLECXHAJjT(k_dSDr5/jg3(U&u.4ObjL==u"f*Y!Te8X+1j<ErK0Pt160p7I']U/b[K:qr)(K8e*K\`0-0OL&Qrp4Y8C!ad\)F)X>=F?@&2@a&YCj>";aT\E]/pjiE;W7@ohP?%k<"u_&WeFR6/'t+PCC/\7NM^kiJL;^2$Og5]Qo/qTWZZr*Cc7c2NSa#B]RDfV=fPj+Y>bR$0/hEEI@6ecZ95daNBC%Vp%aBVu4N5L\gf]+5EH^Ek\.eTMVZV:&ggRM`c`9rSO3AMkg-X?tZjR/FNKF$VF$"sGf-.hEctfY+9dQ*+k_;DeBh58@HjVi#)KUpA-2Ii[4u_AeamYJhL2Z"prrAR)JS5~>endstream
-endobj
-10 0 obj
-<<
-/Filter [ /ASCII85Decode /FlateDecode ] /Length 2415
->>
-stream
-Gatm<D0+Gi')nJ0Yoi)IU^2jB./DR7GNq#%1O6=)S\*:n%7Gd\@ZjOfaGSa:rUsI.:ngpGEAEqA-Fm5d(Ct\]?'mm1s+pWEf)S%l_=.U/'#Ru],RG-oHNc?PcTXPa,?$Z8Kpa#J1%B%t;\DhpdhG8]\>s'-Q7a&n(NB*Lm_1Kgmr4[qH'5uhMU<cn+tJl#mU?dHAeF?&A8T?+i]sWaVCFjmZiO2\=AeR"WW)d7__s(,"g",FMU=1AY^9o+4<5Baa3mQ-k>1+8M1K3WT@is\o=tabj:'mN_h3P"OtV+0CHK]8XJF7cD%!uDYbo'aP3IA5MA]r_I(W!@#hN&[V:\=HXZ+#O^3Qha2[8k>c0B[&j@0;XM'.i<0o8I;r3b0.`+?)QS)oN6/h=O/FP/cS=])jFR]ZT"5:Fq'07ZY!CWR9+1nY5&`PB"e=u*Mg)rY2q&TUb#>XMgp?F'\KO*8AY(MU5XXoJunU74a_$)3*umUe.)kTZTl?p69iJJS!]!Qf@*Mtt?Rc4V!bpd7p']>*)_C&on&#Yg2OG#JWU$PnedE='rG!m@=6$e4HZg?<'Y)CORHK-2[ha`FJmB]($@j"MA)7geOdalaH`]Fm6,9H<,YBGct5l(A`294`Ysp_=tITfok8M]HOgg@U0$99^Z8Re-g4-p&;;06gt^B!t&P.!`ccT2r%j:e4o-R)e_"/GNGk2,j5@C>SFupQskBAi%fZphMI8=lBts@Z:m4kP+j`_O0"Uq@YVS_V\GQcYDZ=`@_Z1`W6/%1rGbra`@WD9'#a3$G%V6qEprE&Nin3BqoPCmgS>X8f)D\K`P7?$MWmaTmm+^Ti\aL'7lEFkga.;6##$eGXhU,1F-4EH_9g&C,E<*SAT-tlN>mEWbIKo0qc^dA4mjZ]uQKe-]^!B^79>K>r2nuC!ahheKur!B=Ne'T62<5a3u`3UlZjnGf))(,Un<)-T]Z5PR1M>.?\ua!LcLc.).i_e,%UOY/>Q>L3./<_,#=LNC%kNY''A-1^T@;X*gtIAnMg_^lY,HCQ&OAW-B<La8R@&c?t2:[_`\Y^&E9<\(A*u^$^-YQT*M\_=ui2\]fHt>ebApmP95T5a#5fWX9u0@)]Dhkt,rFESB%^ifV.ASg2u7QZE&WlbD%1rkimbV+^aCXnX=sTosYV3+@&]93:kYMah3d"bo2t2jC4o8YSYmL0'Bnn-_5[;^ho^gf6-]*eE";R95B%)rdJ#YbD8ZV(nB9pl.Gn8;Z>hIkh04X_L>k+IAf/0Yb-GR+Lp1OtI'=VUf2aJ1DKBXGfP,%G=`j2AFpY23Ite0s=h3>Na;JRl[pP^p9c[@B:tsC/f],4tT0mR]4_>+n(guGkqb?pqC&ZKJ%5Hi9g3n96g:$T7=CsI04MB5Ve\eKgF3ih>+hk(31<k<5nmUiSdDYD"t2n@e'bV`;`N1hO-&OW;4CIF=Wc[@%0$*MdY:;k4[(/rLjs-[18qZ0ZpTos22/sNQ?4#]Q*Rks"b/$[O%&^7jIe+_6&tm*H?0DNV7+6Kp-;J8Ond_XW/;,]c97?3Ki$$NZ[+K7*Je;)t%ie5>08sfcg+TLYhunhNQ>9H;DU`d//m@`9f:qrPRW.gtMkJj-(M![FVEcCK-]4#an+1VG/\BNCOXigP3h#(,]0JZ9^4I.s>L)U1>SUYmP6.$QmRr:^%#$I+an]VJ&+&U+f1GR@k@#(f5-.mXuBngX]_LhmgBdFa@3B0%q"?L:t+iE6Cr^2[q$="D!<2@7mV&eE+9q(#[/:I=ICfAr`];rkJTY:G2(u"34UnW9X0b0#EpXs):_e_^P><E7iu$hM\L&2m"_`7Ou1CD:h.'*kHrI[02CXHgCH#aX=?mg*B)ZY:KF%\/OA]_UGlZ+aIZ]<SKL)j3K^/d[d7pOjfbDmgLT@2-i"`=uFE@d@I.K9Y[ZeQo[8m?VK8K]\:3HX*9nZK"LM7a'P9RnM2W6VCA_q?DE<dj^"=lO7-1g=j`.]?Z/Zb2*)3QY@d3U!K$?rmmo>U,r7=Pcad59\$Ji%cj,0SHo_O^_D_S5YP1$g]\3r'UKNbO"i7[A[Pd?&_!=-(!^GY56/^Al*!BU8#_I.fP-Y_pf!fuplU/Oi591%piL;"LfD?O#?L8#TnVh!kOmnq57iFK)$pS547Z[Ef%R27ZIhP]K#n>psidp(Up5eN@!H7ODU\M_E1A)db<=B.a/,#^:c<MY8*e$Q`O-n-^3fBa(aml3H\-^[BCBM#[fCnBbSQ<083fF,a1GUVdQ1%M.4VXcu#^S-q5#"d[&P'0PeA^Fj>%CQRlaH/KO)?oC`Q'S$?>ZTZEX<@iSUi3D%88hsVYen\]C*YYS[K=V2qhScgh4)S>E]pZkA762\%S+R)k40U?+,1;O,^HE3@H]G?h\'P"I8A9HYZ,H2!8D<\S_hIr?(+&rZD~>endstream
+<< /Title (Team Health - MemChorus ISO Isolation Cycle - 2026-12-18) /Author (BuboTheWise) >>
 endobj
 xref
-0 11
+0 10
 0000000000 65535 f 
-0000000061 00000 n 
-0000000102 00000 n 
-0000000209 00000 n 
-0000000321 00000 n 
-0000000514 00000 n 
-0000000708 00000 n 
-0000000776 00000 n 
-0000001111 00000 n 
-0000001176 00000 n 
-0000004072 00000 n 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000127 00000 n 
+0000000224 00000 n 
+0000000326 00000 n 
+0000005530 00000 n 
+0000005666 00000 n 
+0000009817 00000 n 
+0000009953 00000 n 
 trailer
-<<
-/ID 
-[<c1fbce2f84eb58cf289356af9f4f2f35><c1fbce2f84eb58cf289356af9f4f2f35>]
-% ReportLab generated PDF document -- digest (opensource)
-
-/Info 7 0 R
-/Root 6 0 R
-/Size 11
->>
+<< /Size 10 /Root 1 0 R /Info 9 0 R >>
 startxref
-6579
+10062
 %%EOF

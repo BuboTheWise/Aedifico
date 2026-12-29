@@ -2,7 +2,7 @@
   "scan": "daily-project-sweep",
   "run_time": "2026-12-12T22:30:00-08:00",
   "skill_version": "0.3.1",
-  "profile": "nyarlathotep",
+  "profile": "orchestrator-host",
   "sync_check": {
     "Aedifico": {
       "behind": 0,
@@ -19,7 +19,7 @@
       "origin_main": "4c8ecb1",
       "dirty": 1,
       "status": "red",
-      "note": "unpushed commit 97b8feb (author identity placeholder bubo@example.com) + untracked verify-scorer-fix-report.json \u2192 card t_8ca36b1b"
+      "note": "unpushed commit 97b8feb (author identity placeholder node-1@example.com) + untracked verify-scorer-fix-report.json \u2192 card t_8ca36b1b"
     },
     "MemChorus": {
       "behind": 0,
@@ -83,11 +83,11 @@
       "daily-project-sweep": {
         "canonical": "0.3.1",
         "profiles": {
-          "bubo": "0.3.1",
-          "cthugha": "0.3.1",
-          "glaux": "0.3.1",
+          "node-1": "0.3.1",
+          "gpu-host": "0.3.1",
+          "node-2": "0.3.1",
           "grok": "0.3.1",
-          "nyarlathotep": "0.3.1",
+          "orchestrator-host": "0.3.1",
           "oracle": "0.3.1"
         },
         "status": "green"
@@ -104,10 +104,10 @@
       },
       "team-health": {
         "canonical": "0.2.0",
-        "bubo": "0.2.0",
-        "nyarlathotep": "0.2.0",
-        "cthugha": "0.1.0",
-        "glaux": "0.1.0",
+        "node-1": "0.2.0",
+        "orchestrator-host": "0.2.0",
+        "gpu-host": "0.1.0",
+        "node-2": "0.1.0",
         "grok": "0.1.0",
         "oracle": "0.1.0",
         "status": "red",
@@ -127,7 +127,7 @@
       {
         "id": "t_ee923fbf",
         "title": "[HEALTH] workflow-efficiency \u2014 task-completion-rate (evidence tracking)",
-        "assignee": "cthugha",
+        "assignee": "gpu-host",
         "note": "observation sink parked by design (block_recurrences=1); not a failure"
       }
     ],
@@ -151,19 +151,19 @@
       "team-health-report-daily"
     ],
     "live_members": {
-      "cthugha": [
+      "gpu-host": [
         "edification-independent-pass",
         "hermes-install-purity-watchdog"
       ],
       "grok": [
         "pr-comment-monitor-daily"
       ],
-      "bubo": [],
-      "glaux": []
+      "node-1": [],
+      "node-2": []
     },
     "findings": [
       "UNREGISTERED live job: pending-discussion-health-sink-pattern (orchestrator)",
-      "PLACEMENT GAP: hermes-install-purity-watchdog registered all-members, live only on cthugha",
+      "PLACEMENT GAP: hermes-install-purity-watchdog registered all-members, live only on gpu-host",
       "UNREGISTERED live job: pr-comment-monitor-daily (grok)",
       "KNOWN documented gap: edification-independent-pass all-members by design, orchestrator-only pending rollout"
     ],
@@ -171,12 +171,12 @@
     "card": "t_0fa19da3"
   },
   "cards_filed": {
-    "t_7f737c3e": "[SWEEP][Aedifico] OPSEC leak (cthugha)",
-    "t_ca761f13": "[SWEEP][Polygraph] OPSEC leak (cthugha)",
-    "t_9aff73d5": "[SWEEP][Aedifico] branch hygiene (bubo, triage)",
-    "t_8ca36b1b": "[SWEEP][Polygraph] divergence/unpushed (bubo)",
-    "t_d3f74127": "[SWEEP] skill-version drift team-health (bubo)",
-    "t_0fa19da3": "[SWEEP] cron-registry drift (bubo, triage)"
+    "t_7f737c3e": "[SWEEP][Aedifico] OPSEC leak (gpu-host)",
+    "t_ca761f13": "[SWEEP][Polygraph] OPSEC leak (gpu-host)",
+    "t_9aff73d5": "[SWEEP][Aedifico] branch hygiene (node-1, triage)",
+    "t_8ca36b1b": "[SWEEP][Polygraph] divergence/unpushed (node-1)",
+    "t_d3f74127": "[SWEEP] skill-version drift team-health (node-1)",
+    "t_0fa19da3": "[SWEEP] cron-registry drift (node-1, triage)"
   },
   "opsec": {
     "scan": "opsec",
@@ -390,14 +390,14 @@
       "metrics": {
         "window_days": 7,
         "pool": [
-          "bubo",
-          "cthugha",
-          "glaux",
+          "node-1",
+          "gpu-host",
+          "node-2",
           "grok"
         ],
         "flagged": [],
         "members": {
-          "bubo": {
+          "node-1": {
             "status": "green",
             "idle": false,
             "activity_window": {
@@ -414,7 +414,7 @@
             "last_activity": "2026-12-13T05:46:13Z",
             "recommendation": null
           },
-          "cthugha": {
+          "gpu-host": {
             "status": "green",
             "idle": false,
             "activity_window": {
@@ -431,7 +431,7 @@
             "last_activity": "2026-12-13T05:29:14Z",
             "recommendation": null
           },
-          "glaux": {
+          "node-2": {
             "status": "green",
             "idle": false,
             "activity_window": {

@@ -1,0 +1,24 @@
+{
+  "profile": "node-2",
+  "scope": "memchorus-iso",
+  "check": "isolation-self-test",
+  "result": {
+    "status": "green",
+    "details": "write->read roundtrip exact match through node-2's own MCP connection (drawer drawer_isosmoke_20261218_roundtrip_606168facbc0ac696dfb28cb, content 'ISO-NODE-2-c9d4e1 | isolation self-test | writer=node-2 | 2026-12-18'); mempalace_status sqlite_integrity ok at node-2's own leaf ~/.hermes/profiles/node-2/.mempalace/palace, stale=false; memchorus-doctor --deps exit 0 (11 passed, 4 informational warnings incl. ISOSMOKE out-of-namespace smoke wing) and --palace-layout --strict exit 0 (canonical leaf, 213 rows); Aedifico freshly cloned from origin BuboTheWise/Aedifico (never git init), HEAD 160160a19e39ccf1f322dd843300c2ff0e5977c2 == origin/main, clean tree; node-2 aedifico skills verified against canonical stable/: no hand-edited drift found \u2014 pr-comment-monitor was one upstream commit (ee5219a: NousResearch/hermes-agent scope + KeyError fix) behind and has been synced to canonical; final full-tree diff 13/13 items identical",
+    "metrics": {
+      "token": "***",
+      "drawer_id": "drawer_isosmoke_20261218_roundtrip_606168facbc0ac696dfb28cb",
+      "get_drawer_match": "exact",
+      "palace_path": "~/.hermes/profiles/node-2/.mempalace/palace",
+      "sqlite_integrity_ok": true,
+      "stale": false,
+      "doctor_deps": "pass (exit 0; 11 passed, 4 warnings)",
+      "doctor_layout": "pass (exit 0; strict, canonical leaf)",
+      "aedifico_head": "160160a19e39ccf1f322dd843300c2ff0e5977c2",
+      "aedifico_head_eq_origin_main": true,
+      "aedifico_clean": true,
+      "skills_match_canonical": "13/13 (after syncing pr-comment-monitor from canonical; was stale at ee5219a~, no hand-edits)"
+    }
+  },
+  "time": "2026-12-18T18:40:57Z"
+}

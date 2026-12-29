@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.37
+version: 0.1.42
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -13,7 +13,7 @@ metadata:
 
 # Team Dev Process
 
-Canonical process for development work across Hermes profiles (Cthugha, Bubo; Nyarlathotep on standby). Applies to every project, no special paths. Where a project spec says otherwise on *what* to build, the spec wins; this process governs *how* work gets assigned, done, reviewed, and merged.
+Canonical process for development work across Hermes profiles (gpu-host, node-1; orchestrator-host on standby). Applies to every project, no special paths. Where a project spec says otherwise on *what* to build, the spec wins; this process governs *how* work gets assigned, done, reviewed, and merged.
 
 **Canonical shared copy:** the Aedifico repo, `stable/development-process/SKILL.md` (repo is the governing copy; vault docs are historical source). Project-specific gates (e.g. Polygraph's full-battery-green requirement) live in the project's spec, not in the shared standard — a shared standard with project special cases is a pitfall, not a rule.
 
@@ -28,6 +28,15 @@ sha256sum $AED/stable/team-dev-process/SKILL.md \
   ~/.hermes/profiles/<PROFILE>/skills/team-dev-process/SKILL.md
 ```
 If the repo version's `version:` field is higher than the local version, the profile **must** be updated before any dev work begins. This is not optional — using a stale skill means missing rules and inconsistent process enforcement across agents. The install hook is the only mechanism that prevents silent divergence between profiles. When updating all profiles from the repo, always verify hash parity on every profile before proceeding.
+
+## Agnosticism — Third-Party Leveragable by Default
+
+Every tracked artifact must work for an outside team without editing our identity:
+
+- **No hardcoded team identity in tracked code**: profile names, hardware classes, org/repo names, absolute paths. Team-specific values belong in user-local config (untracked, e.g. `~/.hermes/team/config/`) with the schema documented in the skill.
+- **Never track runtime state**: state files, evidence dumps, run logs are data, not source. If persistence is needed, ship a `config/example.*` overlay and document the replacement procedure.
+- **Docs**: use generic placeholders (`<profile>`, `<org>`) or explicitly mark team-specific examples.
+- **Card acceptance gate**: tracked code is grep-clean for team identity except documented config overlays; a third party can install and run from the repo alone.
 
 ## Feedback Loops — Learn From Issues, Don't Get Buried Under Them
 
@@ -97,6 +106,7 @@ The QA verdict is only as good as the verification behind it. A QA card must def
 - This is the **only** gate between "code written" and "on main." Nothing else — no second review, no human click — stands between the ACCEPT and the push.
 - **Unmasked green is the only green (v0.1.23).** A "tests pass" QA claim is valid only when it reproduces from a clean clone of origin with zero masking flags: a bare test command on origin/main with no `--ignore`, no `--deselect`, no addopts suppression hiding test files. Any ignore/deselect/exclusion that hides a test file is a finding, not a fix — the hidden test is fixed or honestly gated in the same change, and the QA evidence pastes the bare-run command plus its exit status. A green that required masking is a red with extra steps.
 - **QA verifies against ORIGIN, not the worker tree.** A "done" card whose fix only exists as an unpushed local commit in a worker scratch clone is QA-RED: clone origin clean, reproduce the acceptance commands there, and push only a compliant commit. An unpushed commit is not delivered work.
+- **Worker workspaces are ephemeral — gc eats untracked work.** A completed card's workspace gets garbage-collected; untracked/uncommitted files (tests, unit drop-ins, stubs) are lost forever unless rescued. Before a workspace is pruned, rescue stray files to origin as a recovery commit. Corollary: a commit SHA quoted in a card result may not exist on origin — content can land under a different SHA (worker rebases/squashes) or under a wrong path prefix (a commit made from a wrong root pushes a nested `<repo>/` subtree onto origin). Verify what actually shipped with `gh api repos/<owner>/<repo>/commits/<sha>` and `git ls-tree -r origin/main`, never trust local refs or quoted SHAs alone.
 - **Behavioral guards scan tool-call text.** Card bodies and comments containing literal exception class names or forbidden install commands can be blocked as false positives; paraphrase error classes in board text (e.g. "missing-module collection error") instead of pasting them verbatim.
 - **Worker push stalls are a profile quirk, not a blocker.** Worker sessions can report that git push requires an approval that never arrives (single-query mode). When QA verifies every acceptance gate on the worker's local commit in clean clones, land it as merge authority (push from the shared clone) instead of re-cutting a second time for the same unpushed commit. Also: never run test commands inside a shared clone another worker is editing — contaminated trees produce fake hangs/errors.
 
@@ -139,7 +149,7 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 - **Assign by what they actually do, not what category they're labeled.** We cannot know the disposition or capability of any agent upfront — only discover it through their work. If an agent performs well on a task type we assumed was outside their scope, encourage that and expand expectations accordingly.
 - **Parallel work-share:** when agents are online, split work between them — the board is consumed in parallel, not queued one agent at a time. A card is routed down the chain only when an agent is truly unavailable (not just offline or "not expected to be good at it").
 - **Hard availability requirement:** the system must not stop working when any single agent is unavailable — model backends go offline some nights. All remaining agents must complete the full card set end-to-end with **no dependency on any specific agent being reachable.**
-- **Coordinator / orchestrator: Nyarlathotep** (local, most available — routes work, authors atomic cards, and manages the board; the fallback coordinator when all others are offline). The user loads work; the coordinator turns it into atomic cards and routes them based on what each agent demonstrates, not labels. A small model never self-assigns a card it would also self-review.
+- **Coordinator / orchestrator: orchestrator-host** (local, most available — routes work, authors atomic cards, and manages the board; the fallback coordinator when all others are offline). The user loads work; the coordinator turns it into atomic cards and routes them based on what each agent demonstrates, not labels. A small model never self-assigns a card it would also self-review.
 - **QA is task-separated, not agent-separated.** QA is always a **separate new task in a fresh context, never concurrent with development.** The same agent that implemented may perform its own QA, on that basis.
 - **GitHub ops (push/PR/merge):** designated repo operator, as `BuboTheWise` account, always — never a personal identity on public repos. **Everyone uses the `gh` CLI (export GH_TOKEN) for GitHub interaction, not raw curl** — claiming, commenting, pushing, PRs, merges.
 - **Never pass comment/post bodies as shell arguments** (`gh api -f body="..."`): backticks execute as command substitution and `@` is treated as a file reference, silently mangling the post. Build the JSON payload in a file and post with `gh api --input payload.json`, then read the post back via `gh api` and verify its content before moving on.
@@ -172,6 +182,8 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 - `spec:` — spec/requirements change; must merge before dev cards that depend on it.
 - **Unclear = RUN.** This is the rule that prevents scope drift on small models.
 
+**Maximum viable atomicity is the prevention; re-cut is the fallback (user-confirmed principle, 2026-12-25).** Every card is decomposed to maximum viable atomicity at authoring time — that decomposition is the PRIMARY control that prevents context crashes, not a recovery measure. Re-cutting after a context death is the pragmatic fallback for when prevention failed, and every re-cut is evidence the authoring-time atomicity was under-applied: tighten the card class so the next card of that kind is born atomic. Do not treat re-cut-as-fallback as the design; treat it as the audit that tells you the decomposition rule needs sharpening. Anchor: Pithos #128/#130 (node-2 64K fleet, 2026-12-24) — original cards crashed at 65,041 and 65,506 of 65,536; atomic re-cuts recovered both and the phase-chain flowed without orchestrator intervention.
+
 **Atomicity test (checkable):** a card is atomic only if the **weakest model on the team** can complete it verbatim from its four elements — Objective, Success Criteria, Required Testing, Verification Steps — with **zero unstated context or judgment calls**. If it needs a tradeoff decision, it is not atomic: split it, or write the decision explicitly into the card. Test phrasing: "could the smallest model do this card from the text alone?"
 
 **Physical atomicity — the context window is part of the test (v0.1.21 — anchor: t_34b18826, 3× context death).** The test above is semantic; a card can pass it and still overflow the worker's context window — what kills small-model cards is **output volume** (diff + tests + a long execution step + report in one pass), not ambiguity. Physically atomic = the **weakest model** can execute in a single pass: one coherent change + its immediate regression tests. A long execution step (model battery, full suite) is a RUN card of its own; merge/handoff is the orchestrator's step. If the same card dies twice on context exhaustion (no blocker, no bug), that is a **decomposition defect, not a worker failure**: recover the branch work (often already committed) and re-cut the card smaller — retrying an oversized card just burns budget.
@@ -188,11 +200,13 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 
 **Live issue bodies are canonical; quoted copies go stale (v0.1.33 — anchor: Polygraph wave 2026-12-21, issues #24/#29/#30/#31 rewritten after decomposition).** Issue bodies can be edited (lint passes, user edits) between decomposition and execution. Card bodies must never embed an issue-body copy as the spec — they must cite the live issue (`gh issue view <n> --repo <r>`) as the source of truth, and workers AND QA fetch the live body at execution time. When the live body diverges from a card's quote, the live body wins: cut a REWORK card citing the live issue rather than reconciling scope in place. Symptom of the stale-quote failure: QA correctly fails an implementation that faithfully built what the card quoted — the quote was the stale artifact, not the work.
 
-**API-truth guard for branch-ops cards (v0.1.30 — anchors: t_d51dec61 false completion, t_5b9a5317 false 404).** Branch-ops cards (rebase / force-push / CI-fix) must carry an explicit checkout command AND declare the GitHub API — EVERY gh call passes `--repo <owner>/<repo>` explicitly (`gh pr view <n> --repo <owner>/<repo> --json state,headRefOid,mergeable`) — as the ONLY source of truth for PR state, never local git state. gh resolves the repo from the cwd remote: a fork checkout makes bare `gh pr view <n>` 404, and the worker concludes the PR does not exist (bubo, t_5b9a5317, 2026-12-21: #2418 lives upstream but the worker queried the BuboTheWise fork). Without the explicit API declaration a small-window worker can end on a detached HEAD or develop checkout and "complete" the card by concluding the work was already merged (bubo, t_d51dec61, 2026-12-21: PR #2439 still open/dirty at baseline; worker reported "already integrated"). A branch-ops completion is valid only with API readback showing head moved AND mergeable changed; the orchestrator re-verifies against origin regardless.
+**API-truth guard for branch-ops cards (v0.1.30 — anchors: t_d51dec61 false completion, t_5b9a5317 false 404).** Branch-ops cards (rebase / force-push / CI-fix) must carry an explicit checkout command AND declare the GitHub API — EVERY gh call passes `--repo <owner>/<repo>` explicitly (`gh pr view <n> --repo <owner>/<repo> --json state,headRefOid,mergeable`) — as the ONLY source of truth for PR state, never local git state. gh resolves the repo from the cwd remote: a fork checkout makes bare `gh pr view <n>` 404, and the worker concludes the PR does not exist (node-1, t_5b9a5317, 2026-12-21: #2418 lives upstream but the worker queried the BuboTheWise fork). Without the explicit API declaration a small-window worker can end on a detached HEAD or develop checkout and "complete" the card by concluding the work was already merged (node-1, t_d51dec61, 2026-12-21: PR #2439 still open/dirty at baseline; worker reported "already integrated"). A branch-ops completion is valid only with API readback showing head moved AND mergeable changed; the orchestrator re-verifies against origin regardless.
 
 **Spec-first gate:** any new feature or behavior change starts as a `spec:` card that merges on its own. Dev cards cite their spec card. See [development-process](../../development-process/SKILL.md) for detailed development standard, quality gates, and git discipline. "Read the current specs" is one step short of "specs updated and merged before dev starts" — the latter is the gate.
 
 **QA is discrete:** QA / stress / verification is its own card, run as a separate new task in a fresh context (same agent allowed, per Roles) — never concurrent with, or rolled into, the implementation. "Done" requires pasted real output covering the claimed scope — a full test suite green where the project defines one, never a single test on a non-deterministic model.
+
+**Delivery cards need quantitative acceptance gates (v0.1.39 — anchor: Pithos #128 1/2 REWORK t_63956af4, 2026-12-25).** A worker assigned a "merge → origin/main" delivery can pass its own qualitative verification ("all required components present") while replacing origin's file wholesale with a stale-base attachment — silently regressing already-merged fixes. The anchor worker replaced origin's bin/pithos with an old attachment: #130's wiring marker counts fell (BASE_PACKAGES 7→1, pithos_b1_checks 1→0, _run_phase_oneb 2→0) and the worker's grep check confirmed only fragments it had re-added. Rule: every FIX/delivery card whose output must land on origin carries a quantitative marker-count gate in the body — for each protected symbol, `grep -c` count in the new file ≥ count in origin, plus compile and functional checks; the orchestrator re-verifies against origin independently before accepting the completion. "All components present" is never accepted as evidence.
 
 **Stop-and-report:** unexpected outcome, or a fix outside the card's named scope → STOP and file it as a finding. The fix becomes a NEW card (usually `FIX`, sometimes `spec:`) — it is never a side quest inside the current card.
 
@@ -263,8 +277,31 @@ Any card whose step list contains a long-running step (battery, full suite, live
 `lint: 1 coherent change, ~18 k tokens estimated, fits 64K weakest tier (no route)` — the default verdict; a `route: <profile>` line appears ONLY for an explicit split-breaking exception, with its one-line justification
 The dispatcher **rejects to the author** any such card missing the verdict line — no dispatch without it. This is a gate, not a suggestion (v0.1.31).
 
+## Context-Wall Auto-Tuning Loop (v0.1.41 — anchors: t_60c08272 2×, t_f83ceda9 2×, 2026-12-27)
+
+The decomposition-defect loop runs **automatically, orchestrator-side** — no user gate, no user prompt. User rule (2026-12-27): this tuning loop must be automatic; a user who has to order a re-cut by hand is the loop leaking.
+
+**Trigger (mechanical, orchestrator-side):** a card's diagnostics show **2+ consecutive context-window-full deaths** (error class paraphrased, not verbatim), no blocker, no code bug → decomposition defect (v0.1.21). The orchestrator re-cuts within the same operating cycle — immediately on detection, or via the daily `aedifico-context-crash-recut` cron sweep. Retrying an oversized card burns budget; never re-dispatch the monolith.
+
+**Re-cut shape (both anchor chains):**
+1. **One defect group per card** — the chain, not the card, is the unit of work.
+2. **Parent-chain sequentially** when consecutive cards touch the same files (parent gating enforces order; no parallel race on one file).
+3. Every body: line 1 = lint verdict line, body < 4096 bytes, mechanically checked with `team-health/scripts/card_lint.py` before dispatch — the v0.1.31 dispatcher gate now has a mechanical checker; "reject to author" is enforced by script, not memory.
+4. **Chain tail gates the QA card** (`kanban_link` parent=tail child=QA) — QA never promotes early.
+5. Original monolith completed as **superseded** with the full chain manifest (every new id) in its summary — audit trail preserved, crash evidence not erased.
+6. Assignee invariant: chains stay on the monolith's profile (dev pool).
+
+**Class rule — external PR review remediation** (CHANGES_REQUESTED + open questions): never a monolith (anchor t_f83ceda9: fetch+fix+test+push+reply in one pass = 2× context death). Always a 3-card chain: (1) **triage** — read-only, maps every review item to a checklist entry (fix / decline+reason / needs-user); (2) **address** the checklist on a branch; (3) **verify + reply** — API readback evidence, reply to each reviewer. The triage card is the atomicity valve: it converts unbounded "fix everything" into an enumerated checklist the fix card executes verbatim.
+
+Chain shapes are codified in `templates/card-chain-bodies.md` (v0.1.9).
+
+## Worker Push Access (approvals.mode)
+
+Hermes default `approvals.mode: smart` + unattended-default-deny BLOCKS `git push` in headless kanban worker sessions ("awaiting push approval per security policy") — nobody is present to approve the prompt, so the unattended deny path resolves it. Worker profiles that push to origin need `approvals.mode: off` (node-2/gpu-host/orchestrator-host already had it; node-1 lacked it — 4 commits stranded 2026-12-26). Fix per profile: `HERMES_HOME=~/.hermes/profiles/<p> hermes config set approvals.mode off`, then read back config.yaml to verify. Credentials are user-level (gh keyring shared across profiles) — when a worker can't push, suspect the approvals config FIRST, not auth. New worker profiles: set approvals.mode at creation.
+
 ## Branch Hygiene
 
+- **Commit on a named branch, never on a detached HEAD.** `git checkout origin/<branch>` or checking out a SHA detaches HEAD; the commit then lands outside every branch, and `git push origin <branch>` pushes the STALE branch ref and reports "Everything up-to-date" (exit 0) while origin stays stale — a silent success. Before committing: `git status -sb` must show `## <branch>...origin/<branch>`, never `HEAD detached`. After pushing: confirm no ahead count. "Everything up-to-date" right after creating a commit is a red flag, not success.
 - Every card ends in exactly one of: **merged to main**, or **parked as a named, tracked open PR**. For an **upstream third-party repo** (one we do not control), a **complete open PR with green CI is the card's done state** — we do **not** wait for the maintainer to merge and never block the card on "awaiting merge" (see [development-process](../../development-process/SKILL.md) v0.5.3, *Upstream PR submission is complete*).
 - No uncommitted working-tree changes at end of a session; no orphaned local branches that exist in no issue or PR.
 - **Clone from origin; never `git init`.** Workers must obtain the repo via `git clone https://github.com/BuboTheWise/Aedifico.git` (or add origin as a remote to an existing checkout). An initialized scratch repo becomes an orphan root: every branch cut from it has an unrelated history to main, git refuses to merge it ("refusing to merge unrelated histories"), and QA'd work silently strands on the branch. Hit 2026-12-09: four QA'd loop branches stranded until content-integration recovery.
@@ -284,7 +321,7 @@ The dispatcher **rejects to the author** any such card missing the verdict line 
 
 ## Workload Balance (Idle-First Routing + No-Assignee Default)
 
-The dev pool is **bubo / cthugha / glaux** (nyarlathotep orchestrates, not in the pool). **Grok is NOT a dev-pool member** — he costs money: engaged ad-hoc for special advisement or to rescue the team when something breaks, never for routine dev routing (user directive 2026-12-14). No member should sit idle while work waits on the board — idle capacity with ready work elsewhere is a routing failure, and it is measured, not assumed.
+The dev pool is **node-1 / gpu-host / node-2** (orchestrator-host orchestrates, not in the pool). **Grok is NOT a dev-pool member** — he costs money: engaged ad-hoc for special advisement or to rescue the team when something breaks, never for routine dev routing (user directive 2026-12-14). No member should sit idle while work waits on the board — idle capacity with ready work elsewhere is a routing failure, and it is measured, not assumed.
 
 **DEFAULT: create dev cards with NO assignee (pool).** New dev cards are created without a pre-baked assignee. The dispatcher routes to an assigned profile at dispatch time. Exceptions at creation are documented below.
 
@@ -293,12 +330,12 @@ The dev pool is **bubo / cthugha / glaux** (nyarlathotep orchestrates, not in th
 **DISPATCHER ENFORCES CAPS:** `max_in_progress_per_profile` prevents any one member from over-allocating; the dispatcher routes to the named member at dispatch time.
 
 **EXCEPTIONS (explicit assignee at creation):**
-1. **Box-specific work** (bubo's hardware/GPU/local model)
+1. **Box-specific work** (node-1's hardware/GPU/local model)
 2. **Credential/secret-gated work** (only one profile holds the key)
 3. **Reviewer gates** (sdlc-review)
 4. **Explicit user assignment**
 
-This replaces the previous "orchestrator reads report-only balance report and hand-assigns at creation" model. The routing layer now actively assigns no-assignee cards to qualified idle pool members, and the dispatcher enforces per-profile concurrency caps. The capability-router's routing_pool_rules (e.g., `dev_work: [bubo, cthugha, glaux]`) are now acted upon, not just reported.
+This replaces the previous "orchestrator reads report-only balance report and hand-assigns at creation" model. The routing layer now actively assigns no-assignee cards to qualified idle pool members, and the dispatcher enforces per-profile concurrency caps. The capability-router's routing_pool_rules (e.g., `dev_work: [node-1, gpu-host, node-2]`) are now acted upon, not just reported.
 
 - **Member scope fences:** assign scope by demonstrated capability (see *Roles & Priority*). Heavy dev work routes to dev-pool members. A scope fence is a routing default, not a hard ban: promote a member's scope when evidence shows capability. **Grok sits outside routine routing entirely** — ad-hoc special advisement or breakage rescue only, at the user's discretion (he costs money; user directive 2026-12-14).
 - **Failures surface, never silent:** a failure or uncertainty on any card becomes a **blocked (needs_input/capability) or review card** with the reason — never a silent stall. This includes being *stuck idle while your own queue holds ready work*: that is a flag in the balance report, not a quiet state; the member (or the next assignment) must surface it.

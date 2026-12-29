@@ -84,7 +84,7 @@ Tier 1 reassignment applies when **all** of the following hold:
 
 The standing routing pool is defined by team-specific configuration. For the Aedifico team:
 
-- **Dev work** → bubo, cthugha, glaux
+- **Dev work** → node-1, gpu-host, node-2
 - **Specialized work** → grok, doby (only on explicit user request)
 
 Never cross into forbidden assignees. The coordinator must respect these boundaries
@@ -96,7 +96,7 @@ at all times.
 2. Query D1 scores for all profiles in the standing routing pool:
    ```bash
    python3 team-health/scripts/check_capability.py \
-     --profiles "bubo,cthugha,glaux" \
+     --profiles "node-1,gpu-host,node-2" \
      --dry-run
    ```
 3. Filter to qualified profiles (composite ≥ threshold).
@@ -229,4 +229,4 @@ in any scoring input or output. Capability is measured by outcomes only.
 - D1 scorer: team-health/scripts/check_capability.py
 - G1 heartbeat: team-health/scripts/check_heartbeat.py
 - G2 rework-split: team-health/scripts/check_completion.py (ece2e35)
-- Standing routing rule: dev → bubo/cthugha/glaux; grok/doby only on explicit request
+- Standing routing rule: dev → node-1/gpu-host/node-2; grok/doby only on explicit request

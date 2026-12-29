@@ -1,6 +1,6 @@
 {
  "check": "daily-project-sweep",
- "profile": "nyarlathotep",
+ "profile": "orchestrator-host",
  "time": "2026-12-17T16:10:21Z",
  "sync": {
   "Aedifico": {
@@ -10,7 +10,7 @@
    "local": "a9c264d",
    "remote": "a9c264d",
    "dirty": 0,
-   "note": "glaux worker committed+pushed team-cron-registry v0.1.10 during sweep"
+   "note": "node-2 worker committed+pushed team-cron-registry v0.1.10 during sweep"
   },
   "Polygraph": {
    "branch": "main",
@@ -28,7 +28,7 @@
    "local": "960831b",
    "remote": "960831b",
    "dirty": 0,
-   "note": "OPSEC fix chain completed during sweep: b1ee2d0 (orchestrator push) + 6d6c018/c43918d/8bf497c/960831b (bubo worker); all gates green vs origin"
+   "note": "OPSEC fix chain completed during sweep: b1ee2d0 (orchestrator push) + 6d6c018/c43918d/8bf497c/960831b (node-1 worker); all gates green vs origin"
   },
   "MemChorus": {
    "branch": "master",
@@ -73,8 +73,8 @@
     "canonical": "1.1.0",
     "installed": "1.0.3",
     "profiles": [
-     "bubo",
-     "glaux",
+     "node-1",
+     "node-2",
      "grok"
     ]
    },
@@ -83,8 +83,8 @@
     "canonical": "0.1.10",
     "installed": "0.1.9",
     "profiles": [
-     "bubo",
-     "glaux",
+     "node-1",
+     "node-2",
      "grok"
     ]
    }
@@ -103,13 +103,13 @@
    "review": 0,
    "todo": 0
   },
-  "note": "ready=1 is t_a05be558 (glaux, cap-chokepoint) unclaimed ~21h; today's card ledger: 5 cards created all reached done (OPSEC chain t_a1c55ce3->t_9d2c8183->t_a399f3c3, t_194fab03->t_6574a324), 2 QA ACCEPTs by cthugha vs origin commit objects"
+  "note": "ready=1 is t_a05be558 (node-2, cap-chokepoint) unclaimed ~21h; today's card ledger: 5 cards created all reached done (OPSEC chain t_a1c55ce3->t_9d2c8183->t_a399f3c3, t_194fab03->t_6574a324), 2 QA ACCEPTs by gpu-host vs origin commit objects"
  },
  "cron_registry": {
   "status": "green",
   "live_jobs": 12,
   "registry_entries": 12,
-  "note": "memchorus-pr-split-verify registered by glaux worker (Aedifico 8bc411f); yesterday's drift (live=12, registry=11) resolved"
+  "note": "memchorus-pr-split-verify registered by node-2 worker (Aedifico 8bc411f); yesterday's drift (live=12, registry=11) resolved"
  },
  "opsec": {
   "status": "green",
@@ -118,23 +118,23 @@
  },
  "opsec_fix_this_sweep": [
   "b1ee2d0 pushed by orchestrator (worker's unpushed partial fix, 6 of 8 sites)",
-  "6d6c018 bubo worker: bracket-split line 4",
-  "c43918d/8bf497c/960831b bubo worker: lines 37+63",
-  "QA ACCEPT x2 (cthugha t_a399f3c3, t_6574a324) verified against origin commit objects",
+  "6d6c018 node-1 worker: bracket-split line 4",
+  "c43918d/8bf497c/960831b node-1 worker: lines 37+63",
+  "QA ACCEPT x2 (gpu-host t_a399f3c3, t_6574a324) verified against origin commit objects",
   "standing gate now green on all repos"
  ],
  "idle_balance": {
   "status": "GREEN",
   "window": "7d",
-  "bubo": {
+  "node-1": {
    "claimed": 80,
    "completed": 69
   },
-  "cthugha": {
+  "gpu-host": {
    "claimed": 117,
    "completed": 75
   },
-  "glaux": {
+  "node-2": {
    "claimed": 46,
    "completed": 26
   }

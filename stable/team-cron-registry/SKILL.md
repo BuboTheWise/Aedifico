@@ -1,7 +1,7 @@
 ---
 name: team-cron-registry
 description: Canonical registry of team-health cron jobs — placement policy (orchestrator vs all-members) and drift prevention.
-version: 0.1.10
+version: 0.1.11
 author: BuboTheWise, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -46,7 +46,7 @@ Rules:
 
 ## Current registry
 
-See `config/registry.json` (canonical). Summary as of v0.1.10:
+See `config/registry.json` (canonical). Summary as of registry 0.1.12:
 
 | Job | Schedule (PST) | Placement | Purpose |
 |-----|----------------|-----------|---------|
@@ -61,10 +61,11 @@ See `config/registry.json` (canonical). Summary as of v0.1.10:
 | `dwr-daily-digest` | 07:30 daily | orchestrator | Dev-work-report daily digest (24h window) → dev team email via himalaya |
 | `dwr-weekly-rollup` | 09:00 Mondays | orchestrator | Dev-work-report weekly rollup (7d window) → dev team email via himalaya |
 | `edification-independent-pass` | 04:30 daily | **all-members (by design)** — live on all four team profiles | Independent reflection per profile over own history; orchestrator consolidates (two-tick protocol) |
+| `aedifico-context-crash-recut` | 05:00 daily | orchestrator | Automatic context-wall re-cut loop (user rule 2026-12-27, no user gate): cards with 2+ consecutive context-window-full deaths (no blocker, no bug) are re-cut into atomic chained cards — one defect group per card, verdict line-1, <4KB (card_lint.py), parent-chained on file overlap, tail linked to QA, monolith completed as superseded with chain manifest. Enforces the PR review-remediation class rule (3-card chain). Doctrine: team-dev-process v0.1.41 |
 
 ### Placement history — edification-independent-pass (resolved v0.1.6)
 
-`edification-independent-pass` is an all-members job by design (each profile reflects on its own history). History: cthugha's instance was a Friday-only drift, aligned to the registry schedule on 2026-12-13; the member rollout (bubo, glaux) landed 2026-12-16 (card t_3b881315, registry v0.1.6). As of v0.1.6 the job is live on all four team profiles — nyarlathotep (orchestrator), cthugha, bubo, glaux — all at `30 4 * * *` America/Los_Angeles. The nightly sweep's placement audit should now report zero drift for this job; if it ever reports a gap again, treat it as a new drift finding, not this resolved one.
+`edification-independent-pass` is an all-members job by design (each profile reflects on its own history). History: gpu-host's instance was a Friday-only drift, aligned to the registry schedule on 2026-12-13; the member rollout (node-1, node-2) landed 2026-12-16 (card t_3b881315, registry v0.1.6). As of v0.1.6 the job is live on all four team profiles — orchestrator-host (orchestrator), gpu-host, node-1, node-2 — all at `30 4 * * *` America/Los_Angeles. The nightly sweep's placement audit should now report zero drift for this job; if it ever reports a gap again, treat it as a new drift finding, not this resolved one.
 
 ## Drift-prevention rules
 
@@ -83,9 +84,13 @@ cp -r stable/team-cron-registry ~/.hermes/skills/team-cron-registry
 The registry JSON is read by the `daily-project-sweep` cron job (step: cron registry drift check). Any profile may run the check manually: list live jobs, diff against `config/registry.json`, report deltas.
 
 ## Pitfalls
-- Cron first-call prompt = system + tool schemas + memory + FULL bodies of every skill in the job's skill list. Profile context is pinned (65K for nyarlathotep); a skill rewrite can push the assembled prompt over and kill every run with "Prompt used X of 65536 ... no room". Keep cron job skill lists minimal (one skill); trim with `hermes cron edit <id> --remove-skill <name>` when a job starts failing on context overflow.
+- Cron first-call prompt = system + tool schemas + memory + FULL bodies of every skill in the job's skill list. Profile context is pinned (65K for orchestrator-host); a skill rewrite can push the assembled prompt over and kill every run with "Prompt used X of 65536 ... no room". Keep cron job skill lists minimal (one skill); trim with `hermes cron edit <id> --remove-skill <name>` when a job starts failing on context overflow.
 
 ## Changelog
+
+### v0.1.11 (2026-12-27)
+- Registered `aedifico-context-crash-recut` (daily 05:00 PST, orchestrator, local delivery, no skills — self-contained prompt; registry 0.1.12). Automatic context-wall re-cut loop per user rule 2026-12-27: 2+ consecutive context-window-full deaths on a card (no blocker, no bug) → orchestrator auto re-cuts into atomic chained cards (card_lint.py gate, QA tail-link, superseded manifest); NO user gate. Also enforces the PR review-remediation class rule (3-card chain: triage/address/verify+reply). Doctrine: team-dev-process v0.1.41.
+- Reconciles the previously undocumented registry 0.1.11 bump (hermes-install-purity-watchdog entry in registry.json).
 
 ### v0.1.10 (2026-12-17)
 - Registered `memchorus-pr-split-verify` retroactively after nightly-sweep drift finding 2026-12-17 (card t_f6d35a03): live scheduler had 12 jobs vs 11 registry entries; the missing one is a one-shot post-split verification job (`0 9 19 12 *`, America/Los_Angeles, orchestrator, skills `[memchorus-pr-collab]`, deliver local) created 2026-12-16 (job d05283678c78), after registry v0.1.9 was written. Entry follows the existing schema; notes record its one-shot nature and that it should be retired from the registry after its 2026-12-19 run (same pattern as `pending-discussion-health-sink-pattern`, retired in v0.1.5). No live jobs were modified — registry-only change per drift-prevention rule #1.
@@ -97,19 +102,19 @@ The registry JSON is read by the `daily-project-sweep` cron job (step: cron regi
 - Split `memchorus-pr-collab-daily` into three phase-scoped jobs (card t_4ae28170): `memchorus-pr-intake` (21:00, `--phase memchorus_qa`), `memchorus-pr-response` (22:00, `--phase pr_monitor`), `memchorus-pr-triage` (23:00, `--phase mempalace_triage`). The single all-phase session repeatedly overflowed the 65,536-token context limit (65,274/65,536); each phase now runs in its own context-frugal session via the new `--phase` flag on `run_workflow.py` and its own 12h lock file. `memchorus-pr-collab-daily` is PAUSED (not deleted) and kept as a fallback — re-enable only if a phase-scoped job is missing or broken. All three jobs are orchestrator-placed, `memchorus-pr-collab` + `github` skills, deliver orchestrator-chat.
 
 ### v0.1.7 (2026-12-16)
-- Wording correction to the `edification-independent-pass` note (registry.json + the v0.1.6 entry below): the edification skill body is installed identically on all four member profiles (bubo, cthugha, glaux, nyarlathotep — verified same-day), NOT orchestrator-only; member prompts are profile-specific and self-contained. Removed the unverifiable "created via the hermes cron CLI" claim from the note. Wording only — no schedule, placement, or live-job changes. Card t_3b881315.
+- Wording correction to the `edification-independent-pass` note (registry.json + the v0.1.6 entry below): the edification skill body is installed identically on all four member profiles (node-1, gpu-host, node-2, orchestrator-host — verified same-day), NOT orchestrator-only; member prompts are profile-specific and self-contained. Removed the unverifiable "created via the hermes cron CLI" claim from the note. Wording only — no schedule, placement, or live-job changes. Card t_3b881315.
 
 ### v0.1.6 (2026-12-16)
-- `edification-independent-pass` placement gap resolved (card t_3b881315): deployed to all member profiles — live on nyarlathotep (orchestrator), cthugha, bubo, glaux, all at `30 4 * * *` America/Los_Angeles, deliver local. Registry placement was already all-members (by design); no placement-policy change — this bump records the completed rollout. Member-profile instances carry self-contained prompts (wording corrected in v0.1.7). Summary table brought current (added the two DWR jobs registered in v0.1.4).
+- `edification-independent-pass` placement gap resolved (card t_3b881315): deployed to all member profiles — live on orchestrator-host (orchestrator), gpu-host, node-1, node-2, all at `30 4 * * *` America/Los_Angeles, deliver local. Registry placement was already all-members (by design); no placement-policy change — this bump records the completed rollout. Member-profile instances carry self-contained prompts (wording corrected in v0.1.7). Summary table brought current (added the two DWR jobs registered in v0.1.4).
 
 ### v0.1.5 (2026-12-15)
 - Retired one-shot `pending-discussion-health-sink-pattern` from `config/registry.json`: its single scheduled run (2026-12-13 09:00 PST) completed and the job dropped off the live scheduler as designed; this card (t_7bb698b5, nightly-sweep drift finding) removes the now-stale registry entry per the v0.1.2 retirement note. Live-vs-registry diff re-verified same day: all 8 live orchestrator jobs match the registry exactly, no other drift. No schedule or placement changes to any live job.
 
 ### v0.1.4 (2026-12-14)
-- Registered DWR cadence jobs (epic t_a3923334 follow-up, card t_56ee3516), both on nyarlathotep (orchestrator placement): `dwr-daily-digest` (`30 7 * * *` America/Los_Angeles, job 050fbdbfa129) runs `team-health/scripts/dev_work_report.py --window 24h --email`; `dwr-weekly-rollup` (`0 9 * * 1` America/Los_Angeles, job 45365d42c38b) runs the same script with `--window 7d --weekly --email`. Both deliver locally; the report email itself goes to the dev team email via himalaya. Registered via hermes cron CLI; manual-run verified exit 0 + Sent-envelope readback. No schedule or placement changes to existing jobs.
+- Registered DWR cadence jobs (epic t_a3923334 follow-up, card t_56ee3516), both on orchestrator-host (orchestrator placement): `dwr-daily-digest` (`30 7 * * *` America/Los_Angeles, job 050fbdbfa129) runs `team-health/scripts/dev_work_report.py --window 24h --email`; `dwr-weekly-rollup` (`0 9 * * 1` America/Los_Angeles, job 45365d42c38b) runs the same script with `--window 7d --weekly --email`. Both deliver locally; the report email itself goes to the dev team email via himalaya. Registered via hermes cron CLI; manual-run verified exit 0 + Sent-envelope readback. No schedule or placement changes to existing jobs.
 
 ### v0.1.3 (2026-12-13)
-- `edification-independent-pass` notes update: live on orchestrator + cthugha, both at `30 4 * * *` America/Los_Angeles. cthugha's instance was drifted (Friday-only, 04:15) and was aligned to the registry schedule via the cron CLI on 2026-12-13 (nightly-sweep drift card). Rollout to remaining member profiles is still pending — a candidate card, not a silent change. No schedule or placement changes.
+- `edification-independent-pass` notes update: live on orchestrator + gpu-host, both at `30 4 * * *` America/Los_Angeles. gpu-host's instance was drifted (Friday-only, 04:15) and was aligned to the registry schedule via the cron CLI on 2026-12-13 (nightly-sweep drift card). Rollout to remaining member profiles is still pending — a candidate card, not a silent change. No schedule or placement changes.
 
 ### v0.1.2 (2026-12-12)
 - Registered one-shot `pending-discussion-health-sink-pattern` (orchestrator, `once at 2026-12-13 09:00` America/Los_Angeles, deliver inbox, no skills): user-requested discussion opener on the [HEALTH] evidence-sink pattern — state-of-play plus open questions, explicitly no board mutation. One-shot job: retires from the live scheduler after its single run; retire this registry entry when the job drops off the live list at the next sweep. Registered retroactively from the 2026-12-12 nightly sweep drift finding (unregistered live job on orchestrator).

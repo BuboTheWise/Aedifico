@@ -1,5 +1,5 @@
 {
-  "profile": "bubo",
+  "profile": "node-1",
   "scope": "memchorus-iso-20261218",
   "check": "natural-test + aedifico-freshness",
   "result": "passed",

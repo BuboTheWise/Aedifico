@@ -147,9 +147,9 @@ def _seed_timeout_db(path, assignee_filter_tasks=True):
     con.execute("CREATE TABLE tasks (id TEXT PRIMARY KEY, title TEXT, assignee TEXT)")
     con.execute("CREATE TABLE task_events (id INTEGER PRIMARY KEY AUTOINCREMENT, "
                 "task_id TEXT, run_id TEXT, kind TEXT, payload TEXT, created_at INTEGER)")
-    con.execute("INSERT INTO tasks VALUES ('t_alpha', 'Alpha cap-bound card', 'bubo')")
-    con.execute("INSERT INTO tasks VALUES ('t_beta', 'Beta quick card', 'glaux')")
-    con.execute("INSERT INTO tasks VALUES ('t_gamma', 'Gamma exhausted card', 'bubo')")
+    con.execute("INSERT INTO tasks VALUES ('t_alpha', 'Alpha cap-bound card', 'node-1')")
+    con.execute("INSERT INTO tasks VALUES ('t_beta', 'Beta quick card', 'node-2')")
+    con.execute("INSERT INTO tasks VALUES ('t_gamma', 'Gamma exhausted card', 'node-1')")
     now = 1800000000
     events = [
         ("t_alpha", "timed_out", {"elapsed_seconds": 3605, "limit_seconds": 3600}, now - 100),
@@ -194,17 +194,17 @@ def test_fetch_timeout_losses_counts_and_tier(tmp_path):
     # Names the tier that should be raised, not the worker to blame
     tier = de["tier_to_raise"]
     assert tier and "3600" in tier and "not worker failure" in tier
-    assert "bubo" not in tier and "glaux" not in tier
+    assert "node-1" not in tier and "node-2" not in tier
 
 
 def test_fetch_timeout_losses_assignee_filter(tmp_path):
     """Assignee filter narrows both timed_out and gave_up queries."""
     con = _seed_timeout_db(str(tmp_path / "kanban.db"))
-    de = fetch_timeout_losses(con, "24h", 1800000000, timedelta(days=1), assignee="bubo")
+    de = fetch_timeout_losses(con, "24h", 1800000000, timedelta(days=1), assignee="node-1")
     assert [t["task_id"] for t in de["timed_out_cards"]] == ["t_alpha"]
     assert de["total_wasted_seconds"] == 3605
     strikes = {g["task_id"]: g["strikes"] for g in de["gave_up_blocked"]}
-    assert strikes == {"t_alpha": 2, "t_gamma": 1}  # t_beta (glaux) excluded
+    assert strikes == {"t_alpha": 2, "t_gamma": 1}  # t_beta (node-2) excluded
 
 
 def test_fetch_timeout_losses_no_loss_empty_db(tmp_path):
@@ -246,7 +246,7 @@ def _seed_body_bytes_db(path):
     for tid, body in {"t_small": "x" * 500, "t_big": "y" * 9000, "t_empty": ""}.items():
         con.execute("INSERT INTO tasks (id, title, body, status, assignee, created_by, created_at, "
                     "started_at, completed_at, block_kind, max_runtime_seconds, consecutive_failures) "
-                    "VALUES (?, ?, ?, 'done', 'bubo', 'orchestrator', ?, ?, ?, NULL, 3600, 0)",
+                    "VALUES (?, ?, ?, 'done', 'node-1', 'orchestrator', ?, ?, ?, NULL, 3600, 0)",
                     (tid, tid, body, now, now, now))
     con.commit()
     return con

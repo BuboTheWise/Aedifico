@@ -2,7 +2,7 @@
   "scan": "daily-project-sweep",
   "phase": "3 (path_hygiene + evidence + report)",
   "date": "20261223",
-  "profile": "nyarlathotep",
+  "profile": "orchestrator-host",
   "opsec": {
     "scan": "opsec",
     "ts": "2026-12-23T17:27:30Z",
@@ -187,13 +187,13 @@
       "metrics": {
         "window_days": 7,
         "pool": [
-          "bubo",
-          "cthugha",
-          "glaux"
+          "node-1",
+          "gpu-host",
+          "node-2"
         ],
         "flagged": [],
         "members": {
-          "bubo": {
+          "node-1": {
             "status": "green",
             "idle": false,
             "activity_window": {
@@ -210,7 +210,7 @@
             "last_activity": "2026-12-23T17:02:06Z",
             "recommendation": null
           },
-          "cthugha": {
+          "gpu-host": {
             "status": "green",
             "idle": false,
             "activity_window": {
@@ -227,7 +227,7 @@
             "last_activity": "2026-12-23T16:53:03Z",
             "recommendation": null
           },
-          "glaux": {
+          "node-2": {
             "status": "green",
             "idle": false,
             "activity_window": {
@@ -258,7 +258,7 @@
   },
   "summary": {
     "opsec": "PASS 4/4 repos (Aedifico, Pithos, MemChorus, Polygraph) \u2014 all 4 gates 0 hits",
-    "idle_balance": "GREEN \u2014 all 3 pool members (bubo, cthugha, glaux) active in 7d window; no flags",
+    "idle_balance": "GREEN \u2014 all 3 pool members (node-1, gpu-host, node-2) active in 7d window; no flags",
     "fix_cards_opened": 0
   }
 }

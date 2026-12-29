@@ -42,11 +42,11 @@ Run as a module:
 
 Run as a CLI (dry-run verification / debug):
 
-    python3 evidence_delivery.py emit --profile cthugha \
+    python3 evidence_delivery.py emit --profile gpu-host \
         --scope workflow-efficiency --check task-completion-rate \
         --status green --kanban-db /tmp/kb.db --dry-run
-    python3 evidence_delivery.py rearm --key "cthugha:workflow-efficiency:task-completion-rate"
-    python3 evidence_delivery.py show  --key "cthugha:workflow-efficiency:task-completion-rate"
+    python3 evidence_delivery.py rearm --key "gpu-host:workflow-efficiency:task-completion-rate"
+    python3 evidence_delivery.py show  --key "gpu-host:workflow-efficiency:task-completion-rate"
 """
 from __future__ import annotations
 
@@ -61,6 +61,25 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
+
+def _load_profile_mapper():
+    import importlib.util
+    from pathlib import Path as _Path
+    candidates = [p / "aedifico_profiles.py" for p in _Path(__file__).resolve().parents]
+    candidates.append(_Path.home() / "Projects" / "Aedifico" / "aedifico_profiles.py")
+    for candidate in candidates:
+        if candidate.is_file():
+            spec = importlib.util.spec_from_file_location("_aedifico_profiles", candidate)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+    return None
+
+_profile_mapper = _load_profile_mapper()
+
+def _profile(alias):
+    return _profile_mapper.profile(alias) if _profile_mapper else alias
+
 
 # ---------------------------------------------------------------------------
 # Circuit-breaker policy (spec §3.2)
@@ -535,7 +554,7 @@ def emit(evidence: dict, *,
         return status
 
     # 4) normal / collapsed -> tracking card + delivery row (+ comment / action)
-    assignee = assignee or evidence.get("profile") or "cthugha"
+    assignee = assignee or evidence.get("profile") or _profile("gpu-host")
     try:
         tracking_id = ensure_tracking_task(
             kanban_db, key, scope, check, assignee, dry_run=dry_run, now=now)

@@ -31,9 +31,9 @@
     "status": "skipped_no_issues_enabled"
   },
   "status_summary": {
-    "memchorus_full_suite": "7 failed / 3049 passed / 18 skipped / 1 error @ 5cbbd91 AFTER env repair \u2014 all 15 original pollution-set tests now pass in full-suite; remaining: test_install_doctor_deps_check x6 + 284b yaml-visibility (env provisioning), test_284b::TestVersionMismatch::test_names_both_versions (deterministic \u2192 new kanban card t_e9c689b2, cthugha), live-session 1E",
+    "memchorus_full_suite": "7 failed / 3049 passed / 18 skipped / 1 error @ 5cbbd91 AFTER env repair \u2014 all 15 original pollution-set tests now pass in full-suite; remaining: test_install_doctor_deps_check x6 + 284b yaml-visibility (env provisioning), test_284b::TestVersionMismatch::test_names_both_versions (deterministic \u2192 new kanban card t_e9c689b2, gpu-host), live-session 1E",
     "memchorus_runtime": "memchorus 2.0.82 @ HEAD; gateway interpreter now imports memchorus.orchestrator under -I after site-packages install (doctor inprocess_interpreter check resolved at interpreter level)",
-    "aedifico_pr2": "CLOSED on GitHub; content-integration onto main in progress via kanban t_e70159ab (bubo, running); QA gate t_b46f3284 (glaux, todo) holds triage findings",
+    "aedifico_pr2": "CLOSED on GitHub; content-integration onto main in progress via kanban t_e70159ab (node-1, running); QA gate t_b46f3284 (node-2, todo) holds triage findings",
     "pithos_pr79": "OPEN, MERGEABLE, 8/8 CI checks pass -> recommend merge (human approval)",
     "pithos_pr101": "OPEN, CI 7/7 green -> recommend merge (human approval)",
     "toolbox_deprecated": "repo unresolvable from agent sessions (no SSH key/sudo) -> unreachable, noted",

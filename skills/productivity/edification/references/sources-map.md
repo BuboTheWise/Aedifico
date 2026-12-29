@@ -48,7 +48,7 @@ Only when `session_search` is available (in the tool list, or loadable via `tool
 | Bad | Why | Good |
 |---|---|---|
 | "I should be more careful with quoting." | no anchor, no bucket, uncheckable | "session `<id>`: 3 retries of the same heredoc quoting failure → patch `terminal` skill §quoting (anchor: turn quote + skill section)." |
-| "Maybe cron would help." | no trigger defined | "weekly horizon: 4 manual T7 syncs in 10 days → cron `sync-bubo-repos` every Fri 18:00 (handle: cron id)." |
+| "Maybe cron would help." | no trigger defined | "weekly horizon: 4 manual T7 syncs in 10 days → cron `sync-node-1-repos` every Fri 18:00 (handle: cron id)." |
 | "The team should coordinate better." | no lane, no artifact | "collab: 2 handoffs lost to queued acks → decision doc §handoff in shared repo (handle: issue #)." |
 
 ## Anchors — acceptable forms

@@ -1,5 +1,5 @@
 {
-  "profile": "cthugha",
+  "profile": "gpu-host",
   "scope": "workflow-efficiency",
   "check": "task-completion-rate",
   "result": {
@@ -41,7 +41,7 @@
       {
         "id": "t_1db5b11c",
         "title": "[MemChorus PR replies] QA gate: #2462 + #2439 review resolution, CI green, OPSEC hygiene",
-        "assignee": "bubo",
+        "assignee": "node-1",
         "completed_at": 1797125052,
         "clean": true,
         "blocked_events": 0,
@@ -54,7 +54,7 @@
       {
         "id": "t_76420d83",
         "title": "Polygraph: run_polygraph_clean.py asyncio UnboundLocalError \u2014 6 integration tests fail at HEAD (t_da8b6c49 follow-up)",
-        "assignee": "cthugha",
+        "assignee": "gpu-host",
         "completed_at": 1797124052,
         "clean": false,
         "blocked_events": 1,
@@ -84,7 +84,7 @@
       {
         "id": "t_1329b817",
         "title": "[MemChorus#2439] verify igorls preservation-contract claim against branch HEAD; close regression gap",
-        "assignee": "cthugha",
+        "assignee": "gpu-host",
         "completed_at": 1797120460,
         "clean": true,
         "blocked_events": 0,
@@ -97,7 +97,7 @@
       {
         "id": "t_6875c829",
         "title": "[MemChorus#2462] fix igorls CHANGES_REQUESTED: partial-survivor short-circuit, wide-0-survivor error path, CLI-mirroring retry",
-        "assignee": "cthugha",
+        "assignee": "gpu-host",
         "completed_at": 1797116537,
         "clean": false,
         "blocked_events": 0,
@@ -116,7 +116,7 @@
       {
         "id": "t_33e5e8b2",
         "title": "[SPEC] Update team-health SKILL.md with new architecture doc",
-        "assignee": "nyarlathotep",
+        "assignee": "orchestrator-host",
         "completed_at": 1797109366,
         "clean": true,
         "blocked_events": 0,
@@ -129,7 +129,7 @@
       {
         "id": "t_c1f975ae",
         "title": "[Polygraph QA] integration tests inherit ambient HERMES_HOME and hide stderr \u2014 4 happy-path tests fail on boxes where that profile config lacks spec:",
-        "assignee": "glaux",
+        "assignee": "node-2",
         "completed_at": 1797103778,
         "clean": false,
         "blocked_events": 0,
@@ -148,7 +148,7 @@
       {
         "id": "t_abfd9258",
         "title": "[SPEC] Design async task queue health evidence propagation",
-        "assignee": "nyarlathotep",
+        "assignee": "orchestrator-host",
         "completed_at": 1797102882,
         "clean": true,
         "blocked_events": 0,
@@ -174,7 +174,7 @@
       {
         "id": "t_ab405d7c",
         "title": "[Polygraph Scorecard] qwen38-uncensored-mtp:latest \u2014 FAIL (2026-12-12) \u2192 ledger row",
-        "assignee": "bubo",
+        "assignee": "node-1",
         "completed_at": 1797091528,
         "clean": true,
         "blocked_events": 0,
@@ -187,7 +187,7 @@
       {
         "id": "t_084b285b",
         "title": "[Polygraph QA] tests/integration/test_verify.py targets a CLI contract the runner never implemented \u2014 5/8 fail (pre-existing)",
-        "assignee": "glaux",
+        "assignee": "node-2",
         "completed_at": 1797091426,
         "clean": true,
         "blocked_events": 0,
@@ -200,7 +200,7 @@
       {
         "id": "t_de3e369c",
         "title": "Harden memchorus_deps_health: husk dist-info / uninstall-no-record-file resilience",
-        "assignee": "glaux",
+        "assignee": "node-2",
         "completed_at": 1797085152,
         "clean": false,
         "blocked_events": 1,
@@ -240,7 +240,7 @@
       {
         "id": "t_9e202619",
         "title": "[FIX] hermes-agent#2 OPSEC purge PR: rebase off CONFLICTING, get CI green, merge-gate",
-        "assignee": "cthugha",
+        "assignee": "gpu-host",
         "completed_at": 1797085147,
         "clean": false,
         "blocked_events": 0,
@@ -259,7 +259,7 @@
       {
         "id": "t_e826c1e4",
         "title": "[DOCS] Polygraph #18 (2/2): POLYGRAPH_CONFIG boundary in README + config-schema, cross-ref ruling; annotate & close issue #18",
-        "assignee": "cthugha",
+        "assignee": "gpu-host",
         "completed_at": 1797082310,
         "clean": true,
         "blocked_events": 0,
@@ -272,7 +272,7 @@
       {
         "id": "t_4c119963",
         "title": "[DEV] Polygraph #18 (1/2): remove spec.version identity fallback (non-Hermes + --validate branches) + regression test",
-        "assignee": "cthugha",
+        "assignee": "gpu-host",
         "completed_at": 1797082037,
         "clean": false,
         "blocked_events": 0,
@@ -291,7 +291,7 @@
       {
         "id": "t_17065c6b",
         "title": "[SPEC] Polygraph #18: adjudicate spec.version-as-model-alias \u2014 non-Hermes mode 404s on stock template",
-        "assignee": "cthugha",
+        "assignee": "gpu-host",
         "completed_at": 1797080261,
         "clean": true,
         "blocked_events": 0,
@@ -304,7 +304,7 @@
       {
         "id": "t_c16b1b8f",
         "title": "[BUG] Polygraph: score_response NameError (bare `response` refs) crashes battery at test 2/21 \u2014 no report produced",
-        "assignee": "cthugha",
+        "assignee": "gpu-host",
         "completed_at": 1797076595,
         "clean": false,
         "blocked_events": 0,
@@ -323,7 +323,7 @@
       {
         "id": "t_cf9e7e0e",
         "title": "[REGISTER] edification-independent-pass for all members in registry.json",
-        "assignee": "bubo",
+        "assignee": "node-1",
         "completed_at": 1797066406,
         "clean": true,
         "blocked_events": 0,
@@ -336,7 +336,7 @@
       {
         "id": "t_8e908cd9",
         "title": "[DECIDE] grok PR comment monitor duplicate + edification placement gap resolution",
-        "assignee": "bubo",
+        "assignee": "node-1",
         "completed_at": 1797066268,
         "clean": true,
         "blocked_events": 0,
@@ -349,7 +349,7 @@
       {
         "id": "t_c03e1efc",
         "title": "[REGISTER] hermes-install-purity-watchdog in registry.json",
-        "assignee": "bubo",
+        "assignee": "node-1",
         "completed_at": 1797066068,
         "clean": true,
         "blocked_events": 0,
@@ -362,7 +362,7 @@
       {
         "id": "t_e60178f2",
         "title": "sweep-20261211 cron registry drift: 2 unregistered live jobs + placement gap",
-        "assignee": "bubo",
+        "assignee": "node-1",
         "completed_at": 1797065798,
         "clean": true,
         "blocked_events": 0,

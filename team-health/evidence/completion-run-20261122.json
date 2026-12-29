@@ -1,5 +1,5 @@
 {
-  "profile": "cthugha",
+  "profile": "gpu-host",
   "scope": "workflow-efficiency",
   "check": "task-completion-rate",
   "result": {
@@ -39,7 +39,7 @@
       {
         "id": "t_9b196736",
         "title": "[dev] polygraph #12 \u2014 run_polygraph.py --help ModuleNotFoundError: polygraph_app",
-        "assignee": "bubo",
+        "assignee": "node-1",
         "completed_at": 1795390531,
         "clean": true,
         "blocked_events": 0,
@@ -52,7 +52,7 @@
       {
         "id": "t_6e5dfde2",
         "title": "RUN #1380 Pillar 4: Cross-agent communication health",
-        "assignee": "nyarlathotep",
+        "assignee": "orchestrator-host",
         "completed_at": 1795389993,
         "clean": true,
         "blocked_events": 0,
@@ -65,7 +65,7 @@
       {
         "id": "t_4747ba6d",
         "title": "FIX: Pillar 3 \u2014 Task completion rate (kanban board evidence analysis)",
-        "assignee": "cthugha",
+        "assignee": "gpu-host",
         "completed_at": 1795389472,
         "clean": true,
         "blocked_events": 0,
@@ -78,7 +78,7 @@
       {
         "id": "t_d491c881",
         "title": "[dev] memchorus #315 \u2014 gateway tool interpreter resolves memchorus (root gap #312)",
-        "assignee": "bubo",
+        "assignee": "node-1",
         "completed_at": 1795388525,
         "clean": true,
         "blocked_events": 0,
@@ -91,7 +91,7 @@
       {
         "id": "t_34eaeaf2",
         "title": "FIX: Pillar 2 \u2014 Polygraph CLI health check (CLI usability + blocker scan)",
-        "assignee": "cthugha",
+        "assignee": "gpu-host",
         "completed_at": 1795388126,
         "clean": true,
         "blocked_events": 0,
@@ -104,7 +104,7 @@
       {
         "id": "t_c209011d",
         "title": "RUN #1379 Pillar 3: Task completion rate tracking",
-        "assignee": "nyarlathotep",
+        "assignee": "orchestrator-host",
         "completed_at": 1795387508,
         "clean": true,
         "blocked_events": 0,
@@ -117,7 +117,7 @@
       {
         "id": "t_be8f6512",
         "title": "FIX: Pillar 1 \u2014 MemChorus recall verification check (actual content, not doctor-probe)",
-        "assignee": "cthugha",
+        "assignee": "gpu-host",
         "completed_at": 1795386479,
         "clean": true,
         "blocked_events": 0,
@@ -130,7 +130,7 @@
       {
         "id": "t_34b46fa2",
         "title": "RUN #1378 Pillar 2: Polygraph pull & skill usage heuristics",
-        "assignee": "nyarlathotep",
+        "assignee": "orchestrator-host",
         "completed_at": 1795385725,
         "clean": true,
         "blocked_events": 0,
@@ -143,7 +143,7 @@
       {
         "id": "t_718c1bc1",
         "title": "[ci] MemChorus master red CI: test_state_migrate.py platform failures (3 tests on Windows, 1 on Linux) \u2014 no tracking issue exists",
-        "assignee": "cthugha",
+        "assignee": "gpu-host",
         "completed_at": 1795384893,
         "clean": false,
         "blocked_events": 1,
@@ -162,7 +162,7 @@
       {
         "id": "t_e0442cf9",
         "title": "RUN #1377 Pillar 1: MemChorus recall verification checks",
-        "assignee": "nyarlathotep",
+        "assignee": "orchestrator-host",
         "completed_at": 1795384861,
         "clean": true,
         "blocked_events": 0,
@@ -175,7 +175,7 @@
       {
         "id": "t_77e00abf",
         "title": "[dev] memchorus #314 \u2014 deployed-env parity: memchorus-init launcher NameError + stale site-packages",
-        "assignee": "bubo",
+        "assignee": "node-1",
         "completed_at": 1795382123,
         "clean": true,
         "blocked_events": 0,
@@ -188,7 +188,7 @@
       {
         "id": "t_a4334f45",
         "title": "FIX: Scaffold team-health skill structure + evidence schema",
-        "assignee": "nyarlathotep",
+        "assignee": "orchestrator-host",
         "completed_at": 1795379078,
         "clean": true,
         "blocked_events": 0,
@@ -201,7 +201,7 @@
       {
         "id": "t_095c98bb",
         "title": "spec: Team Health System \u2014 architecture & evidence schema",
-        "assignee": "nyarlathotep",
+        "assignee": "orchestrator-host",
         "completed_at": 1795379051,
         "clean": true,
         "blocked_events": 0,
@@ -214,7 +214,7 @@
       {
         "id": "t_d0450bd1",
         "title": "Remove all project-nomad / nomad-unchained artifacts (board, repo, local projects)",
-        "assignee": "cthugha",
+        "assignee": "gpu-host",
         "completed_at": 1795378036,
         "clean": true,
         "blocked_events": 0,
@@ -227,7 +227,7 @@
       {
         "id": "t_fd00e142",
         "title": "[dev] memchorus hooks: loud-degrade on missing orchestrator + doctor env check (GH #312)",
-        "assignee": "cthugha",
+        "assignee": "gpu-host",
         "completed_at": 1795376362,
         "clean": false,
         "blocked_events": 1,
@@ -252,7 +252,7 @@
       {
         "id": "t_74c19c39",
         "title": "qa: #312 \u2014 independent verification (loud-degrade + doctor probe E)",
-        "assignee": "bubo",
+        "assignee": "node-1",
         "completed_at": 1795375917,
         "clean": true,
         "blocked_events": 0,
@@ -265,7 +265,7 @@
       {
         "id": "t_70a5878d",
         "title": "fix: #312 (2/2) install_doctor.py \u2014 probe E: in-process interpreter resolves memchorus",
-        "assignee": "cthugha",
+        "assignee": "gpu-host",
         "completed_at": 1795374899,
         "clean": true,
         "blocked_events": 0,
@@ -278,7 +278,7 @@
       {
         "id": "t_3915d49f",
         "title": "fix: #312 (1/2) hooks.py \u2014 loud-degrade warning when orchestrator unavailable",
-        "assignee": "cthugha",
+        "assignee": "gpu-host",
         "completed_at": 1795372590,
         "clean": true,
         "blocked_events": 0,
@@ -291,7 +291,7 @@
       {
         "id": "t_eac588f4",
         "title": "spec: #312 \u2014 recall-injection loud-degrade + doctor in-process interpreter probe",
-        "assignee": "cthugha",
+        "assignee": "gpu-host",
         "completed_at": 1795371378,
         "clean": true,
         "blocked_events": 0,
@@ -304,7 +304,7 @@
       {
         "id": "t_c4232521",
         "title": "[dev] memchorus-recall retrieve: flat-file fallback + correct exit code (GH #255)",
-        "assignee": "bubo",
+        "assignee": "node-1",
         "completed_at": 1795370655,
         "clean": false,
         "blocked_events": 0,

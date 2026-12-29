@@ -5,6 +5,7 @@ is read directly from the SQLite database (read-only URI), defaulting to
 ~/.hermes/kanban.db and overridable via the HERMES_KANBAN_DB env var.
 """
 
+import json
 import os
 import sqlite3
 from datetime import datetime
@@ -12,6 +13,25 @@ from datetime import datetime
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
+
+def _load_profile_mapper():
+    import importlib.util
+    from pathlib import Path as _Path
+    candidates = [p / "aedifico_profiles.py" for p in _Path(__file__).resolve().parents]
+    candidates.append(_Path.home() / "Projects" / "Aedifico" / "aedifico_profiles.py")
+    for candidate in candidates:
+        if candidate.is_file():
+            spec = importlib.util.spec_from_file_location("_aedifico_profiles", candidate)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+    return None
+
+_profile_mapper = _load_profile_mapper()
+
+def _profile(alias):
+    return _profile_mapper.profile(alias) if _profile_mapper else alias
+
 
 app = FastAPI(
     title="Aedifico Board Live Server",
@@ -26,7 +46,7 @@ app.mount("/static", StaticFiles(directory=STATIC_PATH), name="static")
 
 # Agents shown on the board (team pool). DB rows for any other assignee are
 # added dynamically, so the board never silently drops work.
-DEFAULT_AGENTS = ["bubo", "cthugha", "glaux", "nyarlathotep"]
+DEFAULT_AGENTS = [_profile(n) for n in ("node-1", "gpu-host", "node-2", "orchestrator-host")]
 BOARD_STATUSES = ["running", "ready", "blocked"]
 
 
@@ -58,6 +78,8 @@ async def dashboard():
     version = app.version or "0.1.0"
     safe_version = str(version).replace("{", "<<{").replace("}", "}}>>")
     html = HTML_TEMPLATE.replace("<<VERSION>>", safe_version)
+    agents_json = json.dumps(DEFAULT_AGENTS).replace("<", "\\u003c")
+    html = html.replace("<<AGENTS>>", agents_json)
     return HTMLResponse(content=html)
 
 
@@ -163,8 +185,8 @@ async def get_runtime():
     }
 
 
-# Raw string: not interpolated, so JS keeps single braces and the template
-# engine's only token is the <<VERSION>> placeholder.
+# Raw string: not interpolated, so JS keeps single braces. The template
+# tokens are the <<VERSION>> and <<AGENTS>> placeholders.
 HTML_TEMPLATE = r'''<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -244,7 +266,7 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
     <script>
         const API_BASE = window.location.origin;
         const POLL_INTERVAL = 60000; // 60 seconds
-        const AGENTS = ['bubo', 'cthugha', 'glaux', 'nyarlathotep'];
+        const AGENTS = <<AGENTS>>;
         const STATUSES = ['running', 'ready', 'blocked'];
         const STATUS_LABELS = { running: 'Running', ready: 'Ready', blocked: 'Blocked' };
         const STATUS_BADGES = { running: 'badge-success', ready: 'badge-warning', blocked: 'badge-danger' };

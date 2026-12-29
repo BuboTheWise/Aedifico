@@ -432,7 +432,7 @@ class TestSchemaCompliance(TestCase):
     def test_required_fields_present(self):
         now = datetime.now(tz=timezone.utc)
         ev = hb.build_evidence(
-            profile="glaux",
+            profile="node-2",
             last_run_ts=int(now.timestamp()),
             turns=[{"mtime": now.timestamp()}],
             evidence_files=[],

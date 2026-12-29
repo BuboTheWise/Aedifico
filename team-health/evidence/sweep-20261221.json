@@ -1,6 +1,6 @@
 {
  "check": "daily-project-sweep",
- "profile": "nyarlathotep",
+ "profile": "orchestrator-host",
  "run_date": "2026-12-21 (PST nightly cron, executed 2026-12-22 ~08:00 UTC)",
  "sync_check": {
   "Aedifico": {
@@ -76,11 +76,11 @@
    "team-dev-process": {
     "canonical": "0.1.33",
     "installed_all_profiles": "0.1.32",
-    "status": "DRIFT \u2014 profiles 1 version behind canonical (bubo/cthugha/glaux/nyarlathotep/grok)"
+    "status": "DRIFT \u2014 profiles 1 version behind canonical (node-1/gpu-host/node-2/orchestrator-host/grok)"
    },
    "daily-project-sweep": {
     "canonical": "0.3.4",
-    "installed": "0.3.4 (bubo/cthugha/glaux/nyarlathotep)",
+    "installed": "0.3.4 (node-1/gpu-host/node-2/orchestrator-host)",
     "grok": "0.3.3",
     "status": "grok behind"
    },
@@ -98,7 +98,7 @@
    "team-health": {
     "canonical": "0.3.1+DWR",
     "installed": "0.3.1+DWR",
-    "content_note": "nyarlathotep profile missing scripts/telemetry_query.py (install lag \u2014 canonical repo ahead)",
+    "content_note": "orchestrator-host profile missing scripts/telemetry_query.py (install lag \u2014 canonical repo ahead)",
     "status": "version match, content install-lag"
    }
   },
@@ -116,7 +116,7 @@
    {
     "id": "t_1f44df45",
     "title": "#29 QA \u2014 verify against origin",
-    "assignee": "cthugha",
+    "assignee": "gpu-host",
     "started": "2026-12-21T23:44",
     "age_h": 0.1,
     "stale": false
@@ -124,7 +124,7 @@
    {
     "id": "t_6487a222",
     "title": "#30 QA \u2014 verify against origin",
-    "assignee": "bubo",
+    "assignee": "node-1",
     "started": "2026-12-21T20:23",
     "age_h": 3.4,
     "stale": true
@@ -132,7 +132,7 @@
    {
     "id": "t_cf32a866",
     "title": "#31 QA \u2014 verify against origin",
-    "assignee": "cthugha",
+    "assignee": "gpu-host",
     "started": "2026-12-21T21:26",
     "age_h": 2.4,
     "stale": true
@@ -363,13 +363,13 @@
    "metrics": {
     "window_days": 7,
     "pool": [
-     "bubo",
-     "cthugha",
-     "glaux"
+     "node-1",
+     "gpu-host",
+     "node-2"
     ],
     "flagged": [],
     "members": {
-     "bubo": {
+     "node-1": {
       "status": "green",
       "idle": false,
       "activity_window": {
@@ -386,7 +386,7 @@
       "last_activity": "2026-12-22T05:26:14Z",
       "recommendation": null
      },
-     "cthugha": {
+     "gpu-host": {
       "status": "green",
       "idle": false,
       "activity_window": {
@@ -403,7 +403,7 @@
       "last_activity": "2026-12-22T07:44:32Z",
       "recommendation": null
      },
-     "glaux": {
+     "node-2": {
       "status": "green",
       "idle": false,
       "activity_window": {

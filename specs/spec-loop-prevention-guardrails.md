@@ -1,7 +1,7 @@
 # Spec: Loop Prevention Guardrails for team-dev-process
 
 **Type:** spec  
-**Author:** nyarlathotep  
+**Author:** orchestrator-host  
 **Date:** 2026-12-06  
 **Target:** `stable/team-dev-process/SKILL.md` (team-dev-process skill, Card Discipline section)  
 **Predecessor implementation:** commit `4ec1d2a` (added guardrails ad-hoc without spec)

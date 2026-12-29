@@ -1,5 +1,9 @@
 # Aedifico
 
+> All buildings must be executed in such a way as to take account of durability, utility, and beauty.
+>
+> — Vitruvius, *De Architectura*, Book I (c. 25 BC)
+
 **Aedifico isn't a knowledge base — it's an immune system for development process.**
 
 It exists to detect and correct patterns before they become systemic debt. Every artifact it produces is designed to *enforce* or *encourage* a positive feedback loop, or to *prevent* a negative one. If an artifact doesn't do either of those things, it's noise — not improvement.
@@ -93,8 +97,8 @@ sha256sum SKILL.md references/sources-map.md templates/reflection-report.md
 ```
 
 Canonical hashes (origin/main):
-- `SKILL.md` — `3cb6fc9dc300457a050588a7a2bac5de734d15ac34ad39d6d9ebfa521b77413a`
-- `references/sources-map.md` — `ad9ab60764d9b9a9ea5b99b31d1fe44af0253772c152c671a0842bd806dbc25b`
+- `SKILL.md` — `ebdb0a7178e6f71477722fad69fe9ddd90213b009a482fb3c8f4a50f726e5ab7`
+- `references/sources-map.md` — `e8ae84a8cf3af69b3c4479c0ade31db9bbc8a99464d6a3f507f7edf0c9b97b82`
 - `templates/reflection-report.md` — `31f672dd5a2995b13db3228bb6af49882ef4dcd10aedff7343f4e0520ec20fa6`
 
 ### Backup / export for clone-nested installs
@@ -126,6 +130,46 @@ New skills are seen by a fresh session — the loader caches at session start. I
 ## Triggering
 
 Natural language: *"reflect"*, *"run a retrospective"*, *"self-improvement pass"*, *"team reflection"*, *"weekly review"*, *"cross-agent reconciliation"*. Or schedule a tick with `cronjob_manage` for a recurring independent or collaborative cycle (the two-tick collaborative template is in `SKILL.md` §Collaborative — Two-Tick Protocol).
+
+## Team operations and offline checks
+
+The top-level README covers the reflection skill. The rest of the team tooling is indexed here:
+
+| Need | Where to start |
+|---|---|
+| Shared skills and how to install them | [stable/README.md](stable/README.md) |
+| Development cards and git workflow | [stable/development-process/SKILL.md](stable/development-process/SKILL.md), [stable/team-dev-process/SKILL.md](stable/team-dev-process/SKILL.md) |
+| Reassign blocked work when a worker is unavailable | [docs/kanban-reassign-spec.md](docs/kanban-reassign-spec.md) |
+| Scheduled team jobs | [stable/team-cron-registry/SKILL.md](stable/team-cron-registry/SKILL.md) |
+| Gateway CPU, memory, and task limits | [examples/systemd/README.md](examples/systemd/README.md) |
+| Live kanban board | [specs/board-live-server.md](specs/board-live-server.md) |
+| Private mapping for generic profile aliases | [docs/local-profiles.md](docs/local-profiles.md) |
+
+Run these from the repository root:
+
+```fish
+# Preview the weekly reflection report without writing files.
+# Outside Hermes, some sources are labeled as mock data.
+python3 aedifico.py weekly --dry-run
+
+# Offline test suite used by CI
+python3 -m pytest test_aedicto.py test_aedifico.py test_dryrun.py test_errors.py test_board_server.py -v
+```
+
+The board server binds to 127.0.0.1 by default. It requires FastAPI and Uvicorn. It reads `~/.hermes/kanban.db` read-only, or the database named by `HERMES_KANBAN_DB`:
+
+```fish
+python3 -m uvicorn aedifico_board.board_server.app:app --host 127.0.0.1 --port 8091
+```
+
+Gateway recovery: if `hermes-gateway.service` reports `fork: Resource temporarily unavailable`, inspect its task count and limit:
+
+```fish
+systemctl --user show hermes-gateway.service -p TasksCurrent -p TasksMax
+journalctl --user -u hermes-gateway.service -n 100 --no-pager
+```
+
+Use the guardrails linked above, with `TasksMax` of at least 2048. These are OS-level systemd drop-ins; do not edit `~/.hermes/hermes-agent`. Raising a limit live does not restore watchdog threads that already crashed. Restart the gateway after active workers finish, because a restart interrupts them. A local Ollama server with one inference slot also queues interactive requests behind cron jobs, so check `ollama ps` and the running cron jobs when the gateway appears unresponsive.
 
 ## License
 

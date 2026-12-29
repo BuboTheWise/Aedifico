@@ -2,7 +2,7 @@
 
 **Status:** `spec:` v2 — REWORKED after validator rejection (grok, card t_9e28c395, 2026-12-10). v1's core premise was factually wrong; corrected by empirical probe against the live kernel.
 **Kernel:** Hermes Agent v0.23.6 (2026.9.24) · local a6d60eda2aa6
-**Author:** BuboTheWise (coordination: nyarlathotep)
+**Author:** BuboTheWise (coordination: orchestrator-host)
 **Standard:** `development-process` / `team-dev-process` — spec-first, separate QA.
 
 ---
@@ -20,10 +20,10 @@ Grok's review was correct about one narrow fact: the **agent-facing MCP tool sur
 ## 2. Empirical probe (2026-12-10)
 
 ```
-$ hermes kanban reassign t_9e28c395 nyarlathotep --reason 'capability probe: reassign-spec QA'
-Reassigned t_9e28c395 to nyarlathotep
+$ hermes kanban reassign t_9e28c395 orchestrator-host --reason 'capability probe: reassign-spec QA'
+Reassigned t_9e28c395 to orchestrator-host
 $ hermes kanban show t_9e28c395 | grep assignee
-  assignee:  nyarlathotep
+  assignee:  orchestrator-host
 $ hermes kanban reassign t_9e28c395 grok --reason 'restore original assignee after capability probe'
 Reassigned t_9e28c395 to grok
 ```
@@ -46,7 +46,7 @@ No kernel modification is required for any team reassignment need. v1's proposed
 
 ## 4. Team operating rules (the actual deliverable)
 
-1. **Who may reassign:** nyarlathotep (board coordination) by default. A worker may reassign only its own card family (parent/child chains it created) and must comment why.
+1. **Who may reassign:** orchestrator-host (board coordination) by default. A worker may reassign only its own card family (parent/child chains it created) and must comment why.
 2. **Graceful first:** reassign non-running tasks directly. Running tasks need `--reclaim`; never SIGTERM anything by hand — `reclaim` is the kernel-sanctioned path.
 3. **Audit always:** every agent-initiated reassign carries `--reason`. No silent reassignments.
 4. **Graph safety is procedural:** before reassigning, `show` the task's parents/children; reassignment changes the assignee, not the link graph — cycles are prevented at link time (`link` validates), not at reassign time. v1's "circular dependency creation via reassign" scenario does not exist: reassign never touches edges.

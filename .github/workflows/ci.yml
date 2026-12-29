@@ -24,4 +24,4 @@ jobs:
         run: python -m pip install pytest
 
       - name: Run test suite
-        run: python -m pytest test_aedicto.py test_aedifico.py test_dryrun.py test_errors.py -v
+        run: python -m pytest test_aedicto.py test_aedifico.py test_dryrun.py test_errors.py test_board_server.py -v

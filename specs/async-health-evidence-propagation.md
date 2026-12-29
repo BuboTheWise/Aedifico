@@ -1,7 +1,7 @@
 # Async Health Evidence Propagation — Architecture Shift
 
 **Type:** spec  
-**Author:** nyarlathotep  
+**Author:** orchestrator-host  
 **Date:** 2026-12-12  
 **Target:** team-health SKILL.md (new "Evidence Delivery Pattern" section), check scripts (delivery metadata), edification skill (message_agent removal for health checks)  
 **Predecessor implementation:** none (greenfield architecture)  
@@ -65,7 +65,7 @@ health check runs → emits evidence JSON → writes delivery metadata to kanban
 
 **Action card pattern (red/yellow verdicts):**
 - Child card created with `parents=[evidence_card_id]`
-- Assignee: profile that owns the failing check (e.g., `cthugha` for recall failure)
+- Assignee: profile that owns the failing check (e.g., `gpu-host` for recall failure)
 - Body: remediation instructions + link to evidence card
 - Dependency gating: action card stays `todo` until evidence card completes (expresses "fix follows detection")
 
@@ -84,7 +84,7 @@ health check runs → emits evidence JSON → writes delivery metadata to kanban
 **Implementation:** check scripts maintain rolling window in `<team-health>/evidence/<check>-breaker.json`:
 ```json
 {
-  "key": "cthugha:memory-context:memchorus-recall",
+  "key": "gpu-host:memory-context:memchorus-recall",
   "consecutive_identical": 3,
   "last_finding": "2026-12-12T18:00:00Z",
   "breaker_state": "collapsed",
@@ -195,7 +195,7 @@ con.commit()
 
 ## Sink Terminal State, Routing, and Authority (v2 — 2026-12-13)
 
-Section author: cthugha (user decision 2026-12-13, option B). This section closes the open loop that parked the task-completion-rate placeholder (t_ee923fbf) in `needs_input` as "design under discussion": from the commit of this section, a sink card has a defined terminal state, a mechanical closure rule, a fixed routing chain, and explicit authority. Normative — verifiable by execution, not by discussion.
+Section author: gpu-host (user decision 2026-12-13, option B). This section closes the open loop that parked the task-completion-rate placeholder (t_ee923fbf) in `needs_input` as "design under discussion": from the commit of this section, a sink card has a defined terminal state, a mechanical closure rule, a fixed routing chain, and explicit authority. Normative — verifiable by execution, not by discussion.
 
 ### Sink definition
 
@@ -266,4 +266,4 @@ Paste on the card before closing:
 ## Changelog
 
 - **v1 (2026-12-12):** initial spec. Greenfield architecture shift from synchronous DM broadcast to async kanban task dependencies. Three-tier circuit breaker, delivery metadata in `task_runs`, pillar-4 evolution.
-- **v2 (2026-12-13):** Sink Terminal State, Routing, and Authority section (cthugha, per user decision 2026-12-13, option B). Sink definition + episode semantics, mechanical closure (T1 disposition recorded / T2 migration superseded at 30 days board-green / T3 explicit user decision), no-indefinite-parking rule, fixed routing chain (sink → action → QA gate → epic/root, fix-follows-detection), dedup + breaker obligations on the sink, authority (owning-profile close, health may open but never close another profile's). Closes the t_ee923fbf placeholder loop (superseded, T3).
+- **v2 (2026-12-13):** Sink Terminal State, Routing, and Authority section (gpu-host, per user decision 2026-12-13, option B). Sink definition + episode semantics, mechanical closure (T1 disposition recorded / T2 migration superseded at 30 days board-green / T3 explicit user decision), no-indefinite-parking rule, fixed routing chain (sink → action → QA gate → epic/root, fix-follows-detection), dedup + breaker obligations on the sink, authority (owning-profile close, health may open but never close another profile's). Closes the t_ee923fbf placeholder loop (superseded, T3).

@@ -1,7 +1,7 @@
 ---
 name: capability-router
 description: 'Generic self-improving loop components: evidence schema, scoring rules, liveness windows, two-tier in-flight policy.'
-version: 0.2.1
+version: 0.3.0
 author: BuboTheWise
 license: MIT
 platforms: [linux, macos, windows]
@@ -121,13 +121,15 @@ Recovery: when profile returns and probes turn green, cards resume via normal di
    member at dispatch time. This turns `routing_pool_rules` from a report-only
    suggestion into an active assignment action.
 5. **Dispatcher fallback** (defense in depth): the gateway config
-   `kanban.default_assignee` is set to a pool member (`cthugha`), not the
+   `kanban.default_assignee` is set to a pool member (`gpu-host`), not the
    orchestrator — so if the router never runs, a card still lands on a pool member
    instead of the orchestrator.
 
 ### Cron Configuration (Hermes scheduled job)
 
-**Job ID**: `TBD` | **Schedule**: `0 4 * * *` America/Los_Angeles
+**Registered**: `capability-router-rebalance` (job id `3b2019d878a0`, `0 */6 * * *` PST, no-agent script mode). Canonical wrapper: `scripts/rebalance_cron.sh` (repo); the profile scripts dir holds a 2-line exec stager because cron rejects symlink traversal. Silent when balanced; one-line notice only when cards move.
+
+**Daily decision-support job (unregistered; on-demand via CLI)**: schedule `0 4 * * *` America/Los_Angeles
 
 ```yaml
 name: capability-router-daily
@@ -154,13 +156,13 @@ To adopt the capability-router in your team:
 2. **Supply team config** in `config/profiling.json` (template provided on install):
    ```json
    {
-     "profiles": ["bubo", "cthugha", "glaux"],
+     "profiles": ["node-1", "gpu-host", "node-2"],
      "weights": {"completion": 0.6, "delivery": 0.4},
      "threshold": 0.7,
      "liveness_hours": 168,
-     "power_class": {"bubo": 0, "cthugha": 1, "glaux": 0},
+     "power_class": {"node-1": 0, "gpu-host": 1, "node-2": 0},
      "routing_pool_rules": {
-       "dev_work": ["bubo", "cthugha", "glaux"],
+       "dev_work": ["node-1", "gpu-host", "node-2"],
        "experimental": ["any"]
      }
    }
@@ -189,6 +191,9 @@ python3 stable/capability-router/scripts/capability_router.py --assign --dry-run
 
 # machine-readable (assignment progress goes to stderr; stdout is pure JSON)
 python3 stable/capability-router/scripts/capability_router.py --assign --json
+
+# WORKLOAD REBALANCE — even out assigned ready/todo load across the dev pool
+python3 stable/capability-router/scripts/capability_router.py --rebalance
 ```
 
 ### Flags
@@ -207,6 +212,8 @@ python3 stable/capability-router/scripts/capability_router.py --assign --json
 | `--window-days N` | Idle-qualification window | `7` (team-dev-process) |
 | `--db <path>` | Kanban board to route on | `~/.hermes/kanban.db` |
 | `--dry-run` | With `--assign`: show decisions, no writes | `False` |
+| `--rebalance` | Move assigned ready/todo cards from the most-loaded active dev-pool member to the least-loaded until skew < threshold | `False` |
+| `--max-moves N` | Cap cards moved per rebalance run | `5` |
 | `--json` | Machine-readable report | human-readable |
 
 ### Decision Log
@@ -224,23 +231,23 @@ for AC3.
 
 ### Qualified Profiles
 
-- bubo: score=0.85, completion_rate=72%, delivery_rate=89% [last check 4h ago]
-- cthugha: score=0.68, completion_rate=58%, delivery_rate=71% [last check 8h ago]
+- node-1: score=0.85, completion_rate=72%, delivery_rate=89% [last check 4h ago]
+- gpu-host: score=0.68, completion_rate=58%, delivery_rate=71% [last check 8h ago]
 
 ### Maybe-Gone (no evidence > 168h)
 
-- nyarlathotep: last seen 201 days ago [status: STALE]
+- orchestrator-host: last seen 201 days ago [status: STALE]
 
 ### Dry-Run Routing Suggestions
 
 Card #abc123 (dev-work scope):
-  - Qualified alternates: bubo, cthugha
-  - Suggested reassignment from: nyarlathotep → bubo
+  - Qualified alternates: node-1, gpu-host
+  - Suggested reassignment from: orchestrator-host → node-1
 
 ### Infra vs Content Rework Breakdown
 
-bubo: infra_flakiness=0%, content_issues=8%
-cthugha: infra_flakiness=2%, content_issues=12%
+node-1: infra_flakiness=0%, content_issues=8%
+gpu-host: infra_flakiness=2%, content_issues=12%
 ```
 
 ## Success Criteria

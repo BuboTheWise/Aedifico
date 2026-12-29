@@ -25,6 +25,25 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+def _load_profile_mapper():
+    import importlib.util
+    from pathlib import Path as _Path
+    candidates = [p / "aedifico_profiles.py" for p in _Path(__file__).resolve().parents]
+    candidates.append(_Path.home() / "Projects" / "Aedifico" / "aedifico_profiles.py")
+    for candidate in candidates:
+        if candidate.is_file():
+            spec = importlib.util.spec_from_file_location("_aedifico_profiles", candidate)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+    return None
+
+_profile_mapper = _load_profile_mapper()
+
+def _profile(alias):
+    return _profile_mapper.profile(alias) if _profile_mapper else alias
+
+
 # State file location (shared with the cron job's workspace)
 STATE_FILE = Path(__file__).parent / "state.json"
 
@@ -44,7 +63,7 @@ def lock_file_for(phase: str) -> Path:
 # Configuration
 MEMCHORUS_GIT_URL = "github.com/BuboTheWise/MemChorus"
 MONITORED_PR_REPOS: list = ["MemPalace/mempalace"]  # only third-party repo where BuboTheWise has open PRs; verify via gh search prs; never add repos we don't contribute to (ollama/ollama + huggingface/transformers purged 2026-12-13)
-TARGET_AGENTS = ["bubo", "cthugha"]
+TARGET_AGENTS = [_profile(n) for n in ("node-1", "gpu-host")]
 
 class StateManager:
     def __init__(self, phase: str = "memchorus_qa"):
@@ -150,7 +169,7 @@ def handle_memchorus_qa(state):
     """Phase 1: Install, Test, and Verify MemChorus."""
     
     # --- Step 1: Check Kanban for active dev tasks related to MemChorus ---
-    print(">> ACTION REQUIRED: Check Kanban board for tasks assigned to @bubo or @cthugha involving 'MemChorus'.")
+    print(">> ACTION REQUIRED: Check Kanban board for tasks assigned to @node-1 or @gpu-host involving 'MemChorus'.")
     print("   - If any are still in 'running' or 'ready': STOP and report status. Do not proceed.")
     print("   - If all MemChorus dev tasks are 'done': Proceed to Step 2.")
 
@@ -199,7 +218,7 @@ def handle_pr_monitor(state):
     print("- For 'Nit' / 'Praise' / 'Question' comments: Draft a professional response with full ownership.")
     print("- For comments indicating bugs/flaws:")
     print("   1. Decompose the fix onto our Kanban board (Atomic Task).")
-    print("   2. Wait for @bubo/@cthugha to finish dev/QA/Merge.")
+    print("   2. Wait for @node-1/@gpu-host to finish dev/QA/Merge.")
     print("   3. Once merged: Reply professionally on the PR confirming the fix.")
 
     # --- Step 3: Update State ---
@@ -274,7 +293,7 @@ def triage_memchorus_issues():
             
             if is_actionable:
                 actionable += 1
-                print(f"     >> Create Kanban task: \"Fix #{issue['number']}: {issue['title']}\", assignee=bubo, body=See GH issue #{issue['number']} on BuboTheWise/MemChorus")
+                print(f"     >> Create Kanban task: \"Fix #{issue['number']}: {issue['title']}\", assignee=node-1, body=See GH issue #{issue['number']} on BuboTheWise/MemChorus")
         
         if actionable == 0:
             print("   No actionable MemChorus issues found — cycle can proceed.")

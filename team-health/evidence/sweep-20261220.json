@@ -1,5 +1,5 @@
 {
-  "profile": "nyarlathotep",
+  "profile": "orchestrator-host",
   "scope": "daily-project-sweep",
   "check": "nightly-sweep",
   "time": "2026-12-20T23:25:00Z",
@@ -63,17 +63,17 @@
       "where": "default profile (~/.hermes/skills)",
       "version": "0.3.2",
       "canonical": "0.3.3",
-      "content_diff": "0.3.2 idle-balance pool list includes grok; 0.3.3 restricts to bubo/cthugha/glaux",
+      "content_diff": "0.3.2 idle-balance pool list includes grok; 0.3.3 restricts to node-1/gpu-host/node-2",
       "action": "triage card"
     },
     {
       "skill": "daily-project-sweep|sdlc-review|team-dev-process",
-      "where": "bubo/cthugha/glaux/grok aedifico trees",
+      "where": "node-1/gpu-host/node-2/grok aedifico trees",
       "verdict": "identical to canonical (content-verified)"
     },
     {
       "skill": "team-health",
-      "where": "nyarlathotep",
+      "where": "orchestrator-host",
       "verdict": "identical to canonical (excl evidence)"
     }
   ],
@@ -83,7 +83,7 @@
     "todo": 5,
     "running": 1,
     "blocked": 0,
-    "running_detail": "t_fe7827f0 (RUN: 30-day board audit, assignee nyarlathotep) running since 2026-12-18, heartbeats active every minute \u2014 long-running but alive; sweep comment added"
+    "running_detail": "t_fe7827f0 (RUN: 30-day board audit, assignee orchestrator-host) running since 2026-12-18, heartbeats active every minute \u2014 long-running but alive; sweep comment added"
   },
   "cron_registry": {
     "live": 12,
@@ -277,13 +277,13 @@
       "metrics": {
         "window_days": 7,
         "pool": [
-          "bubo",
-          "cthugha",
-          "glaux"
+          "node-1",
+          "gpu-host",
+          "node-2"
         ],
         "flagged": [],
         "members": {
-          "bubo": {
+          "node-1": {
             "status": "green",
             "idle": false,
             "activity_window": {
@@ -300,7 +300,7 @@
             "last_activity": "2026-12-18T22:01:01Z",
             "recommendation": null
           },
-          "cthugha": {
+          "gpu-host": {
             "status": "green",
             "idle": false,
             "activity_window": {
@@ -317,7 +317,7 @@
             "last_activity": "2026-12-20T21:24:00Z",
             "recommendation": null
           },
-          "glaux": {
+          "node-2": {
             "status": "green",
             "idle": false,
             "activity_window": {
