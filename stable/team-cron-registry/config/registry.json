@@ -1,6 +1,6 @@
 {
-  "registry_version": "0.1.13",
-  "updated": "2026-12-28",
+  "registry_version": "0.1.1",
+  "updated": "2026-12-29",
   "note": "Canonical INTENT for team-health cron jobs. Live state is queried at runtime (cronjob_manage list per profile); this file is the documented contract the nightly sweep diffs against. OPSEC: no secrets, no absolute home paths, no palace/DB paths, roles not hostnames.",
   "placement_policy": {
     "orchestrator": "Runs on the coordinating profile only. For jobs that write shared global state: kanban board, GitHub remotes, shared evidence dirs, team-wide reports.",
@@ -150,10 +150,21 @@
       "schedule": "0 */6 * * *",
       "timezone": "America/Los_Angeles",
       "placement": "orchestrator",
-      "skills": ["capability-router"],
+      "skills": [
+        "capability-router"
+      ],
       "deliver": "orchestrator-inbox",
       "purpose": "Workload rebalance actuator: moves assigned ready/todo cards from the most-loaded active dev-pool member to the least-loaded until skew < 3. No-agent script mode; silent when balanced, one-line notice only when cards move. Keeps manual board-shuffling off the orchestrator's attention.",
       "notes": "Registered 2026-12-28 via hermes cron CLI on orchestrator-host (job 3b2019d878a0). Canonical script: stable/capability-router/scripts/rebalance_cron.sh; profile scripts dir holds a 2-line exec stager (cron rejects symlink traversal). First live run moved 2 cards glaux->bubo (load 8/2 -> 6/4)."
+    },
+    {
+      "name": "skill-drift-watchdog",
+      "schedule": "15 3 * * *",
+      "timezone": "America/Los_Angeles",
+      "placement": "orchestrator",
+      "skills": [],
+      "deliver": "local",
+      "purpose": "Daily drift detection: diffs installed skill versions in each Hermes profile against the canonical stable tree. Reports drift with version deltas and direction (stale/ahead). Machine-readable JSON/MD evidence committed as proof of working functionality."
     }
   ]
 }
