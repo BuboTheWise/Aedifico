@@ -17,7 +17,7 @@
         "team-health"
       ],
       "deliver": "orchestrator-inbox",
-      "purpose": "Repo drift (clone vs origin), branch-hygiene end state (1 remote branch per own repo), open-PR audit, MemChorus version parity, skill-version drift across profiles, kanban queue staleness, idle-member balance report (dev pool, trailing 7d window, report-only \u2014 routing consumes it, no board mutation); writes evidence JSON to team-health/evidence/ and files triage cards for drift."
+      "purpose": "Repo drift (clone vs origin), branch-hygiene end state (1 remote branch per own repo), open-PR audit, MemChorus version parity, skill-version drift across profiles, kanban queue staleness, idle-member balance report (dev pool, trailing 7d window, report-only — routing consumes it, no board mutation); writes evidence JSON to team-health/evidence/ and files triage cards for drift."
     },
     {
       "name": "team-health-report-daily",
@@ -27,7 +27,7 @@
       "skills": [],
       "deliver": "orchestrator-chat",
       "purpose": "Daily kanban metrics dashboard / team health report (E1-E5 effectiveness snapshot).",
-      "note": "2026-12-21: step 4 added \u2014 check_pr_comment_status.py (third-party PR reply-delinquency table now in daily report)"
+      "note": "2026-12-21: step 4 added — check_pr_comment_status.py (third-party PR reply-delinquency table now in daily report)"
     },
     {
       "name": "memchorus-pr-collab-daily",
@@ -41,7 +41,7 @@
       "deliver": "orchestrator-chat",
       "purpose": "Daily MemChorus work intake + PR responsiveness workflow (all three phases in one session).",
       "status": "paused",
-      "notes": "Paused 2026-12-16 (card t_4ae28170): single-session run overflowed the 65K context limit (65,274/65,536). Replaced by the three phase-scoped jobs memchorus-pr-intake / memchorus-pr-response / memchorus-pr-triage. Kept as fallback \u2014 re-enable only if a phase-scoped job is missing or broken."
+      "notes": "Paused 2026-12-16 (card t_4ae28170): single-session run overflowed the 65K context limit (65,274/65,536). Replaced by the three phase-scoped jobs memchorus-pr-intake / memchorus-pr-response / memchorus-pr-triage. Kept as fallback — re-enable only if a phase-scoped job is missing or broken."
     },
     {
       "name": "memchorus-pr-intake",
@@ -52,7 +52,7 @@
         "memchorus-pr-collab"
       ],
       "deliver": "local",
-      "purpose": "MemChorus workflow Phase 1 \u2014 work intake (scan for bugs/gaps, file issues + kanban tasks, dedup first), via run_workflow.py --phase memchorus_qa.",
+      "purpose": "MemChorus workflow Phase 1 — work intake (scan for bugs/gaps, file issues + kanban tasks, dedup first), via run_workflow.py --phase memchorus_qa.",
       "notes": "One of three phase-scoped split jobs (card t_4ae28170), registered 2026-12-16. Phase-scoped lock workflow_memchorus_qa.lock (12h TTL)."
     },
     {
@@ -64,7 +64,7 @@
         "memchorus-pr-collab"
       ],
       "deliver": "local",
-      "purpose": "MemChorus workflow Phase 2 \u2014 PR professional responsibility (monitor open PRs, draft replies, suggest merges), via run_workflow.py --phase pr_monitor.",
+      "purpose": "MemChorus workflow Phase 2 — PR professional responsibility (monitor open PRs, draft replies, suggest merges), via run_workflow.py --phase pr_monitor.",
       "notes": "One of three phase-scoped split jobs (card t_4ae28170), registered 2026-12-16. Phase-scoped lock workflow_pr_monitor.lock (12h TTL)."
     },
     {
@@ -76,7 +76,7 @@
         "memchorus-pr-collab"
       ],
       "deliver": "local",
-      "purpose": "MemChorus workflow Phase 3 \u2014 impact triage (highest-impact issue \u2192 atomic tasks), via run_workflow.py --phase mempalace_triage.",
+      "purpose": "MemChorus workflow Phase 3 — impact triage (highest-impact issue → atomic tasks), via run_workflow.py --phase mempalace_triage.",
       "notes": "One of three phase-scoped split jobs (card t_4ae28170), registered 2026-12-16. Phase-scoped lock workflow_mempalace_triage.lock (12h TTL)."
     },
     {
@@ -90,7 +90,7 @@
       ],
       "deliver": "orchestrator-chat",
       "purpose": "Monitor third-party PR review comments needing replies; single gh identity speaks for the team.",
-      "notes": "Live job runs from a project workdir; legacy YAML export in profile cron dirs shows an older 10:00 schedule \u2014 legacy exports are not authoritative."
+      "notes": "Live job runs from a project workdir; legacy YAML export in profile cron dirs shows an older 10:00 schedule — legacy exports are not authoritative."
     },
     {
       "name": "edification-independent-pass",
@@ -102,7 +102,7 @@
       ],
       "deliver": "local",
       "purpose": "One bounded independent reflection pass per profile over its own history (tick A of the two-tick edification protocol); orchestrator consolidates (tick B).",
-      "notes": "Placement gap RESOLVED 2026-12-16 (card t_3b881315; rollout recorded in registry v0.1.6, wording corrected in v0.1.7): live on all four member profiles \u2014 orchestrator-host (orchestrator), gpu-host, node-1, node-2 \u2014 all at 30 4 * * * America/Los_Angeles, deliver local. All-members is the design (each profile reflects on its own history; orchestrator consolidates). Member-profile instances carry profile-specific self-contained prompts; the edification skill body is installed identically on all four member profiles."
+      "notes": "Placement gap RESOLVED 2026-12-16 (card t_3b881315; rollout recorded in registry v0.1.6, wording corrected in v0.1.7): live on all four member profiles — orchestrator-host (orchestrator), gpu-host, node-1, node-2 — all at 30 4 * * * America/Los_Angeles, deliver local. All-members is the design (each profile reflects on its own history; orchestrator consolidates). Member-profile instances carry profile-specific self-contained prompts; the edification skill body is installed identically on all four member profiles."
     },
     {
       "name": "hermes-install-purity-watchdog",
@@ -165,6 +165,18 @@
       "skills": [],
       "deliver": "local",
       "purpose": "Daily drift detection: diffs installed skill versions in each Hermes profile against the canonical stable tree. Reports drift with version deltas and direction (stale/ahead). Machine-readable JSON/MD evidence committed as proof of working functionality."
+    },
+    {
+      "name": "fleet-probe-overnight",
+      "id": "2eb66df03e94",
+      "schedule": "30 21-23,0-7 * * *",
+      "timezone": "America/Los_Angeles",
+      "placement": "orchestrator",
+      "skills": [],
+      "deliver": "local",
+      "purpose": "Overnight fleet-probe scan and verification (no-agent script delivers stdout directly; monitors fleet status during nightly hours)",
+      "notes": "Created 2026-12-28 via hermes cron CLI, hourly from 21:30 through 07:30, runs fleet-probe.sh in no-agent mode",
+      "script_reference": "fleet-probe.sh"
     }
   ]
 }
