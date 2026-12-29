@@ -1023,9 +1023,28 @@ def main() -> int:
     if use_email:
         import subprocess
         subject = f"[DWR] dev work report {now_iso[:10]} (window={args.window})"
+        
+        # Identity discovery chain for From/To emails
+        env_email = os.environ.get("AEDIFICO_OWN_EMAIL")
+        if not env_email:
+            # Try git config fallback to user.email
+            try:
+                result = subprocess.run(["git", "config", "--get", "user.email"], capture_output=True, text=True, timeout=2)
+                if result.returncode == 0 and result.stdout.strip():
+                    env_email = result.stdout.strip()
+            except Exception:
+                pass
+        
+        # Neutral degradation: use node-1 alias with generic email if no identity found
+        default_from = "BuboTheWise <node-1@example.com>"
+        default_to = "node-1@example.com"
+        
+        from_addr = env_email or default_from.split('<')[-1].strip().rstrip('>')
+        to_addr = env_email or default_to if env_email else None
+        
         raw = (
-            "From: BuboTheWise <bubo.the.wise@gmail.com>\r\n"
-            "To: bubo.the.wise@gmail.com\r\n"
+            f"From: BuboTheWise <{from_addr}>\r\n"
+            f"To: {to_addr}\r\n"
             f"Subject: {subject}\r\n\r\n"
             f"{json.dumps(canonical, indent=2)}\r\n"
         )

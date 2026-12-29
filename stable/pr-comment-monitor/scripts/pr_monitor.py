@@ -32,15 +32,34 @@ def load_repos():
 
 
 def get_skip_authors():
-    """Return the skip_authors list from config, falling back to ['bubothewise']."""
-    if CONFIG_PATH.exists():
-        try:
+    """Return the skip_authors list from config, falling back to env → git config."""
+    import os
+    # Discovery chain: explicit env → team config → neutral empty set
+    env_login = os.environ.get("AEDIFICO_OWN_EMAIL")
+    if env_login:
+        return [env_login]
+    try:
+        if CONFIG_PATH.exists():
             with open(CONFIG_PATH) as f:
                 cfg = json.load(f)
-            return cfg.get("skip_authors", ["bubothewise"])
-        except (json.JSONDecodeError, IOError):
-            pass
-    return ["bubothewise"]
+            skip = cfg.get("skip_authors", [])
+            if skip:
+                return list(skip)
+    except (json.JSONDecodeError, IOError):
+        pass
+    
+    # Git config fallback to user.name email
+    import subprocess
+    try:
+        result = subprocess.run(["git", "-C", CONFIG_PATH.parent.parent if hasattr(CONFIG_PATH.parent, 'parent') else str(Path.home() / "Projects" / "Aedifico"), "config", "--get", "user.email"], capture_output=True, text=True, timeout=2)
+        if result.returncode == 0 and result.stdout.strip():
+            login = result.stdout.strip()
+            return [login] if login else []
+    except Exception:
+        pass
+    
+    # Neutral degradation: empty list (no filtering when can't discover identity)
+    return []
 
 
 # Cache auth token once at startup to avoid per-call keyring lookups.

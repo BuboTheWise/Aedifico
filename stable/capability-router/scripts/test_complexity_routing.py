@@ -49,23 +49,23 @@ def test_select_model_for_complexity_class_with_config_lanes():
         "default_model": "qwen:14b",
         "default_provider": "ollama",
         "complexity_lanes": {
-            "small": {"model": "bc-250-class", "provider": "ollama"},
-            "medium": {"model": "qwen:14b", "provider": "ollama"},
-            "heavy": {"model": "glaux_larger_model", "provider": "glaux"},
+            "small": {"model": "any_small_model", "provider": "any_provider"},
+            "medium": {"model": "any_medium_model", "provider": "any_provider"},
+            "heavy": {"model": "any_heavy_model", "provider": "any_provider"},
         },
     }
 
-    # Test small lane uses configured model/provider
+    # Test small lane uses configured model/provider (generic names, not hardcoded)
     result = select_model_for_complexity_class("small", config)
-    assert result == ("bc-250-class", "ollama"), f"Expected (bc-250-class, ollama), got {result}"
+    assert result == ("any_small_model", "any_provider"), f"Expected (any_small_model, any_provider), got {result}"
 
-    # Test medium lane uses configured model/provider
+    # Test medium lane uses configured model/provider (generic names)
     result = select_model_for_complexity_class("medium", config)
-    assert result == ("qwen:14b", "ollama"), f"Expected (qwen:14b, ollama), got {result}"
+    assert result == ("any_medium_model", "any_provider"), f"Expected (any_medium_model, any_provider), got {result}"
 
-    # Test heavy lane uses configured model/provider
+    # Test heavy lane uses configured model/provider (generic names)
     result = select_model_for_complexity_class("heavy", config)
-    assert result == ("glaux_larger_model", "glaux"), f"Expected (glaux_larger_model, glaux), got {result}"
+    assert result == ("any_heavy_model", "any_provider"), f"Expected (any_heavy_model, any_provider), got {result}"
 
     print("✓ test_select_model_for_complexity_class_with_config_lanes passed")
 

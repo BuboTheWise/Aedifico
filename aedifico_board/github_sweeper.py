@@ -723,7 +723,21 @@ def scan_issues_for_comments(monitored_repos, since_days=24):
                                 body = (c.get('body', '') or '')[:300]
 
                                 # Check for @mentions of us
-                                has_mention = ('@bubothewise' in body.lower() or '@' + _profile('node-1').lower() in body.lower() or '@nousresearch' in body.lower())
+                                # Identity discovery chain: env → git config fallback → neutral degradation
+                                own_login = os.environ.get("AEDIFICO_OWN_LOGINS")
+                                if not own_login:
+                                    import subprocess
+                                    try:
+                                        result = subprocess.run(["git", "-C", root_path, "config", "--get", "user.name"], capture_output=True, text=True, timeout=2)
+                                        if result.returncode == 0:
+                                            own_login = result.stdout.strip()
+                                    except Exception:
+                                        pass
+                                # Fall back to generic profile lookup if env/git unavailable
+                                if not own_login:
+                                    own_login = _profile('node-1') or ''
+                                
+                                has_mention = ('@' + (own_login or '') in body.lower() or '@nousresearch' in body.lower())
 
                                 # Check for substantive patterns (catches actionable non-mentions)
                                 is_substantive = is_substantive_comment(body)

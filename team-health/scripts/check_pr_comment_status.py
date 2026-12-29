@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os  # Added for identity discovery chain (env vars)
 import subprocess
 import sys
 import time
@@ -58,7 +59,27 @@ SKILL_ROOT = SCRIPT.parents[1]          # .../aedifico/team-health
 AEDIFICO_ROOT = SKILL_ROOT.parent       # .../aedifico (the repo checkout)
 
 DEFAULT_REPOS = ["MemPalace/mempalace", "NousResearch/hermes-agent"]
-OUR_LOGINS_DEFAULT = {"bubothewise"}
+
+# Identity discovery: env → git config fallback → neutral (empty)
+def _discover_own_logins():
+    """Return own logins via environment or git config, fall back to empty."""
+    # Check environment variable first
+    env_login = os.environ.get("AEDIFICO_OWN_LOGINS")
+    if env_login:
+        return {env_login}
+    
+    # Try git config fallback
+    try:
+        result = subprocess.run(["git", "config", "--get", "user.name"], capture_output=True, text=True, timeout=2)
+        if result.returncode == 0 and result.stdout.strip():
+            return {result.stdout.strip().lower()}
+    except Exception:
+        pass
+    
+    # Neutral fallback: empty set (no filtering when identity can't be discovered)
+    return set()
+
+OUR_LOGINS_DEFAULT = _discover_own_logins()
 
 
 def find_repos_config(explicit: str | None) -> tuple[list[str], set[str]]:
