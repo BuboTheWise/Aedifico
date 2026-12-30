@@ -3,8 +3,8 @@
   "metric": "card-lint-gate",
   "period": "weekly",
   "generated_at": "2026-12-29T18:47:38.766024+00:00",
-  "spec": "/home/stefan/Projects/Aedifico/team-health/docs/spec-definition-of-ready.md",
-  "implementation": "/home/stefan/Projects/Aedifico/team-health/team-health/scripts/card_lint.py",
+  "spec": "<repo-root>/team-health/docs/spec-definition-of-ready.md",
+  "implementation": "<repo-root>/team-health/team-health/scripts/card_lint.py",
   "tests_run": 5,
   "tests_passed": 5,
   "results": [
@@ -22,7 +22,7 @@
       "should_pass": false,
       "actual_passed": false,
       "matched": true,
-      "failure_reasons": "/home/stefan/Projects/Aedifico/team-health/scripts/tmp_lint_tests/lint_malformed_ptrtye74.md: line 1 is not a lint verdict line (expected `lint: [PASS \u2014] N coherent change(s) [group] ...`) \u2014 v0.1.23/3"
+      "failure_reasons": "<repo-root>/team-health/scripts/tmp_lint_tests/lint_malformed_ptrtye74.md: line 1 is not a lint verdict line (expected `lint: [PASS \u2014] N coherent change(s) [group] ...`) \u2014 v0.1.23/3"
     },
     {
       "test": "over_budget",
@@ -30,7 +30,7 @@
       "should_pass": false,
       "actual_passed": false,
       "matched": true,
-      "failure_reasons": "/home/stefan/Projects/Aedifico/team-health/scripts/tmp_lint_tests/lint_malformed_52t445uj.md: body 4380 B >= 4096 B budget \u2014 split the card or move bulk to an attachment (v0.1.32)"
+      "failure_reasons": "<repo-root>/team-health/scripts/tmp_lint_tests/lint_malformed_52t445uj.md: body 4380 B >= 4096 B budget \u2014 split the card or move bulk to an attachment (v0.1.32)"
     },
     {
       "test": "no_repo_path",
@@ -38,7 +38,7 @@
       "should_pass": false,
       "actual_passed": false,
       "matched": true,
-      "failure_reasons": "/home/stefan/Projects/Aedifico/team-health/scripts/tmp_lint_tests/lint_malformed_o9r20a88.md: card body must include repository path reference (~/Projects/Aedifico or matches pattern r'/home/[a-z][a-z"
+      "failure_reasons": "<repo-root>/team-health/scripts/tmp_lint_tests/lint_malformed_o9r20a88.md: card body must include repository path reference (~/Projects/Aedifico or matches pattern r'/home/[a-z][a-z"
     },
     {
       "test": "missing_acceptance",
@@ -46,7 +46,7 @@
       "should_pass": false,
       "actual_passed": false,
       "matched": true,
-      "failure_reasons": "/home/stefan/Projects/Aedifico/team-health/scripts/tmp_lint_tests/lint_malformed_o1ll1fk8.md: card body must contain '## Acceptance' section with machine-verifiable acceptance criteria"
+      "failure_reasons": "<repo-root>/team-health/scripts/tmp_lint_tests/lint_malformed_o1ll1fk8.md: card body must contain '## Acceptance' section with machine-verifiable acceptance criteria"
     }
   ]
 }

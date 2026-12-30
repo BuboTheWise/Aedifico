@@ -1,7 +1,7 @@
 # Skill drift scan
 
 Generated: 2026-12-29T08:55:25+00:00
-Canonical tree: `/home/stefan/.hermes/kanban/workspaces/t_b9c2484c/Aedifico` /stable (13 skills)
+Canonical tree: `~/.hermes/kanban/workspaces/t_b9c2484c/Aedifico` /stable (13 skills)
 Profiles scanned: 8 (with drift: 8, clean: 0)
 
 ## .deleted
