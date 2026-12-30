@@ -2,6 +2,7 @@
 """skill-drift-watchdog pytest-style tests. Canonical test suite."""
 
 import sys
+import tempfile
 from pathlib import Path, PurePosixPath
 
 # Import the skill drift watchdog functions

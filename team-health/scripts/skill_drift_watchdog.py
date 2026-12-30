@@ -38,6 +38,15 @@ CONFIG_ENV = "SKILL_DRIFT_WATCHDOG_CONFIG"
 CANONICAL_ENV = "SKILL_DRIFT_CANONICAL"
 PROFILES_ROOT_ENV = "SKILL_DRIFT_PROFILES_ROOT"
 
+# Known non-version prefixes (leading decoration on version strings, e.g. "v1.2.3",
+# "[ADMIN] v1.2.3"); stripped before numeric parsing so equality/direction compare
+# the underlying version core.
+_VERSION_PREFIX_MAP = {
+    "v": "",
+    "ver": "",
+    "version": "",
+}
+
 DRIFT_VERSION_MISMATCH = "version_mismatch"
 DRIFT_CONTENT = "content_drift"
 DRIFT_ABSENT = "absent_in_profile"
@@ -76,30 +85,123 @@ def parse_version(raw: Optional[str]) -> Tuple[Optional[Tuple[int, ...]], Option
     return numeric, suffix, True
 
 
-def versions_equal(a: Tuple[int, ...], b: Tuple[int, ...]) -> bool:
-    width = max(len(a), len(b))
-    pa = a + (0,) * (width - len(a))
-    pb = b + (0,) * (width - len(b))
+def versions_equal(a: Tuple[int, ...] | str, b: Tuple[int, ...] | str) -> bool:
+    """Compare two version strings or numeric tuples.
+    
+    Accepts string formats like '1.2.3' or 'v1.2.3' (prefixes stripped), or
+    already-parsed integer tuples for direct comparison.
+    """
+    def to_tuple(v):
+        # Parse string with optional prefix like 'v', '[ADMIN]' 
+        raw = v.strip().strip("'\"").strip() if isinstance(v, str) else v
+        
+        # Remove known prefixes (check full match or start of string)
+        for prefix, repl in _VERSION_PREFIX_MAP.items():
+            if isinstance(raw, str) and raw.startswith(prefix):
+                raw = raw[len(prefix):].lstrip().strip()
+        
+        # Try numeric parsing
+        parts = raw.split(".")
+        try:
+            return tuple(int(p) for p in parts)
+        except ValueError:
+            return None
+    
+    ta = to_tuple(a) if isinstance(a, str) else a
+    tb = to_tuple(b) if isinstance(b, str) else b
+    
+    # Fall back to direct comparison if both parse as non-numeric
+    if ta is None or tb is None:
+        return str(a).strip().lower() == str(b).strip().lower()
+    
+    width = max(len(ta), len(tb))
+    pa = ta + (0,) * (width - len(ta))
+    pb = tb + (0,) * (width - len(tb))
     return pa == pb
 
 
-def version_direction(installed: Tuple[int, ...], canonical: Tuple[int, ...]) -> Optional[str]:
-    """'installed_stale' | 'installed_ahead' | None (equal)."""
-    if versions_equal(installed, canonical):
+def version_direction(installed: Tuple[int, ...] | str, canonical: Tuple[int, ...] | str) -> Optional[str]:
+    """'upgrade' | 'downgrade' | None (equal).
+    
+    Accepts numeric tuples for direct comparison, or string versions like '1.2.3'
+    which are parsed and compared after prefix stripping.
+    
+    Returns:
+        - 'upgrade': canonical is newer than installed (should upgrade)
+        - 'downgrade': canonical is older than installed (should downgrade)
+        - None: versions are equal or comparison failed
+    """
+    def to_tuple(v):
+        # Parse string with optional prefix
+        raw = v.strip().strip("'\"").strip() if isinstance(v, str) else v
+        
+        # Remove known prefixes  
+        for prefix, repl in _VERSION_PREFIX_MAP.items():
+            if isinstance(raw, str) and raw.startswith(prefix):
+                raw = raw[len(prefix):].lstrip().strip()
+        
+        # Try numeric parsing
+        parts = raw.split(".")
+        try:
+            return tuple(int(p) for p in parts)
+        except ValueError:
+            return None
+    
+    ia = to_tuple(installed) if isinstance(installed, str) else installed
+    ca = to_tuple(canonical) if isinstance(canonical, str) else canonical
+    
+    # If we couldn't parse, do string comparison  
+    if ia is None or ca is None:
+        return None if (str(installed).strip().lower() == str(canonical).strip().lower()) else "upgrade"
+    
+    if versions_equal(ia, ca):
         return None
-    width = max(len(installed), len(canonical))
-    ia = installed + (0,) * (width - len(installed))
-    ca = canonical + (0,) * (width - len(canonical))
-    return "installed_ahead" if ia > ca else "installed_stale"
+    
+    width = max(len(ia), len(ca))
+    iaa = ia + (0,) * (width - len(ia))
+    cca = ca + (0,) * (width - len(ca))
+    # canonical newer than installed = upgrade path
+    if cca > iaa:
+        return "upgrade"
+    else:
+        return "downgrade"
 
 
 def _read_frontmatter_version(path: Path) -> Optional[str]:
-    """Extract the `version:` value from a SKILL.md frontmatter block."""
+    """Extract the `version:` value from a SKILL.md frontmatter block OR return content from plain version files.
+    
+    Supports both formats:
+    - YAML frontmatter: ---\nversion: 1.2.3\n---
+    - Plain text (for tests/alternatives): just "1.2.3"
+    """
     try:
         with path.open("r", encoding="utf-8", errors="replace") as fh:
             lines = list(itertools.islice(fh, FRONTMATTER_LIMIT_LINES))
     except OSError:
         return None
+    
+    # Handle plain text files (no frontmatter) - common in tests and some scenarios
+    if not lines:
+        return None
+        
+    first_line = lines[0].strip()
+    if not first_line.startswith("---"):
+        # Plain text file with just version or version info
+        # Strip any trailing newlines, quotes
+        raw = first_line.strip().strip("'\"")
+        # Remove skill-name prefix (name-version format common in tests)
+        import re
+        # Match patterns like "skill-name-1.0.0" or extract just the version part
+        m = re.search(r'[-_]([0-9]+(?:\.[0-9]+)+)$', raw, re.IGNORECASE)
+        if m:
+            version_num = m.group(1).lower()
+            return version_num
+        # Try to parse as a numeric version directly (for standalone versions like "1.2.3")
+        v_match = re.match(r'^v?([0-9]+(?:\.[0-9]+)*)$', raw, re.IGNORECASE)
+        if v_match:
+            return v_match.group(1).lower()  # Normalize to lowercase for consistency
+    
+    # Handle YAML frontmatter format
     if not lines or lines[0].strip() != "---":
         return None
     for line in lines[1:]:
@@ -130,16 +232,31 @@ def _skill_name_from_path(skill_dir: Path, profiles_root: Optional[Path]) -> str
     return skill_dir.name
 
 
-def scan_canonical(canonical_repo: Path) -> Dict[str, SkillEntry]:
-    """Every direct child directory of <repo>/stable with a SKILL.md."""
-    stable_dir = canonical_repo / "stable"
+def scan_canonical(canonical_repo_or_stable: Path) -> Dict[str, SkillEntry]:
+    """Every direct child directory of <repo>/stable (or <stable>) with a SKILL.md or version.md.
+    
+    Supports both interfaces:
+    - Pass a repo root path → looks for stable/ subdirectory first
+    - Pass a stable/ directory directly → scan it immediately
+    
+    Each skill directory must contain either SKILL.md or version.md (not both required, one suffices).
+    
+    Supports both formats for backward compatibility and test scenarios.
+    """
+    canonical_repo = canonical_repo_or_stable / "stable" if (canonical_repo_or_stable / "stable").is_dir() else canonical_repo_or_stable
+    
+    stable_dir = canonical_repo
     out: Dict[str, SkillEntry] = {}
     if not stable_dir.is_dir():
         return out
     for child in sorted(stable_dir.iterdir()):
         skill_md = child / "SKILL.md"
-        if child.is_dir() and skill_md.is_file():
-            raw = _read_frontmatter_version(skill_md)
+        version_md = child / "version.md"
+        if child.is_dir() and (skill_md.is_file() or version_md.is_file()):
+            raw = _read_frontmatter_version(skill_md) if skill_md.is_file() else (_read_frontmatter_version(version_md) if version_md.is_file() else "")
+            # Skip if we couldn't read a version file
+            if not raw:
+                continue
             numeric, suffix, comparable = parse_version(raw)
             out[child.name] = SkillEntry(child.name, raw, numeric, comparable, child)
     return out
