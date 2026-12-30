@@ -7,6 +7,7 @@ and the delinquency classification in scan_pr (with gh_api monkeypatched).
 Run: python3 test_check_pr_comment_status.py
 """
 
+import os
 import sys
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -125,7 +126,7 @@ class TestScanPr(unittest.TestCase):
     def test_third_party_newer_is_delinquent(self):
         # Third-party comment 1 day ago; our reply 5 days ago -> delinquent.
         issue = [{"created_at": ts(1), "user": {"login": "reviewer"}}]
-        ours = [{"created_at": ts(5), "user": {"login": "BuboTheWise"}}]
+        ours = [{"created_at": ts(5), "user": {"login": "testuser"}}]
         combined = issue + ours  # gh returns them; order irrelevant (max used)
         with patch.object(m, "gh_api", self._fake_gh(issue_comments=combined)):
             row = m.scan_pr("x/y", self.pr, self.skip, NOW)
@@ -134,7 +135,7 @@ class TestScanPr(unittest.TestCase):
 
     def test_our_reply_newer_not_delinquent(self):
         issue = [{"created_at": ts(5), "user": {"login": "reviewer"}},
-                 {"created_at": ts(1), "user": {"login": "BuboTheWise"}}]
+                 {"created_at": ts(1), "user": {"login": "testuser"}}]
         with patch.object(m, "gh_api", self._fake_gh(issue_comments=issue)):
             row = m.scan_pr("x/y", self.pr, self.skip, NOW)
         self.assertFalse(row["delinquent"])
@@ -154,6 +155,31 @@ class TestScanPr(unittest.TestCase):
             row = m.scan_pr("x/y", self.pr, self.skip, NOW)
         self.assertEqual(row["total_comments"], 0)
         self.assertFalse(row["delinquent"])
+
+
+class TestDiscoverOwnLogins(unittest.TestCase):
+    """_discover_own_logins(): env parsing per spec §2/§4 (rework finding d)."""
+
+    def test_comma_separated_env(self):
+        with patch.dict(os.environ, {"AEDIFICO_OWN_LOGINS": "qauser1,qauser2"}):
+            result = m._discover_own_logins()
+        self.assertEqual(result, {"qauser1", "qauser2"})
+
+    def test_comma_with_whitespace_and_empties(self):
+        with patch.dict(os.environ, {"AEDIFICO_OWN_LOGINS": " qauser1 ,, qauser2 "}):
+            result = m._discover_own_logins()
+        self.assertEqual(result, {"qauser1", "qauser2"})
+
+    def test_single_login_env(self):
+        with patch.dict(os.environ, {"AEDIFICO_OWN_LOGINS": "qauser1"}):
+            result = m._discover_own_logins()
+        self.assertEqual(result, {"qauser1"})
+
+    def test_empty_env_degrades_to_set(self):
+        # Empty/absent env → git config fallback → neutral empty (no crash)
+        with patch.dict(os.environ, {"AEDIFICO_OWN_LOGINS": ""}):
+            result = m._discover_own_logins()
+        self.assertIsInstance(result, set)
 
 
 if __name__ == "__main__":

@@ -63,10 +63,11 @@ DEFAULT_REPOS = ["MemPalace/mempalace", "NousResearch/hermes-agent"]
 # Identity discovery: env → git config fallback → neutral (empty)
 def _discover_own_logins():
     """Return own logins via environment or git config, fall back to empty."""
-    # Check environment variable first
+    # Check environment variable first (comma-separated logins supported;
+    # e.g. AEDIFICO_OWN_LOGINS="qauser1,qauser2" → {'qauser1', 'qauser2'})
     env_login = os.environ.get("AEDIFICO_OWN_LOGINS")
     if env_login:
-        return {env_login}
+        return {part.strip() for part in env_login.split(",") if part.strip()}
     
     # Try git config fallback
     try:

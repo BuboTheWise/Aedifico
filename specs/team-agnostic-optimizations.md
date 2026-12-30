@@ -52,6 +52,10 @@ Discovery chain, first match wins:
 4. Neutral degradation: feature degrades gracefully (e.g., no own-comment filtering) rather than
   filtering for a wrong hardcoded identity.
 
+Env var roles (clarified): `AEDIFICO_OWN_LOGINS` feeds GitHub-login filtering
+(check_pr_comment_status, github_sweeper, pr_monitor); `AEDIFICO_OWN_EMAIL` feeds delivery
+From/To addresses only (dev_work_report) — an intentional exception, not a naming inconsistency.
+
 Hardcoded `bubothewise` / `bubo.the.wise@gmail.com` removed from all tracked functional code paths
 (`*.py`, `*.sh`, shipped config defaults). Deployment-specific values live in untracked local config.
 

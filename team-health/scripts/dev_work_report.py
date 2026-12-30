@@ -1024,7 +1024,10 @@ def main() -> int:
         import subprocess
         subject = f"[DWR] dev work report {now_iso[:10]} (window={args.window})"
         
-        # Identity discovery chain for From/To emails
+        # Identity discovery chain for From/To emails.
+        # EXCEPTION (documented, spec §2): delivery needs email addresses, not
+        # GitHub logins — this script reads AEDIFICO_OWN_EMAIL deliberately;
+        # login-filtering consumers read AEDIFICO_OWN_LOGINS instead.
         env_email = os.environ.get("AEDIFICO_OWN_EMAIL")
         if not env_email:
             # Try git config fallback to user.email

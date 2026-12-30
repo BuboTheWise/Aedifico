@@ -34,10 +34,12 @@ def load_repos():
 def get_skip_authors():
     """Return the skip_authors list from config, falling back to env → git config."""
     import os
-    # Discovery chain: explicit env → team config → neutral empty set
-    env_login = os.environ.get("AEDIFICO_OWN_EMAIL")
-    if env_login:
-        return [env_login]
+    # Discovery chain: explicit env → team config → neutral empty set.
+    # AEDIFICO_OWN_LOGINS (not ..._EMAIL): skip list is compared against GitHub
+    # user logins; comma-separated values supported (spec §2/§4).
+    env_logins = os.environ.get("AEDIFICO_OWN_LOGINS")
+    if env_logins:
+        return [p.strip() for p in env_logins.split(",") if p.strip()]
     try:
         if CONFIG_PATH.exists():
             with open(CONFIG_PATH) as f:
