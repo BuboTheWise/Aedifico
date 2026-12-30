@@ -1,5 +1,7 @@
 # Spec: Worker Self-Healing — Crash-Loop Detection & Bounded Auto-Reclaim
 
+**Review:** See [self-healing-review.md](self-healing-review.md) for proposed corrections to resolve before enabling automatic writes.
+
 **Type:** spec
 **Author:** nyarlathotep (orchestrator)
 **Date:** 2026-12-30
