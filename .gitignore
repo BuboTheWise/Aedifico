@@ -20,3 +20,6 @@ aedifico-report-*.md
 
 # Multi-horizon cadence state (untracked runtime state — multi_horizon.py)
 team-health/evidence/cadence.json
+
+# Heartbeat down-list gate output (untracked runtime state — check_heartbeat.py)
+team-health/state/
