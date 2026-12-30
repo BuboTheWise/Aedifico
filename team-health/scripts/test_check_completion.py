@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from check_completion import (
     INFRA_FLAKY_OUTCOMES, CONTENT_ISSUE_OUTCOMES, SUCCESS_OUTCOMES, REWORK_OUTCOMES,
-    classify_rate, build_evidence, analyze_task
+    classify_rate, build_evidence, analyze_task, fetch_window, connect
 )
 
 
@@ -338,6 +338,67 @@ def test_give_up_outcome():
     print("✓ test_give_up_outcome passed")
 
 
+def _make_board_db(path, tasks):
+    """Create a minimal kanban-shaped DB with the given (id, title, assignee, completed_at) rows."""
+    import sqlite3
+    con = sqlite3.connect(path)
+    con.execute("CREATE TABLE tasks (id INTEGER PRIMARY KEY, title TEXT, "
+                "assignee TEXT, status TEXT, completed_at TEXT)")
+    con.execute("CREATE TABLE task_runs (task_id INTEGER, outcome TEXT, error TEXT, started_at TEXT)")
+    con.execute("CREATE TABLE task_events (task_id INTEGER, kind TEXT, payload TEXT, created_at TEXT)")
+    con.executemany(
+        "INSERT INTO tasks (id, title, assignee, status, completed_at) VALUES (?, ?, ?, 'done', ?)",
+        tasks)
+    con.commit()
+    con.close()
+
+
+def test_fetch_window_profile_scoped():
+    """Regression (t_df170a72): two interleaved profiles in one window —
+    profile A's window/evidence must contain ONLY A's tasks."""
+    import tempfile
+    tasks = [(i, f"task {i}", "alpha" if i % 2 else "beta",
+              f"2026-12-{10 + i:02d}T00:00:00Z") for i in range(1, 11)]
+    with tempfile.TemporaryDirectory() as td:
+        db = Path(td) / "kanban.db"
+        _make_board_db(db, tasks)
+        con = connect(db)
+        win_a = fetch_window(con, 20, "alpha")
+        win_b = fetch_window(con, 20, "beta")
+        con.close()
+    assert len(win_a) == 5 and len(win_b) == 5
+    assert all(t["assignee"] == "alpha" for t in win_a)
+    assert all(t["assignee"] == "beta" for t in win_b)
+    # Most-recent-first ordering preserved within the scoped window.
+    assert win_a[0]["completed_at"] >= win_a[-1]["completed_at"]
+    # Profile A's evidence carries only A's tasks.
+    analyzed = [{"id": t["id"], "title": t["title"], "assignee": t["assignee"],
+                 "clean": True, "blocked_events": 0, "runs": [], "rework_runs": []}
+                for t in win_a]
+    evidence = build_evidence("alpha", Path("/fake/db.sqlite"), analyzed,
+                              20, 10, "2026-12-30T00:00:00Z")
+    assert all(t["assignee"] == "alpha" for t in evidence["_evidence"]["tasks"])
+    assert len(evidence["_evidence"]["tasks"]) == 5
+    print("✓ test_fetch_window_profile_scoped passed")
+
+
+def test_no_data_verdict_below_min_tasks():
+    """Regression (t_df170a72): a profile with only 5 done tasks gets a
+    'no-data' verdict — a data gap, not YELLOW/RED failure."""
+    analyzed = [{"id": i, "title": f"t{i}", "assignee": "solo",
+                 "clean": True, "blocked_events": 0, "runs": [], "rework_runs": []}
+                for i in range(1, 6)]
+    evidence = build_evidence("solo", Path("/fake/db.sqlite"), analyzed,
+                              20, 10, "2026-12-30T00:00:00Z")
+    assert evidence["result"]["status"] == "no-data"
+    assert "no tasks in window" in evidence["result"]["details"]
+    # And the empty-window case is also no-data, never a failure verdict.
+    evidence0 = build_evidence("solo", Path("/fake/db.sqlite"), [],
+                               20, 10, "2026-12-30T00:00:00Z")
+    assert evidence0["result"]["status"] == "no-data"
+    print("✓ test_no_data_verdict_below_min_tasks passed")
+
+
 if __name__ == "__main__":
     test_outcome_sets()
     test_classify_rate()
@@ -349,4 +410,6 @@ if __name__ == "__main__":
     test_evidence_schema_preservation()
     test_edge_cases()
     test_give_up_outcome()
+    test_fetch_window_profile_scoped()
+    test_no_data_verdict_below_min_tasks()
     print("\n✅ All tests passed!")

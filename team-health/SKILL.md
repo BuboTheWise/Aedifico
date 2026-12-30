@@ -228,6 +228,7 @@ python3 team-health/scripts/check_completion.py --limit 50 --kanban-db <path>
 - **GREEN** — completion rate > 80%.
 - **YELLOW** — 60–80% rate, OR fewer than 10 tasks in the window (insufficient data).
 - **RED** — < 60% rate.
+- Window is profile-scoped (assignee filter). 'no-data' means that profile has no recent completions; not a failure.
 
 **Documented misses (phase gate, live evidence from 2026-11-22 run, `evidence/completion-run-20261122.json`):**
 - **False positive — gpu-host:** t_caa89f9b ("wing_isolation: accept `{PROFILE}_{CATEGORY}` as NATIVE for owning profile") shows ONE `completed` run and zero blocked events — a clean completion by this measure — yet issue #304 still required two later [FIX] tasks (t_f360c2e8, t_468a6223, "Fix wing_isolation flags owning-profile wings as foreign") because the delivered code was wrong. Same pattern: t_448d9258 (qa+merge #306, clean) was followed by t_b794de90 ("#308 follow-up: platform guards for 2 Windows test artifacts"). **Miss → reading rule:** a clean run history proves the *gate* passed, not that the *work* was right; a green rate must be read alongside the follow-up-fix density on the same issues (the per-task breakdown in `_evidence.tasks` makes the clean set auditable).

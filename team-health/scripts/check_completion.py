@@ -26,10 +26,15 @@ input; auto-correction for low-rate trends = comment/new card, not an edit).
 
 Verdict (matches health-rules.json "task-completion-rate")
 ----------------------------------------------------------
-  YELLOW  fewer than --min-tasks (default 10) tasks in window — insufficient data
-  GREEN   completion rate > 80%
+  no-data  profile-scoped window has fewer than --min-tasks (default 10)
+           tasks — a data gap, NOT a failure (no action card, no breaker tick)
   YELLOW  completion rate 60-80% (inclusive)
+  GREEN   completion rate > 80%
   RED     completion rate < 60%
+
+The window is profile-scoped: fetch_window() filters t.assignee to the
+resolved --profile, so a profile is never booked with another profile's
+rework (t_df170a72).
 
 Documented misses (phase-gate, see evidence + health-rules.json)
 ----------------------------------------------------------------
@@ -122,14 +127,25 @@ def connect(db_path: Path) -> sqlite3.Connection:
     return con
 
 
-def fetch_window(con: sqlite3.Connection, limit: int) -> list[dict]:
-    """Last N completed (status='done') tasks, most recent first."""
+def fetch_window(con: sqlite3.Connection, limit: int,
+                 assignee: str | None = None) -> list[dict]:
+    """Last N completed (status='done') tasks for ONE assignee, most recent first.
+
+    The window is profile-scoped: when ``assignee`` is given, only that
+    assignee's completed tasks are booked (a profile must never inherit other
+    profiles' rework — see t_df170a72). ``assignee=None`` keeps the legacy
+    board-wide selection.
+    """
+    sql = ("SELECT id, title, assignee, completed_at FROM tasks t "
+           "WHERE t.status='done' AND t.completed_at IS NOT NULL ")
+    params: list = []
+    if assignee:
+        sql += "AND t.assignee = ? "
+        params.append(assignee)
+    sql += "ORDER BY t.completed_at DESC, t.id DESC LIMIT ?"
+    params.append(limit)
     tasks = []
-    for r in con.execute(
-        "SELECT id, title, assignee, completed_at FROM tasks "
-        "WHERE status='done' AND completed_at IS NOT NULL "
-        "ORDER BY completed_at DESC, id DESC LIMIT ?", (limit,)
-    ):
+    for r in con.execute(sql, params):
         tasks.append({
             "id": r["id"],
             "title": r["title"],
@@ -224,6 +240,12 @@ def build_evidence(profile: str, db_path: Path, analyzed: list[dict],
     rework_tasks = total - clean
     rate = round(clean / total * 100.0, 1) if total else 0.0
     status, reason = classify_rate(rate, total, min_tasks)
+    if total < min_tasks:
+        # Profile-scoped window is below the minimum sample: a data gap, not a
+        # failure verdict (t_df170a72). No action card, no breaker tick.
+        status = "no-data"
+        reason = ("no tasks in window (profile-scoped): fewer than "
+                  f"{min_tasks} completed task(s); not a failure verdict")
 
     if total == 0:
         details = "no completed tasks found in the board window — nothing to measure."
@@ -300,8 +322,12 @@ def main() -> int:
         print(f"[check_completion] cannot read kanban DB: {exc}", file=sys.stderr)
         return 1
 
+    # Profile-scoped window: resolve alias -> real profile (fallback: raw name),
+    # then filter the window by assignee so a profile never books another
+    # profile's rework (t_df170a72).
+    resolved_profile = _profile(args.profile)
     try:
-        window = fetch_window(con, args.limit)
+        window = fetch_window(con, args.limit, resolved_profile)
         analyzed = [analyze_task(con, t) for t in window]
     except sqlite3.Error as exc:
         print(f"[check_completion] query failed: {exc}", file=sys.stderr)
@@ -309,7 +335,9 @@ def main() -> int:
     finally:
         con.close()
 
-    evidence = build_evidence(args.profile, db_path, analyzed,
+    no_data = len(analyzed) < args.min_tasks
+
+    evidence = build_evidence(resolved_profile, db_path, analyzed,
                               args.limit, args.min_tasks, now)
 
     if args.evidence_out:
@@ -330,14 +358,22 @@ def main() -> int:
     # run the per-key circuit breaker, then write a delivery row to the shared
     # board. Best-effort — a board failure never changes this check's output
     # or exit code (evidence-file output is unchanged; AC "no regression").
-    try:
-        import evidence_delivery
-        evidence_delivery.report(evidence, evidence_file=str(out),
-                                 kanban_db=args.kanban_db,
-                                 no_board=args.no_board, dry_run=args.dry_run)
-    except Exception as exc:
-        if not args.no_board:
-            print(f"[delivery] {exc}", file=sys.stderr)
+    # A no-data verdict (profile-scoped window below --min-tasks) is a data
+    # gap, not a failure: it must NOT tick the breaker or spawn an action card.
+    if no_data:
+        print(f"[check_completion] no-data: no tasks in window for profile "
+              f"'{resolved_profile}' (< {args.min_tasks} completions) — "
+              f"skipping delivery (no action card, no breaker tick)",
+              file=sys.stderr)
+    else:
+        try:
+            import evidence_delivery
+            evidence_delivery.report(evidence, evidence_file=str(out),
+                                     kanban_db=args.kanban_db,
+                                     no_board=args.no_board, dry_run=args.dry_run)
+        except Exception as exc:
+            if not args.no_board:
+                print(f"[delivery] {exc}", file=sys.stderr)
     return 0
 
 
