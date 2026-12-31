@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.43
+version: 0.1.44
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -217,6 +217,40 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 **Loop detection:** if you make 3+ tool calls returning identical results, STOP and reassess. Identical outputs from repeated calls means either: (a) the information doesn't change so keep acting on what you have, or (b) you're chasing a pattern that isn't getting solved by this approach. In either case, continue — do not keep asking the same question expecting different answers.
 
 **No stale kanban_list results:** `kanban_list` returns cached state at call time. If it lists tasks as ready/running and you're about to create new work in that area, re-verify by inspecting the board state inline or the referenced task contents — do not act on a kanban_list result without confirming it covers your intent.
+
+## QA Probe Authoring Environment Contract (v0.1.44)
+
+**A probe must fail on findings, never on environment.** Every QA probe spec states its environment assumptions in the body as *executable verification commands*, plus an explicit clone/fetch policy wherever it references git history. An unstated environment assumption is a **probe-authoring defect**: if the spec does not carry the verification command, the worker `kanban_block`s (kind=capability) and names the missing piece — it never silently assumes; if the spec does carry it, the worker runs it and PASS/FAILs the finding on the evidence. Run the pre-dispatch checklist in [`references/probe-authoring-checklist.md`](references/probe-authoring-checklist.md) before any probe card is dispatched; QA re-runs it as a gate.
+
+### Pattern 1 — Scheduler: never assume system cron
+
+Headless workers have **no `crontab` and no `/etc/cron.d`** — that absence is expected, not a missing capability. The sanctioned scheduler is **Hermes cron** (profile-scoped, registered on the orchestrator profile). A probe that asserts a job's existence or schedule must verify with `hermes cron list` — never `crontab -l`, never a grep of `/etc/cron.d` — and must record job name, schedule, resolved human time, and timezone as evidence, cross-checked against the `team-cron-registry` skill mandate (the registry is the single source of truth for which jobs must exist, where, and under what responsibility).
+
+Verification commands (state in the spec body):
+
+```bash
+hermes cron list                 # current profile
+hermes cron list --all           # or name the target profile explicitly
+```
+
+Anchor: t_12f77fa9 (bubo) — 3× blocked on `crontab` and `/etc/cron.d` "not found"; the real job `skill-drift-watchdog` (`15 3 * * *`, America/Los_Angeles) lives on the orchestrator profile's Hermes cron.
+
+### Pattern 2 — Clone depth: never assume a full clone
+
+Workers shallow-clone (`git clone` with a depth limit), which truncates history older than that depth: an older evidence commit is then "not found" even though it is on origin/main. A probe that references a specific commit (evidence commit, baseline SHA) must state its **clone/fetch policy in the body** before any `git show` / `git log` / `git diff` against that commit: a full clone (no depth limit), or `git fetch --unshallow origin` / `git fetch origin <sha>` first.
+
+Verification commands (state in the spec body):
+
+```bash
+git clone https://github.com/<owner>/<repo>.git      # full clone, no depth limit
+# — or, in an existing shallow clone, before referencing an older commit:
+git fetch --unshallow origin
+git show <sha>                                        # must succeed before the probe proceeds
+```
+
+Anchor: t_297f1ce4 (bubo) — blocked on "commit 1d1af3b does not exist"; the commit is on origin/main — the worker's shallow clone had truncated it (HEAD 1145c9d was correct all along).
+
+**Why:** both anchor cards were blocked 3× by the same silent assumption — "the worker's environment looks like a normal dev box." That is a probe-authoring defect, and the fix belongs on the spec side: every environment assumption becomes an executable, evidence-producing command in the body, so a probe's PASS/FAIL is always a finding about the system under test — never an accident of which box happened to run it.
 
 ## Runtime Cap Discipline (Timeouts Are Cap Sizing, Not Worker Failure)
 
