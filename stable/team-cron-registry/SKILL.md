@@ -88,7 +88,8 @@ The registry JSON is read by the `daily-project-sweep` cron job (step: cron regi
 
 ## Changelog
 
-### v0.1.14 (2026-12-30)
+### v0.1.15 (2026-12-31)
+- Added missing post-v0.1.14 CHANGELOG entries: `blocked-task-reclaimer` registration (v0.1.14 24b75ac), `fleet-probe-overnight` canonical sync (d227805), and `blocked-task-reclaimer` entry (24b75ac).
 - Registered `blocked-task-reclaimer` watchdog (24b75ac): `*/30 * * * *` America/Los_Angeles, orchestrator, deliver local, no skills — every 30 min, unblocks dependency-blocked tasks (kind NULL/dependency/transient) whose parent tasks are all done; excludes `needs_input` blocks and parentless `gave_up` blocks. Canonical script `stable/team-cron-registry/scripts/reclaim_blocked.py` (2-line exec stager on profiles). **This bump also corrects a version-regression bug:** the skill-drift-watchdog feature (7cfb263) had reset `registry_version` from the 0.1.13 pre-feature baseline down to 0.1.1, and 24b75ac's bump on top only reached 0.1.2 (later 0.1.2+self-heal, f7f1447) — all below the pre-feature baseline. This restores monotonic versioning above the baseline (0.1.14) per drift-prevention rule #1 (version bump + CHANGELOG first), superseding the 0.1.2+self-heal interim marker (that entry's changelog line below is preserved).
 ### v0.1.13 (2026-12-30)
 - Synced `fleet-probe-overnight` to the canonical registry (d227805): the job was installed-only drift — live on the scheduler but missing from `config/registry.json`. Now registered as `30 21-23,0-7 * * *` America/Los_Angeles, orchestrator, deliver local, no skills (overnight fleet-probe scan/verification, `fleet-probe.sh` in no-agent mode, created 2026-12-28). Registry-only change — no live job was modified.
