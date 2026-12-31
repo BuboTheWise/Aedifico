@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.42
+version: 0.1.43
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -298,6 +298,18 @@ Chain shapes are codified in `templates/card-chain-bodies.md` (v0.1.9).
 ## Worker Push Access (approvals.mode)
 
 Hermes default `approvals.mode: smart` + unattended-default-deny BLOCKS `git push` in headless kanban worker sessions ("awaiting push approval per security policy") — nobody is present to approve the prompt, so the unattended deny path resolves it. Worker profiles that push to origin need `approvals.mode: off` (node-2/gpu-host/orchestrator-host already had it; node-1 lacked it — 4 commits stranded 2026-12-26). Fix per profile: `HERMES_HOME=~/.hermes/profiles/<p> hermes config set approvals.mode off`, then read back config.yaml to verify. Credentials are user-level (gh keyring shared across profiles) — when a worker can't push, suspect the approvals config FIRST, not auth. New worker profiles: set approvals.mode at creation.
+
+## Worker crash-loop / stranded-board recovery
+
+Failure chain observed 2026-12-29: provider flakiness (APIConnectionError to backend) → context-compression stalls mid-session → "Context compression is already running for this session" guard rejects every subsequent run on that session → worker runs crash (rc=1) → zombie 'running' tasks pin each profile's single slot (`max_in_progress_per_profile: 1`) → entire ready backlog strands.
+
+Recovery (in order):
+1. `hermes kanban diagnostics` — authoritative detector (stranded_in_ready, repeated_crashes, hallucinated_cards).
+2. `hermes kanban reclaim <task_id> --reason ...` on zombie 'running' tasks — releases claims, dispatcher respawns workers with fresh PIDs/sessions.
+3. Verify: fresh worker_pid in tasks table, heartbeat <2m old, consecutive_failures=0.
+4. Root fix is session hygiene, not card edits: bloated worker sessions (100+ msgs, multi-hundred-K tokens) trigger compression every run; compression that stalls = deadlock. Prune/archive stale worker sessions so runs start small.
+
+Stale `session_turn_leases` rows with dead holder PIDs accumulate in profile state.db; harmless (expired) but a smell — clean via `hermes sessions` rather than SQL surgery.
 
 ## Branch Hygiene
 
