@@ -20,7 +20,7 @@ When a task depends on uncommitted changes in a sibling component or file:
 ### Example pattern
 
 ```bash
-cd ~/Projects/Aletheia && git status --short | grep 'core/probe'
+cd ~/Projects/<project> && git status --short | grep 'core/probe'
 # If probe_fetch has uncommitted changes affecting probe_status output:
 mkdir -p captures/.probe_state  # or wherever expected
 # Write minimal mock that mirrors the expected real format
