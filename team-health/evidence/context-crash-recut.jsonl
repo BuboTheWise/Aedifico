@@ -1,3 +1,5 @@
 {"date": "2026-12-27", "monolith": "t_831c4e06", "chain_ids": ["t_8e946ef1", "t_6b62a166", "t_89e126db"], "assignee": "node-2"}
 {"date": "2026-12-29", "monolith": "t_581cd838", "chain_ids": ["t_e0b31f35", "t_24a56074", "t_7dc40b3a", "t_4a601fdf", "t_b87e2681"], "assignee": "glaux"}
 {"date": "2026-12-29", "monolith": "t_35037459", "chain_ids": ["t_b1a98ded", "t_cd6f5af3", "t_e7e5ba4a", "t_7f791d74", "t_75b7349d", "t_4384dfed", "t_79f362be"], "assignee": "glaux"}
+{"date": "2026-12-31", "monolith": "t_a1942f9a", "chain_ids": ["t_85ee72b6", "t_9a2b1476"], "assignee": "glaux"}
+{"date": "2026-12-31", "monolith": "t_8165afc4", "chain_ids": ["t_236bdad5", "t_6b5991bd", "t_49faf95a"], "assignee": "glaux"}
