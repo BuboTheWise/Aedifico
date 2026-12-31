@@ -1,0 +1,10 @@
+{
+  "id": "card-body-budget",
+  "pattern": "Budget the card body for the weakest model on the fleet, not for your own context window.",
+  "context": "Card bodies over ~4KB kill BC-250-class workers (qwen3.5:9B) before they push; the body is the only context a spawned worker reads at startup. Recurring failure mode FM1 in team-dev-process.",
+  "applicable_scope": ["kanban", "dispatch", "context", "card"],
+  "snippet": "Every card body must stay under 4096 bytes and carry at most one '### Exemplar Snippet' heading. Long context belongs in a spec file or linked artifact the worker can page through, not in the body. Before completing a card, check: wc -c on the body (must be <4096) and grep -c '### Exemplar Snippet' on the body (must be 0 or 1).",
+  "source": "[D] t_21365cc3 rule 3 (card-body convention) + team-dev-process FM1 context-death anchors",
+  "status": "seed",
+  "created": "2026-12-31"
+}

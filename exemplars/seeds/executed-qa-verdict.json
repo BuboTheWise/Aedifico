@@ -1,0 +1,10 @@
+{
+  "id": "executed-qa-verdict",
+  "pattern": "A PASS/FAIL verdict must paste an executed check of the changed path that fails on the pre-fix code.",
+  "context": "The executed-QA gate exists because a passing summary is not independent evidence. A verifier that re-reads the same code the implementer wrote and agrees has not verified anything.",
+  "applicable_scope": ["qa", "gate", "review"],
+  "snippet": "For each changed surface, run the check yourself and paste the command plus an output excerpt into the verdict card. The check must fail on the pre-fix code (regression-relevant) or exercise the new path end-to-end. A verdict of PASS with no executed evidence is a process defect — block it and name the missing check.",
+  "source": "sdlc-review 'Executed-QA Gate' + team-dev-process 'Gate & verdict cards' (executed-QA gate, 2026-11-13)",
+  "status": "seed",
+  "created": "2026-12-31"
+}

@@ -1,0 +1,15 @@
+{
+  "id": "branch-hygiene-before-push",
+  "pattern": "Verify merge-base and branch ancestry before merging or force-pushing; fix skills in the canonical repo, not in a profile's live tree.",
+  "context": "Two recurring defect classes: (1) force-pushed branches whose merge base had moved, so the target branch silently carried unrelated commits; (2) skills patched directly inside a profile's live tree, which the next gateway cycle rewrote over.",
+  "applicable_scope": [
+    "git",
+    "dev-process",
+    "skills",
+    "sync"
+  ],
+  "snippet": "Before merge: check merge-base and confirm the target branch is strictly ahead of the working branch, then re-run the test suite from the target-branch checkout. Before force-push: confirm no other worker has commits on the branch you are rewriting. For skill or install fixes: patch the canonical repo copy first, then run the documented reinstall procedure; a profile's live tree is a mirror, not a durable home for skill fixes.",
+  "source": "team-dev-process lessons 'Branch hygiene before push (v0.1.33)' + 'Push approval is a boundary, not a preference' + agent install rule",
+  "status": "seed",
+  "created": "2026-12-31"
+}

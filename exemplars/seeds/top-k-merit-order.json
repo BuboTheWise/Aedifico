@@ -1,0 +1,10 @@
+{
+  "id": "top-k-merit-order",
+  "pattern": "Select by merit with a deterministic tie-break, and enforce the output budget at render time.",
+  "context": "An injection mechanism that emits 'all relevant' exemplars will blow the weakest worker's context budget; one that sorts non-deterministically makes two identical dispatches produce different worker contexts — untestable, unrepeatable.",
+  "applicable_scope": ["dispatch", "retrieval", "tooling"],
+  "snippet": "Rank candidates by explicit merit score (scope-tag match > pattern overlap > context overlap), break ties on a stable id, and cap the count. Enforce the byte budget when rendering, not when scoring: if a candidate does not fit the remaining budget, drop it (or truncate once, visibly) and keep the block total under the limit. The selector can never emit more than the card body can carry.",
+  "source": "exemplars/selector.py design (this task) + [D] t_21365cc3 rule 3 budget + capability-router deterministic move policy",
+  "status": "seed",
+  "created": "2026-12-31"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "fail-visible-never-silent",
+  "pattern": "When a check fails or is uncertain, surface it — block with a reason or route to review; a silent fallback hides defects from the QA gate.",
+  "context": "Card yardstick (t_2af675af body): 'failure/uncertainty → blocked/review, never silent.' The same rule governs every tool in the fleet: a retry that swallows the error, a merge that skips the test, a sync that drops a file without saying so.",
+  "applicable_scope": ["process", "tooling", "kanban"],
+  "snippet": "Every degraded path must leave a trace a human or QA gate can see: stderr warning, block reason, comment, or verdict line. If a step fails and you continue anyway, say what failed, what you used instead, and what the fallback does not cover. 'Ran fine' with an empty error stream and no output is the failure mode this rule exists to catch.",
+  "source": "t_2af675af yardstick + team-dev-process 'QA: A Separate Task' (failures must be routed, not absorbed) + capability-router fail-visible actuator design",
+  "status": "seed",
+  "created": "2026-12-31"
+}

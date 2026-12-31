@@ -1,0 +1,10 @@
+{
+  "id": "canonical-repo-drift",
+  "pattern": "Fold unique content into the canonical copy before re-syncing; verify version and hash parity on every profile after sync.",
+  "context": "Skills drift between the canonical Aedifico repo and per-profile mirrors; a profile that patched its local copy without touching canonical silently regresses at the next sync (the [D] rules only existed in one profile's copy as of this task).",
+  "applicable_scope": ["skills", "sync", "dev-process"],
+  "snippet": "Skills live in the canonical repo (Aedifico stable/); profile copies are mirrors. After patching canonical: (1) sync to every profile that carries the skill (rsync, excluding runtime state); (2) verify by version grep and sha256 parity on every profile; (3) delete stale same-named shadow dirs outside the canonical container. If a profile copy carries content canonical lacks, fold that content into canonical first — canonical must be the superset before re-sync.",
+  "source": "team-dev-process section 'Propagating skill updates to team profiles' (v0.1.36) + canonical-repo-migration reference",
+  "status": "seed",
+  "created": "2026-12-31"
+}

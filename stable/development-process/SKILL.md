@@ -1,7 +1,7 @@
 ---
 name: development-process
 description: 'Atomic card workflow: spec-first, QA gates, git discipline, OPSEC, install-from-GitHub.'
-version: 0.5.11
+version: 0.5.12
 author: BuboTheWise, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -204,7 +204,7 @@ Completion: operational context confirmed (service healthy + correct identity, h
 
 **Phase 2 — Close.** Documentation current. Board state updated. Repository clean and pushed. Session lessons filed to memory. Completion: zero uncommitted work.
 
-**Phase 3 — Improve.** After each session, identify 1–3 concrete improvements. A gap that recurs twice becomes a permanent rule here. Completion: the rule is written and versioned.
+**Phase 3 — Improve.** After each session, identify 1–3 concrete improvements. A gap that recurs twice becomes a permanent rule here. An improvement that is a lesson or mistake a worker will face again is also promoted into the exemplar library (`exemplars/`, see *Few-Shot Dispatch Injection*) — the rule states it; the exemplar shows it, in-context, at the next dispatch. Completion: the rule is written and versioned, and any exemplar-worthy lesson is in the library.
 
 ## Quality Gates (hard)
 
@@ -390,6 +390,89 @@ Mechanical rules (the "no exceptions" hard gates, the bot-to-bot cap, install-so
 - [ ] Code location verified per Rule One (dual-location: code in the git repo, docs in the vault)
 - [ ] Card state is merged-or-park: branch merged, or a named open PR tracking it
 - [ ] OPSEC history purge satisfied (only if this card resolved an OPSEC/PII leak): the leaked token is scrubbed at HEAD, purged from all history via `git filter-repo` (dry-run → backup → apply → force-push), verified zero on origin and across all history, and the leak + resolution (repo, token, commit range, filter-repo command) is recorded on the card or PR
+
+## Taste-Gate Process Rule + Exemplar Feedback Convention (v0.5.12)
+
+### Rule One: Taste Gate — Human Curation Reserved for High-Visibility Output
+
+**When to engage human taste curation:**
+- **Public output** — results that will be published, demoed, or shared externally
+- **Destructive work** — experiments that modify state, delete files, or have side effects on user data
+- **High-visibility output** — content that represents the agent's capability to humans or customers
+
+**Autonomous zone:**
+- Routine development tasks (code generation within spec, unit tests, internal refactors)
+- Internal tooling and utility functions
+- Work with clearly bounded scope and no external audience
+
+**Gate protocol:**
+1. **Classify the task at decomposition.** Every card must declare its visibility level in the Objective field: `public`, `internal`, or `routine`.
+2. **Autonomous default.** `internal` and `routine` cards execute autonomously — no human gate required.
+3. **Taste-gate trigger.** Only `public` cards route to human review before completion. The worker implements fully but pauses `kanban_complete` until taste verification lands on the card body.
+4. **Evidence of curation.** Human reviewer pastes a brief note confirming the output meets quality standards, or provides specific edits that the worker must incorporate as a new `FIX` card.
+
+**Rationale:** Human time is scarce. Reserve it for work that matters publicly; let machines handle the mundane. This prevents burnout and focuses human attention on what actually needs judgment.
+
+### Rule Two: Exemplar Feedback Loop — Taste-Gated Outputs Become Library Entries
+
+When a taste-gated `public` card completes with human feedback:
+
+1. **Extract exemplar snippet.** From the human's review note or any improvement made, extract one canonical pattern or insight — not the full comment — that could generalize to other cards. Keep it concise (<4KB).
+2. **Format as exemplar entry.** Wrap the snippet in the exemplar library schema (JSON key-value pair) with fields: `pattern`, `context`, `applicable_scope` (full contract in `exemplars/schema.json`). Example:
+   ```json
+   {
+     "pattern": "Validate public output against taste criteria before completion",
+     "context": "Taste-gated cards pause for human review on visibility classification",
+     "applicable_scope": ["public", "high-visibility"]
+   }
+   ```
+3. **Register in exemplar library.** Append to the exemplar library maintained at `exemplars/` (seeds for static, `pointers.json` registry for dynamic). The entry becomes part of few-shot injection material for future dispatches. One mechanism — the curation pipeline writes here and the dispatch injection reads from here; there is no parallel store.
+
+**Why this closes the loop:** Human taste doesn't just gate — it teaches. Every curated judgment becomes training data. The exemplar library grows organically from real human experience, not synthetic examples. This is how the A+B+D cycle completes: D (taste-gate) → B (exemplar curation) → A (injection) → back to better decisions.
+
+### Rule Three: Card-Body Convention — One Canonical Exemplar Snippet Per Card
+
+**Budget constraint:** Every card body must be **under 4KB (4096 bytes)**. The body is what the worker reads immediately on startup; anything larger risks context overflow in weaker models.
+
+**Content requirement:** If a card has an exemplar snippet (from Rule Two), it goes into the card body as a single entry — not multiple paragraphs. The format is embedded inline:
+
+```markdown
+### Exemplar Snippet
+
+[<4KB of canonical pattern text from human feedback>]
+```
+
+**No multi-paragraph exemplars.** One snippet per card, not several. If feedback yields three insights, the best single generalizable pattern wins — or split into multiple cards, each carrying one exemplar.
+
+**Verification step:** Before `kanban_complete`, run:
+```bash
+echo "$CARD_BODY" | wc -c  # must be <4096
+grep -c "### Exemplar Snippet" <<< "$CARD_BODY"  # count must be 0 or 1
+```
+
+**Rationale:** Context windows of weaker models fill up fast. A 40KB body is already a substantial fraction of a BC-250-class worker's window before any work begins. One exemplar per card ensures the worker gets focused, actionable feedback — not a wall of text. This budget discipline prevents context death mid-execution (the FM1 failure mode).
+
+## Few-Shot Dispatch Injection (v0.5.12)
+
+**Show, don't tell.** At dispatch, a worker's context should carry the one or two exemplars most relevant to the card — a curated pattern, not a fresh prose rule. Zero-shot workers re-learn what the fleet already learned; few-shot workers inherit it.
+
+**Mechanism** (repo `exemplars/`, spec `specs/exemplar-few-shot-dispatch.md`):
+
+- **Static layer** — `exemplars/seeds/*.json`: exemplars promoted from existing skill lessons/mistakes and from taste-gated feedback (Rule Two above). No network, BC-250-class safe.
+- **Dynamic layer** — `exemplars/pointers.json` registry; each pointer is retrieved live via `memchorus-recall retrieve <key>` at dispatch time. The curation pipeline ([B] card t_ec6daabb) is the writer; this section is the reader. One mechanism, no parallel store.
+- **Selection** — merit-ranked (scope-tag match > pattern overlap > context overlap), deterministic tie-break, top-k (default 3).
+- **Rendering** — one `### Exemplar Snippet` heading, ≤4096 bytes total, budget enforced at render time (drop/truncate recorded in stats). Rule Three applies.
+- **Validation** — every retrieved body passes the envelope-artifact guard (2+ of `skill_dir`, `readiness_status`, `usage_hint`, `related_skills`, `setup_needed` ⇒ reject). Rejections and dynamic failures are **visible** (stderr or JSON report), never silent — a 76KB config dump must not leak into a worker's context.
+
+**Dispatch rule (hard):** Before a worker is spawned for a card, run:
+
+```bash
+python -m exemplars.inject --title "<card title>" --body "<card body>"
+```
+
+Paste the emitted block (if exit 0) into the card body under `### Exemplar Snippet` before the card is dispatched. Exit 3 (no match) is a valid outcome — record it, dispatch zero-shot. Exit 1 (library error) is a dispatch blocker: fix the library or park the card, do not dispatch blind.
+
+**Why:** the card body is the only context a spawned worker reads at startup. An exemplar in that block is guaranteed to be seen; a lesson in a skill file the worker may never load is not. The fleet's accumulated corrections are the cheapest context improvement available — using them at dispatch is not optional for cards whose defect class has a matching exemplar.
 
 ## Verification
 

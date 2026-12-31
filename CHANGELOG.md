@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.13 — 2026-12-31
+
+**Exemplar library + few-shot dispatch injection (A, epic t_9d8e3b86)**
+- New `exemplars/` package (BC-250-class: stdlib only): `schema.json` (exemplar entry contract, field-aligned with the [D] v0.5.12 convention so the [B] correction-curation pipeline feeds it with zero translation), `selector.py` (merit-ranked deterministic top-k selection, render-time 4096-byte budget with one `### Exemplar Snippet` heading, envelope-artifact guard mirroring the MemChorus PR #380 consumer-side fix), `inject.py` (dispatch CLI: `python -m exemplars.inject --title …`, static seeds + dynamic `memchorus-recall retrieve` pointers, failures visible, exit 0/3/1 contract), `seeds/` (8 exemplars promoted from existing skill lessons/mistakes, each ≤4KB with provenance), `pointers.json` (dynamic registry; [B] t_ec6daabb writes, dispatch reads — one mechanism).
+- `development-process` 0.5.11 → 0.5.12: folded in the taste-gate rules (taste gate, exemplar feedback loop, card-body convention — previously profile-copy only) and new *Few-Shot Dispatch Injection* section (dispatch rule, selection/rendering/validation contract); Phase 3 (Improve) now routes exemplar-worthy lessons into the library.
+- `team-dev-process` 0.1.42 → 0.1.43: Card Discipline gains the few-shot dispatch injection rule (run `exemplars.inject` at card authoring, paste the block within the 4KB budget, exit-code contract).
+- New `tests/test_exemplars.py` (17 hermetic tests: seed validity, selection determinism, budget/heading enforcement, envelope rejection, CLI end-to-end with a shimmed memchorus-recall — no network) and `specs/exemplar-few-shot-dispatch.md`.
+- Live verification: dynamic pointer `learning-182c15a743dc3cef` retrieved the pre-fix 76,181-char skill_view envelope → rejected with visible warning → static layer emitted → exit 0 (re-verify after PR #380 merges + reinstalls).
+
 ## 0.4.12 — 2026-12-29
 
 **Blocked-task reclaimer watchdog (board self-healing: no more satisfied-dependency stalls)**

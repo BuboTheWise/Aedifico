@@ -1,0 +1,12 @@
+{
+  "description": "Dynamic exemplar pointer registry. The correction-curation pipeline ([B], t_ec6daabb) appends an entry here when it files an exemplar into the MemChorus palace; inject.py retrieves each key live via `memchorus-recall retrieve <key>` and validates the body (envelope guard + budget) before injection. One mechanism, no parallel store: palace write + registry entry = library feed.",
+  "pointers": [
+    {
+      "key": "learning-182c15a743dc3cef",
+      "pattern": "memchorus-recall retrieve returns the stored memory, not a tool-result envelope",
+      "context": "Live pointer used to verify the dynamic path end-to-end (card t_2af675af acceptance 3). Pre-fix installs (before MemChorus PR #380 merges + reinstalls) return the 76KB skill_view envelope for this key, which the consumer-side guard must reject.",
+      "applicable_scope": ["memchorus", "memory", "retrieval"],
+      "created": "2026-12-31"
+    }
+  ]
+}

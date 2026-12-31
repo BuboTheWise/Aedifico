@@ -1,0 +1,10 @@
+{
+  "id": "ctx-death-anchors",
+  "pattern": "Anchor the goal and key identifiers durably before long work, and re-verify them after any context compaction.",
+  "context": "Weak models lose the goal, task id, and file paths when the context window compresses; the work then drifts. Edification (2026-12-17) found context death the top failure class on the BC-250-class fleet.",
+  "applicable_scope": ["dev-process", "kanban", "context", "long-task"],
+  "snippet": "Before long work, write the goal, task id, branch, and file paths into a durable note (card body, spec, or scratch file) and re-read it after any context compaction. Verify anchors against the board and the repo, never against memory. A worker that cannot name the task id, the branch, and the target files after a compaction has lost the task — stop and re-anchor before writing more code.",
+  "source": "team-dev-process lesson 'Context death anchors (v0.1.28)' + edification 2026-12-17 finding (edification/edification-2026-12-17.md)",
+  "status": "seed",
+  "created": "2026-12-31"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "memchorus-retrieve-envelope",
+  "pattern": "Validate what memchorus-recall retrieve returns — an envelope is an artifact, not the memory.",
+  "context": "The [C] defect (t_bc380424, MemChorus PR #380): the auto-capture path stored a raw ~76KB skill_view JSON envelope as the memory body for learning-*/mistake-* pointer keys, so retrieve returned a config dump instead of the memory. Any consumer of retrieve must guard against it.",
+  "applicable_scope": ["memchorus", "memory", "retrieval", "memory-system"],
+  "snippet": "A retrieved body is an internal artifact when it carries 2+ of the skill_view/tool-result envelope signatures (skill_dir, readiness_status, usage_hint, related_skills, setup_needed), or 1+ such signature while over the injection budget. Reject the artifact, log the rejection visibly, and fall back to the next source — never inject a config dump into a worker's context. Verified guard: exemplars/selector.py is_internal_artifact() + tests/test_exemplars.py.",
+  "source": "[C] t_bc380424 defect + fix (GAP097 _is_internal_artifact extension) + memchorus-drawer-pointer-fix skill 'Interim Fallback' section",
+  "status": "seed",
+  "created": "2026-12-31"
+}
