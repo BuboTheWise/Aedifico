@@ -1,7 +1,7 @@
 ---
 name: team-cron-registry
 description: Canonical registry of team-health cron jobs — placement policy (orchestrator vs all-members) and drift prevention.
-version: 0.1.2+self-heal
+version: 0.1.14
 author: BuboTheWise, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -87,6 +87,13 @@ The registry JSON is read by the `daily-project-sweep` cron job (step: cron regi
 - Cron first-call prompt = system + tool schemas + memory + FULL bodies of every skill in the job's skill list. Profile context is pinned (65K for orchestrator-host); a skill rewrite can push the assembled prompt over and kill every run with "Prompt used X of 65536 ... no room". Keep cron job skill lists minimal (one skill); trim with `hermes cron edit <id> --remove-skill <name>` when a job starts failing on context overflow.
 
 ## Changelog
+
+### v0.1.14 (2026-12-30)
+- Registered `blocked-task-reclaimer` watchdog (24b75ac): `*/30 * * * *` America/Los_Angeles, orchestrator, deliver local, no skills — every 30 min, unblocks dependency-blocked tasks (kind NULL/dependency/transient) whose parent tasks are all done; excludes `needs_input` blocks and parentless `gave_up` blocks. Canonical script `stable/team-cron-registry/scripts/reclaim_blocked.py` (2-line exec stager on profiles). **This bump also corrects a version-regression bug:** the skill-drift-watchdog feature (7cfb263) had reset `registry_version` from the 0.1.13 pre-feature baseline down to 0.1.1, and 24b75ac's bump on top only reached 0.1.2 (later 0.1.2+self-heal, f7f1447) — all below the pre-feature baseline. This restores monotonic versioning above the baseline (0.1.14) per drift-prevention rule #1 (version bump + CHANGELOG first), superseding the 0.1.2+self-heal interim marker (that entry's changelog line below is preserved).
+### v0.1.13 (2026-12-30)
+- Synced `fleet-probe-overnight` to the canonical registry (d227805): the job was installed-only drift — live on the scheduler but missing from `config/registry.json`. Now registered as `30 21-23,0-7 * * *` America/Los_Angeles, orchestrator, deliver local, no skills (overnight fleet-probe scan/verification, `fleet-probe.sh` in no-agent mode, created 2026-12-28). Registry-only change — no live job was modified.
+### v0.1.12 (2026-12-30)
+- Registered `skill-drift-watchdog` (7cfb263): `15 3 * * *` America/Los_Angeles, orchestrator, deliver local, no skills — nightly `team-health/scripts/skill_drift_watchdog.py` scan of installed skill trees across all profiles vs the canonical `stable/` tree (spec `docs/spec-skill-drift-watchdog.md`), writes evidence JSON + Markdown to `team-health/evidence/`. Placement per registry policy rule #1 (shared evidence dir → orchestrator); skills left empty so the assembled cron prompt stays well under the 65K pin.
 
 ### v0.1.11 (2026-12-27)
 - Registered `aedifico-context-crash-recut` (daily 05:00 PST, orchestrator, local delivery, no skills — self-contained prompt; registry 0.1.12). Automatic context-wall re-cut loop per user rule 2026-12-27: 2+ consecutive context-window-full deaths on a card (no blocker, no bug) → orchestrator auto re-cuts into atomic chained cards (card_lint.py gate, QA tail-link, superseded manifest); NO user gate. Also enforces the PR review-remediation class rule (3-card chain: triage/address/verify+reply). Doctrine: team-dev-process v0.1.41.

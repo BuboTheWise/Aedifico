@@ -508,7 +508,8 @@ def run(args: argparse.Namespace) -> int:
     md_lines = [
         "# Skill drift scan", "",
         f"Generated: {report['generated_at']}",
-        f"Canonical tree: `{repo_root}` /stable ({summary['skills_in_canonical']} skills)",
+        f"Canonical tree: `{report['canonical_tree']}` "
+        f"({summary['skills_in_canonical']} skills)",
         f"Profiles scanned: {summary['profiles_scanned']} "
         f"(with drift: {summary['profiles_with_drift']}, clean: {summary['profiles_clean']})",
         "",

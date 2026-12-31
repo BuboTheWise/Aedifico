@@ -171,7 +171,7 @@ When drift is reported:
 | reports drift with version deltas | §5 report schema (`direction`, versions) |
 | resolution procedure documented | §7 (script `--help` epilogue + spec) |
 | cron registered via team-cron-registry convention | §6 (registry.json entry + live job, same commit) |
-| first report produced and committed as evidence | `team-health/evidence/skill-drift-scan-20261228.json` (sanitized sample) |
+| first report produced and committed as evidence | `team-health/evidence/skill-drift-scan-20261229.json` (sanitized sample) |
 | agnostic acceptance gate | §4 |
 | commit+push, clone clean | card workflow; QA verifies against origin |
 
