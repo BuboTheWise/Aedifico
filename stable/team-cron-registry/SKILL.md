@@ -1,7 +1,7 @@
 ---
 name: team-cron-registry
 description: Canonical registry of team-health cron jobs — placement policy (orchestrator vs all-members) and drift prevention.
-version: 0.1.11
+version: 0.1.2+self-heal
 author: BuboTheWise, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -120,7 +120,11 @@ The registry JSON is read by the `daily-project-sweep` cron job (step: cron regi
 - Registered one-shot `pending-discussion-health-sink-pattern` (orchestrator, `once at 2026-12-13 09:00` America/Los_Angeles, deliver inbox, no skills): user-requested discussion opener on the [HEALTH] evidence-sink pattern — state-of-play plus open questions, explicitly no board mutation. One-shot job: retires from the live scheduler after its single run; retire this registry entry when the job drops off the live list at the next sweep. Registered retroactively from the 2026-12-12 nightly sweep drift finding (unregistered live job on orchestrator).
 
 ### v0.1.1 (2026-12-11)
-- `daily-project-sweep` purpose extended: now also emits the idle-member balance report (dev pool, trailing 7d window, report-only — no board mutation; the loop MVP routing consumes it). Schedule and placement unchanged (orchestrator, 22:30 America/Los_Angeles).
+|- `daily-project-sweep` purpose extended: now also emits the idle-member balance report (dev pool, trailing 7d window, report-only — no board mutation; the loop MVP routing consumes it). Schedule and placement unchanged (orchestrator, 22:30 America/Los_Angeles).
 
-### v0.1.0 (2026-12-10)
+### v0.1.2+self-heal (2026-12-30)
+|- Registered `self-heal` (hourly, orchestrator, skills = `[team-health]`, deliver local): worker crash-loop detector + bounded auto-reclaim for blocked tasks; classifies signatures (compression/endpoint/timeout/crash), remediates infra failures via task comment + status reset, blocks endpoint reclaims when probe is down, opens `[HEALTH]` escalation card after 3 reclaim attempts per (profile, signature). Self-breaks to prevent spin. Exit codes: 0=green/no candidates, 1=yellow/reclaimed, 2=red/held or escalated. Evidence: team-health/evidence/self-heal.jsonl + breaker.log.
+|- Bumped version from 0.1.1 to 0.1.2+self-heal; updated author to BuboTheWise.
+
+### v0.1.1 (2026-12-11)
 - Initial canonical registry: 5 live team-health jobs, placement policy, drift-prevention rules, OPSEC rules.

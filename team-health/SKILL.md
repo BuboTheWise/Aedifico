@@ -305,7 +305,42 @@ python3 team-health/scripts/check_branch_hygiene.py --owner BuboTheWise --profil
 
 **Relationship to the Autonomous Dev Cycle:** a delinquent PR means an external reviewer is waiting on us — this pillar surfaces reply-delinquency so the dev cycle does not go silent on third parties.
 
-## Development Work Report (DWR) — v1.1, 2026-12-13
+### 7. self-heal — worker crash-loop detector + bounded auto-reclaim (implemented)
+
+**Recipe:**
+```bash
+python3 team-health/scripts/self_heal.py                    # scan all profiles, hourly cron
+python3 team-health/scripts/self_heal.py --profile <name>   # single profile
+python3 team-health/scripts/self_heal.py --pretty           # JSON output
+```
+
+**How it verifies (read-only kanban.db scan):**
+1. Opens the shared kanban SQLite store (`~/.hermes/kanban.db`) **read-only**; never mutates task data.
+2. Selects tasks with `status='blocked'` that have `kind IN ('compression','endpoint','timeout','crash')`. Excludes `kind='judgment'` (human judgment blocks — immutable).
+3. Groups blocked tasks by `(profile, error_signature)` and counts consecutive failures in `task_runs`. A crash loop = 2+ runs with identical signature within a bounded window.
+4. Classifies signatures:
+   - **compression** — context-window overflow during execution (context full / compression timeout)
+   - **endpoint** — LLM endpoint unreachable / connection refused
+   - **timeout** — request exceeded max duration
+   - **crash** — worker exited code != 0, owner admission failed
+5. Bounded auto-reclaim rules:
+   - Maximum 3 reclaim actions per (profile, signature) per 24h window
+   - Reclaim actions: add remediation comment to task, reset status from blocked→ready
+   - **Never** reclaim into a dead endpoint (probe /models with 3s timeout first; skip if down)
+   - Self-breaking escalation: when budget (3/24h) exhausted for a (profile, signature), stop reclaims and open `[HEALTH]` escalation card instead. The card title = `[HEALTH] <profile> — crash-loop: <signature>` and it gates follow-up work.
+6. Exit codes: `0`=green/no candidates, `1`=yellow/reclaimed action taken, `2`=red/held (endpoint-probe failed) or escalated to [HEALTH] card.
+
+**Evidence files:**
+- Writes `{profile, scope:"worker-crashloop", check:"self-heal", result, time}` to `team-health/evidence/self-heal.jsonl`
+- Appends findings to `team-health/evidence/breaker.log` (circuit breaker state: green/yellow/red)
+
+**Verdicts:**
+- **GREEN** — no blocked tasks in crash loop; or all candidates are transient and resolved.
+- **YELLOW** — infra failure detected and reclaimed within budget (≤ 3/24h).
+- **RED** — endpoint-probe failed (can't safely reclaim) OR escalation card opened (budget exhausted).
+
+### Development Work Report (DWR) — v1.1, 2026-12-13
+|--- Bumped version from 0.3.1+DWR to 0.3.1+DWR+self-heal per skill version convention
 
 **Recipe:** `python3 team-health/scripts/dev_work_report.py --window all`
 

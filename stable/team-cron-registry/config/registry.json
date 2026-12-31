@@ -189,6 +189,19 @@
       "script_reference": "reclaim_blocked.py",
       "purpose": "Self-healing watchdog for dependency-blocked tasks: every 30 min, unblocks tasks explicitly blocked (kind NULL/dependency/transient) whose parent tasks are ALL done. Kernel auto-promotes todo-gated children when parents complete, but does NOT auto-promote explicitly blocked ones — they sit until a human notices. Excludes needs_input blocks and parentless gave_up blocks (human judgment / triage).",
       "notes": "Created 2026-12-29 via hermes cron CLI (job 4fdd028a6814), no-agent script mode, silent when balanced. Canonical script: stable/team-cron-registry/scripts/reclaim_blocked.py; profile scripts dir holds a 2-line exec stager. Write path proven against a scratch DB copy (injected blocked+dependency+done-parent task reclaimed to ready; idempotent on re-run)."
+    },
+    {
+      "name": "self-heal",
+      "schedule": "0 * * * *",
+      "timezone": "America/Los_Angeles",
+      "placement": "orchestrator",
+      "skills": [
+        "team-health"
+      ],
+      "deliver": "local",
+      "purpose": "Worker crash-loop detector + bounded auto-reclaim: scans kanban.db for blocked tasks in crash loop (2+ failed runs with identical error signature), classifies signatures (compression/endpoint/timeout/crash), remediates infra failures via task comment + status reset, blocks endpoint reclaims when probe is down, opens [HEALTH] escalation card once per (profile, signature) when budget (3/24h) exhausted. Self-breaks to prevent spin.",
+      "notes": "Created 2026-12-30 via hermes cron CLI. Canonical script: stable/team-cron-registry/scripts/self_heal.py. Evidence written to team-health/evidence/self-heal.jsonl and breaker.log. Exit codes: 0=green/no candidates, 1=yellow/reclaimed, 2=red/held or escalated.",
+      "script_reference": "self_heal.py"
     }
   ]
 }
