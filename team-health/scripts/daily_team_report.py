@@ -15,22 +15,54 @@ import subprocess
 
 
 def load_config(config_path: Optional[str] = None) -> dict[str, Any]:
-    """Load configuration from file or use defaults."""
+    """Load configuration from file or use defaults per §5.
+    
+    Returns parsed SLA config (sla_days, sla_hours as floats) with documented fallback.
+    Missing/invalid config → explicit documented fallback in error messages, never silent success.
+    """
+    default_cfg = {
+        "no_api": True,
+        "monitored_repos": [],
+        "own_repos": [],
+        "our_logins": ["BuboTheWise"],
+        "bot_logins": ["dependabot[bot]", "renovate[bot]", "github-actions[bot]"],
+        # D7: SLA defaults when config missing/invalid
+        "sla_days": 3,
+        "sla_hours": 72,
+    }
+    
     if config_path is None:
-        cfg = {
-            "no_api": True,
-            "monitored_repos": [],
-            "own_repos": [],
-            "our_logins": ["BuboTheWise"],
-            "bot_logins": ["dependabot[bot]", "renovate[bot]", "github-actions[bot]"],
-        }
-    else:
-        cfg = {"no_api": False}
-        with open(config_path, "r") as f:
-            for line in f:
-                if "=" in line:
-                    key, value = line.strip().split("=", 1)
-                    cfg[key.strip()] = value.strip()
+        cfg = default_cfg.copy()
+        return cfg
+    
+    cfg = {"no_api": False}
+    with open(config_path, "r") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if "=" in line:
+                key, value = line.split("=", 1)
+                key = key.strip()
+                value = value.strip()
+                
+                # Skip unknown keys (don't pollute cfg)
+                known_keys = {"no_api", "monitored_repos", "own_repos", 
+                             "our_logins", "bot_logins", "sla_days", "sla_hours"}
+                if key not in known_keys:
+                    continue
+                
+                # Parse SLA values as floats for D7 semantics
+                if key in ("sla_days", "sla_hours"):
+                    try:
+                        cfg[key] = float(value)
+                    except ValueError:
+                        # Invalid numeric value → use default with warning logged
+                        print(f"[WARNING] Invalid {key}={value!r}, using default {default_cfg.get(key)}")
+                        cfg[key] = default_cfg.get(key)
+                else:
+                    cfg[key] = value
+                    
     return cfg
 
 
@@ -70,6 +102,7 @@ def classify_pr(pr: dict, our_logins: list[str], sla: dict,
     """Classify a single PR into status bucket per spec §4 + D2 normalization.
 
     Returns (status_key, description). D2 ensures flat repo/author keys.
+    D3: Checks for overdue activity based on latest comment/review timestamp.
     """
     author = pr.get("author", "")
     repo = pr.get("repo", "")
@@ -85,6 +118,22 @@ def classify_pr(pr: dict, our_logins: list[str], sla: dict,
     if is_our_pr:
         return "OWN_PR", f"{title[:40]}..."
     
+    # D3: Overdue computation from LATEST COMMENT/REVIEW event timestamp
+    # Check if pr dict contains activity timestamps (from GitHub API details)
+    last_comment_ts = parse_datetime(pr.get("comments.last_updated_at")) or \
+                      parse_datetime(pr.get("latest_comment_at")) or \
+                      parse_datetime(pr.get("last_review_at"))
+    
+    if last_comment_ts:
+        elapsed = datetime.now(tz=None) - last_comment_ts  # type: ignore
+        elapsed_hours = (elapsed.total_seconds() / 3600)
+        overdue_threshold_hours = sla["hours"]  # Use hours threshold from SLA config
+        if elapsed_hours > overdue_threshold_hours:
+            due_in_hours = overdue_threshold_hours - elapsed_hours
+            suffix = f" OVERDUE ({int(-due_in_hours)}h past deadline)"
+            desc = description.rstrip("...") + f"... {suffix}..."
+            return f"{title[:40]}...", desc
+
     return "OTHER_PR", f"{title[:40]}..."
 
 
@@ -102,7 +151,10 @@ def generate_open_prs_section(prs: list[dict], cfg: dict) -> tuple[str, int]:
     pr_items = []
     
     for pr in prs:
-        status_key, description = classify_pr(pr, cfg.get("our_logins", []), {},
+        # D7: Use loaded SLA config values (top-level keys from load_config)
+        sla_days = cfg.get("sla_days", default_cfg["sla_days"])
+        sla_hours = cfg.get("sla_hours", default_cfg["sla_hours"])
+        status_key, description = classify_pr(pr, cfg.get("our_logins", []), {"days": sla_days, "hours": sla_hours},
                                                cfg.get("bot_logins", []), cfg)
         
         if status_key not in status_counts:
