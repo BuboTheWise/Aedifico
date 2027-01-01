@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.44
+version: 0.1.45
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -251,6 +251,34 @@ git show <sha>                                        # must succeed before the 
 Anchor: t_297f1ce4 (bubo) — blocked on "commit 1d1af3b does not exist"; the commit is on origin/main — the worker's shallow clone had truncated it (HEAD 1145c9d was correct all along).
 
 **Why:** both anchor cards were blocked 3× by the same silent assumption — "the worker's environment looks like a normal dev box." That is a probe-authoring defect, and the fix belongs on the spec side: every environment assumption becomes an executable, evidence-producing command in the body, so a probe's PASS/FAIL is always a finding about the system under test — never an accident of which box happened to run it.
+
+## Hardware Test Routing — [HW:agent] vs [HW:human] (v0.1.45)
+
+**User-confirmed 2026-12-31.** Fleet topology: profile names mark **Ollama inference hosts only** (two AMD BC-250 boxes; one NVIDIA 3090 box). **All agents execute shell only on the one shared exec host** (the Panther Lake laptop, Intel Arc GPU). No agent session has direct shell on the BC-250/3090 boxes — those run inference for the fleet, nothing else. Every hardware test card therefore routes by **which host produces the evidence**, never by which profile is assigned.
+
+### Rule 1 — `[HW:agent]`: non-vendor-specific tests, run on the exec host
+
+Tests whose evidence does not depend on a specific vendor GPU — CPU work, the exec host's own GPU (Intel vulkan), generic x86 behavior — are **`[HW:agent]`**: any dev profile runs them on the shared exec host, and the output is **valid evidence** for that scope.
+
+### Rule 2 — `[HW:human]`: vendor-GPU / vendor-board tests are test plans, not agent runs
+
+Anything requiring a BC-250 (AMD), the 3090 (NVIDIA/cuda), or other vendor-board behavior — GPU rendering/inference on that hardware, BIOS/firmware operations on a physical unit, reading state off a vendor board — is **`[HW:human]`**. The agent **authors the test plan** instead of executing it; the card body must carry all four parts:
+
+1. **Exact commands** — full sequence, in order, with working dir and branch.
+2. **Prerequisites** — unit state, firmware/BIOS, files/branches that must exist, prior cards that must land.
+3. **Expected output** — what PASS looks like per step (strings, exit codes, checksums).
+4. **Results paste-back section** — a marked block the human fills with actual output + go/no-go verdict.
+
+Then the card **blocks `needs_input`**. The human runs the plan and replies in the ticket; the worker records the verdict + pasted output as the card's evidence and completes it. The **pending-human queue IS the `blocked`/`needs_input` list** — it must surface in the daily team report, so nothing waiting on a human sits silently in `ready`/`todo`.
+
+### Rule 3 — Evidence is host-scoped
+
+- **Verification logs record backend + exec host** alongside every result.
+- **An agent-local pass never stands as cuda/rocm (or any vendor-GPU) evidence.** A green run on the exec host proves the exec host's backend only (Intel vulkan/CPU). Acceptance that demands vendor-GPU evidence cannot be closed by an `[HW:agent]` run — it needs an `[HW:human]` plan, verdict, and paste-back.
+
+**Card form:** every hardware card is tagged `[HW:agent]` or `[HW:human]` in its title and on the first body line. An `[HW:human]` card missing any of the four test-plan parts fails atomicity (see atomicity test) and goes back to the author.
+
+**Why:** the 2026-12-31 melos audit chain burned cards on hardware no agent could reach (ENG-11: no reachable NVIDIA host → NO-GO) and risked the inverse failure — passing exec-host tests and reading them as vendor evidence. Routing each test at authoring time removes both failure modes: the agent queue holds only work the exec host can execute, and every vendor-GPU claim has a plan, a paste-back, and a recorded verdict.
 
 ## Runtime Cap Discipline (Timeouts Are Cap Sizing, Not Worker Failure)
 
