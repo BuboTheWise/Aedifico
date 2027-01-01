@@ -125,6 +125,25 @@ def profile_key(assignee: str) -> str:
     return (assignee or "").lstrip("@")
 
 
+def load_valid_profiles(profiles_root: Path) -> set[str]:
+    """Load all valid profiles from the roster directory.
+    
+    Returns a set of lowercase profile names (e.g. {'bubo', 'cthugha', ...}).
+    Matches what self-heal.py does internally: checks for config.yaml in each
+    subdirectory of the profiles root.
+    """
+    profiles = set()
+    if not profiles_root.exists():
+        return profiles
+    for entry in sorted(profiles_root.iterdir()):
+        if not entry.is_dir():
+            continue
+        cfg_path = entry / "config.yaml"
+        if cfg_path.exists():
+            profiles.add(entry.name.lower())
+    return profiles
+
+
 # ---------------------------------------------------------------------------
 # Small helpers
 # ---------------------------------------------------------------------------
@@ -612,6 +631,90 @@ def run(cfg: Cfg, probe_fn: Optional[Callable[[str, float], str]] = None,
                 "escalated" if newly else "held",
                 f"task={task['id']}, signature={signature}, "
                 f"reclaims={used}/{cfg.budget}, card={card_id}")
+    # ---------------------------------------------------------------------
+    # PILLAR 6: Orphan-assignee check (t_5d3b5b14)
+    # ---------------------------------------------------------------------
+    # Detect ready/running tasks whose assignee is not in the roster.
+    
+    orphan_candidates = []
+    valid_profiles_list = list(load_valid_profiles(Path(cfg.profiles_root)))
+
+    if valid_profiles_list:
+        # Build placeholders for NOT IN - need to pass as single tuple argument
+        placeholders = ','.join(['?'] * len(valid_profiles_list))
+        profiles_tuple = tuple(valid_profiles_list)
+        
+        cur = con.execute(f"""
+            SELECT id, title, assignee, status, block_kind, created_at
+            FROM tasks
+            WHERE status IN ('ready', 'running')
+              AND (assignee NOT IN ({placeholders}) 
+                OR assignee LIKE '%|%' 
+                OR NULLIF(assignee,'') = '')
+            ORDER BY created_at DESC
+        """, profiles_tuple)
+        
+        for r in cur:
+            assignee_raw = r["assignee"]
+
+            # Skip if assignee is empty or malformed (like the "name | @name" issue)
+            if '|' in assignee_raw:
+                continue
+
+            profile_keyname = profile_key(assignee_raw)
+            lower_profile = profile_keyname.lower()
+
+            if lower_profile not in {p.lower() for p in valid_profiles_list}:
+                orphan_candidates.append({
+                    "task_id": r["id"],
+                    "title": r["title"],
+                    "assignee": assignee_raw,
+                    "status": r["status"],
+                    "created_at": r["created_at"]
+                })
+
+    # Flag orphans in the daily report and decide action
+    for orphan in orphan_candidates:
+        profile = orphan["assignee"].lower()
+        rec = per_profile.get(profile)
+        if rec is None:
+            # New profile not tracked yet — add it
+            per_profile[profile] = {
+                "profile": profile, "scope": SCOPE,
+                "check": "orphan-assignee",
+                "result": {"status": "yellow", "orphans": []},
+                "time": iso(now)
+            }
+            rec = per_profile[profile]
+
+        rec["result"]["orphans"].append({
+            "task_id": orphan["task_id"],
+            "title": orphan["title"],
+            "assignee": orphan["assignee"],
+            "status": orphan["status"]
+        })
+
+    # Remediation: block with needs_input (don't auto-reclaim)
+    no_board = bool(cfg.no_board)
+    for orphan in orphan_candidates:
+        if not no_board and orphan["status"] == "ready":
+            profile = profile_key(orphan["assignee"])
+
+            con.execute(f"UPDATE tasks SET status = ?, comment = ? WHERE id = ?", 
+                        ("blocked", 
+                         f"Orphan assignee: {orphan['assignee']!r} is not in the roster. "
+                         f"Awaiting decision on reassignment.",
+                         orphan["task_id"]))
+
+            # Add to escalation record for tracking
+            if profile.lower() not in [p.lower() for p in cfg.profiles]:
+                per_profile[profile] = {
+                    "profile": profile, "scope": SCOPE,
+                    "check": "orphan-assignee",
+                    "result": {"status": "yellow", "orphans": [orphan["task_id"]]},
+                    "time": iso(now)
+                }
+
 
     con.close()
 
@@ -643,6 +746,7 @@ def run(cfg: Cfg, probe_fn: Optional[Callable[[str, float], str]] = None,
         "budget": cfg.budget,
         "failure_limit": cfg.failure_limit,
         "window_hours": cfg.window_hours,
+        "orphans_found": sum(len(p.get("result", {}).get("orphans", [])) for p in per_profile.values()),
         "profiles": [per_profile[profile_key(p)] for p in cfg.profiles
                      if profile_key(p) in per_profile],
         "endpoints": probes,
@@ -719,7 +823,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     print(f"self-heal: {summary['verdict'].upper()} "
           f"(exit {summary['exit_code']}) "
-          f"budget={summary['budget']} window={summary['window_hours']}h")
+          f"budget={summary['budget']} window={summary['window_hours']}h orphans={summary.get('orphans_found', 0)}")
     for rec in summary["profiles"]:
         r = rec["result"]
         bits = []
