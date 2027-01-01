@@ -28,4 +28,4 @@ jobs:
 
       - name: Path-hygiene lint
         run: |
-          python team-health/scripts/check_path_hygiene.py . || true
+          python team-health/scripts/check_path_hygiene.py .
