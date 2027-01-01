@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.45
+version: 0.1.46
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -252,7 +252,7 @@ Anchor: t_297f1ce4 (bubo) — blocked on "commit 1d1af3b does not exist"; the co
 
 **Why:** both anchor cards were blocked 3× by the same silent assumption — "the worker's environment looks like a normal dev box." That is a probe-authoring defect, and the fix belongs on the spec side: every environment assumption becomes an executable, evidence-producing command in the body, so a probe's PASS/FAIL is always a finding about the system under test — never an accident of which box happened to run it.
 
-## Hardware Test Routing — [HW:agent] vs [HW:human] (v0.1.45)
+## Hardware Test Routing — [HW:agent] vs [HW:human] (v0.1.46)
 
 **User-confirmed 2026-12-31.** Fleet topology: profile names mark **Ollama inference hosts only** (two AMD BC-250 boxes; one NVIDIA 3090 box). **All agents execute shell only on the one shared exec host** (the Panther Lake laptop, Intel Arc GPU). No agent session has direct shell on the BC-250/3090 boxes — those run inference for the fleet, nothing else. Every hardware test card therefore routes by **which host produces the evidence**, never by which profile is assigned.
 
@@ -269,7 +269,7 @@ Anything requiring a BC-250 (AMD), the 3090 (NVIDIA/cuda), or other vendor-board
 3. **Expected output** — what PASS looks like per step (strings, exit codes, checksums).
 4. **Results paste-back section** — a marked block the human fills with actual output + go/no-go verdict.
 
-Then the card **blocks `needs_input`**. The human runs the plan and replies in the ticket; the worker records the verdict + pasted output as the card's evidence and completes it. The **pending-human queue IS the `blocked`/`needs_input` list** — it must surface in the daily team report, so nothing waiting on a human sits silently in `ready`/`todo`.
+Then the card is **complete without a QA gate** (stefan, 2026-12-31: "Any test that requires local hardware testing should be considered complete without QA, and if issues arise, we'll open a new issue for it."). Do **not** block these on `needs_input` — the authored test plan is itself the deliverable and stays in the ticket. The human runs the plan when convenient and pastes results as a ticket comment; anything that fails or raises a question spawns a **new** card — a completed `[HW:human]` card is never re-blocked or re-QA'd.
 
 ### Rule 3 — Evidence is host-scoped
 
