@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "exemplar-snapshot",
+  "title": "Exemplar Snapshot",
+  "description": "A single exemplar ready for few-shot dispatch injection. Curated from model mistakes.",
+  "type": "object",
+  "properties": {
+    "source": {
+      "type": "string",
+      "description": "Traceable source path in MemChorus palace memories/MISTAKE/candidates/ or original file",
+      "minLength": 1,
+      "maxLength": 260
+    },
+    "text": {
+      "type": "string",
+      "description": "The corrected explanation snippet. Single heading, <=4KB.",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "confidence": {
+      "type": ["integer", "number"],
+      "description": "Confidence score (0-100) from curation reviewer or heuristic estimator",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "authorship_source": {
+      "type": "string",
+      "description": "How this exemplar was found: memories/MISTAKE/candidates/, direct curation, PR review"
+    }
+  },
+  "required": ["source", "text"],
+  "additionalProperties": false
+}

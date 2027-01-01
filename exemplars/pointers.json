@@ -1,0 +1,32 @@
+[
+  {
+    "source": "seed-001",
+    "text": "This is a seed exemplar demonstrating common mistakes in model-generated explanations or intermediate reasoning steps that should be avoided during code synthesis tasks.",
+    "confidence": 85,
+    "authorship_source": "seed-initialization"
+  },
+  {
+    "source": "seed-002",
+    "text": "When processing JSON data structures, ensure that nested objects maintain proper type annotations and that recursive validation functions handle edge cases like empty arrays and null values.",
+    "confidence": 90,
+    "authorship_source": "seed-initialization"
+  },
+  {
+    "source": "seed-003",
+    "text": "For multi-step mathematical reasoning problems, break down the solution into discrete intermediate states and validate each step independently before proceeding to the final answer.",
+    "confidence": 88,
+    "authorship_source": "seed-initialization"
+  },
+  {
+    "source": "test-candidate-001",
+    "text": "This is a test exemplar with high confidence that demonstrates low-level model mistakes when hallucinating source code or misattributing commits.",
+    "confidence": 75,
+    "authorship_source": "memories/MISTAKE/candidates/test-001.json"
+  },
+  {
+    "source": "test-candidate-003",
+    "text": "Medium-confidence exemplar demonstrating common mistakes in model-generated explanations or intermediate reasoning steps.",
+    "confidence": 55,
+    "authorship_source": "memories/MISTAKE/candidates/test-003.json"
+  }
+]

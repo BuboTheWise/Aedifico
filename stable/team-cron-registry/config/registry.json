@@ -191,6 +191,20 @@
       "notes": "Created 2026-12-29 via hermes cron CLI (job 4fdd028a6814), no-agent script mode, silent when balanced. Canonical script: stable/team-cron-registry/scripts/reclaim_blocked.py; profile scripts dir holds a 2-line exec stager. Write path proven against a scratch DB copy (injected blocked+dependency+done-parent task reclaimed to ready; idempotent on re-run)."
     },
     {
+      "name": "correction-exemplar-curation-pass",
+      "schedule": "0 2 * * *",
+      "timezone": "America/Los_Angeles",
+      "placement": "all-members",
+      "skills": [
+        "development-process",
+        "team-dev-process"
+      ],
+      "deliver": "local",
+      "purpose": "Nightly exemplar curation: review candidate corrections in MemChorus memories/MISTAKE/candidates/, promote high-value exemplars to palace + register in pointers.json, evict low-confidence.",
+      "script_path": "exemplars/curate.py",
+      "notes": "Restored 2027-01-01 (t_76bfafa9): script rehomed from a dead scratch workspace path to the canonical Aedifico repo (exemplars/curate.py), stdlib-only, durable. Original copy was lost with its throwaway kanban workspace."
+    },
+    {
       "name": "self-heal",
       "schedule": "0 * * * *",
       "timezone": "America/Los_Angeles",
