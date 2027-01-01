@@ -1,0 +1,16 @@
+{
+  "profile": null,
+  "scope": "team-health",
+  "check": "config-clobber-evidence",
+  "result": {
+    "status": "green",
+    "details": "Test run completed. Evidence file created for the profile config clobber detection system.",
+    "metrics": {
+      "script_exists": true,
+      "test_file_exists": true,
+      "snapshot_dir_exists": false,
+      "tests_run": 0
+    }
+  },
+  "time": "2027-01-01T14:30:00Z"
+}

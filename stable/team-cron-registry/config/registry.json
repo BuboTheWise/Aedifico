@@ -1,6 +1,6 @@
 {
   "registry_version": "0.1.15",
-  "updated": "2026-12-30",
+  "updated": "2027-01-01",
   "note": "Canonical INTENT for team-health cron jobs. Live state is queried at runtime (cronjob_manage list per profile); this file is the documented contract the nightly sweep diffs against. OPSEC: no secrets, no absolute home paths, no palace/DB paths, roles not hostnames.",
   "placement_policy": {
     "orchestrator": "Runs on the coordinating profile only. For jobs that write shared global state: kanban board, GitHub remotes, shared evidence dirs, team-wide reports.",
@@ -17,7 +17,7 @@
         "team-health"
       ],
       "deliver": "orchestrator-inbox",
-      "purpose": "Repo drift (clone vs origin), branch-hygiene end state (1 remote branch per own repo), open-PR audit, MemChorus version parity, skill-version drift across profiles, kanban queue staleness, idle-member balance report (dev pool, trailing 7d window, report-only — routing consumes it, no board mutation); writes evidence JSON to team-health/evidence/ and files triage cards for drift."
+      "purpose": "Repo drift (clone vs origin), branch-hygiene end state (1 remote branch per own repo), open-PR audit, MemChorus version parity, skill-version drift across profiles, kanban queue staleness, idle-member balance report (dev pool, trailing 7d window, report-only \u2014 routing consumes it, no board mutation); writes evidence JSON to team-health/evidence/ and files triage cards for drift."
     },
     {
       "name": "team-health-report-daily",
@@ -27,7 +27,7 @@
       "skills": [],
       "deliver": "orchestrator-chat",
       "purpose": "Daily kanban metrics dashboard / team health report (E1-E5 effectiveness snapshot).",
-      "note": "2026-12-21: step 4 added — check_pr_comment_status.py (third-party PR reply-delinquency table now in daily report)"
+      "note": "2026-12-21: step 4 added \u2014 check_pr_comment_status.py (third-party PR reply-delinquency table now in daily report)"
     },
     {
       "name": "memchorus-pr-collab-daily",
@@ -41,7 +41,7 @@
       "deliver": "orchestrator-chat",
       "purpose": "Daily MemChorus work intake + PR responsiveness workflow (all three phases in one session).",
       "status": "paused",
-      "notes": "Paused 2026-12-16 (card t_4ae28170): single-session run overflowed the 65K context limit (65,274/65,536). Replaced by the three phase-scoped jobs memchorus-pr-intake / memchorus-pr-response / memchorus-pr-triage. Kept as fallback — re-enable only if a phase-scoped job is missing or broken."
+      "notes": "Paused 2026-12-16 (card t_4ae28170): single-session run overflowed the 65K context limit (65,274/65,536). Replaced by the three phase-scoped jobs memchorus-pr-intake / memchorus-pr-response / memchorus-pr-triage. Kept as fallback \u2014 re-enable only if a phase-scoped job is missing or broken."
     },
     {
       "name": "memchorus-pr-intake",
@@ -52,7 +52,7 @@
         "memchorus-pr-collab"
       ],
       "deliver": "local",
-      "purpose": "MemChorus workflow Phase 1 — work intake (scan for bugs/gaps, file issues + kanban tasks, dedup first), via run_workflow.py --phase memchorus_qa.",
+      "purpose": "MemChorus workflow Phase 1 \u2014 work intake (scan for bugs/gaps, file issues + kanban tasks, dedup first), via run_workflow.py --phase memchorus_qa.",
       "notes": "One of three phase-scoped split jobs (card t_4ae28170), registered 2026-12-16. Phase-scoped lock workflow_memchorus_qa.lock (12h TTL)."
     },
     {
@@ -64,7 +64,7 @@
         "memchorus-pr-collab"
       ],
       "deliver": "local",
-      "purpose": "MemChorus workflow Phase 2 — PR professional responsibility (monitor open PRs, draft replies, suggest merges), via run_workflow.py --phase pr_monitor.",
+      "purpose": "MemChorus workflow Phase 2 \u2014 PR professional responsibility (monitor open PRs, draft replies, suggest merges), via run_workflow.py --phase pr_monitor.",
       "notes": "One of three phase-scoped split jobs (card t_4ae28170), registered 2026-12-16. Phase-scoped lock workflow_pr_monitor.lock (12h TTL)."
     },
     {
@@ -76,7 +76,7 @@
         "memchorus-pr-collab"
       ],
       "deliver": "local",
-      "purpose": "MemChorus workflow Phase 3 — impact triage (highest-impact issue → atomic tasks), via run_workflow.py --phase mempalace_triage.",
+      "purpose": "MemChorus workflow Phase 3 \u2014 impact triage (highest-impact issue \u2192 atomic tasks), via run_workflow.py --phase mempalace_triage.",
       "notes": "One of three phase-scoped split jobs (card t_4ae28170), registered 2026-12-16. Phase-scoped lock workflow_mempalace_triage.lock (12h TTL)."
     },
     {
@@ -90,7 +90,7 @@
       ],
       "deliver": "orchestrator-chat",
       "purpose": "Monitor third-party PR review comments needing replies; single gh identity speaks for the team.",
-      "notes": "Live job runs from a project workdir; legacy YAML export in profile cron dirs shows an older 10:00 schedule — legacy exports are not authoritative."
+      "notes": "Live job runs from a project workdir; legacy YAML export in profile cron dirs shows an older 10:00 schedule \u2014 legacy exports are not authoritative."
     },
     {
       "name": "edification-independent-pass",
@@ -102,7 +102,7 @@
       ],
       "deliver": "local",
       "purpose": "One bounded independent reflection pass per profile over its own history (tick A of the two-tick edification protocol); orchestrator consolidates (tick B).",
-      "notes": "Placement gap RESOLVED 2026-12-16 (card t_3b881315; rollout recorded in registry v0.1.6, wording corrected in v0.1.7): live on all four member profiles — orchestrator-host (orchestrator), gpu-host, node-1, node-2 — all at 30 4 * * * America/Los_Angeles, deliver local. All-members is the design (each profile reflects on its own history; orchestrator consolidates). Member-profile instances carry profile-specific self-contained prompts; the edification skill body is installed identically on all four member profiles."
+      "notes": "Placement gap RESOLVED 2026-12-16 (card t_3b881315; rollout recorded in registry v0.1.6, wording corrected in v0.1.7): live on all four member profiles \u2014 orchestrator-host (orchestrator), gpu-host, node-1, node-2 \u2014 all at 30 4 * * * America/Los_Angeles, deliver local. All-members is the design (each profile reflects on its own history; orchestrator consolidates). Member-profile instances carry profile-specific self-contained prompts; the edification skill body is installed identically on all four member profiles."
     },
     {
       "name": "hermes-install-purity-watchdog",
@@ -187,7 +187,7 @@
       "skills": [],
       "deliver": "local",
       "script_reference": "reclaim_blocked.py",
-      "purpose": "Self-healing watchdog for dependency-blocked tasks: every 30 min, unblocks tasks explicitly blocked (kind NULL/dependency/transient) whose parent tasks are ALL done. Kernel auto-promotes todo-gated children when parents complete, but does NOT auto-promote explicitly blocked ones — they sit until a human notices. Excludes needs_input blocks and parentless gave_up blocks (human judgment / triage).",
+      "purpose": "Self-healing watchdog for dependency-blocked tasks: every 30 min, unblocks tasks explicitly blocked (kind NULL/dependency/transient) whose parent tasks are ALL done. Kernel auto-promotes todo-gated children when parents complete, but does NOT auto-promote explicitly blocked ones \u2014 they sit until a human notices. Excludes needs_input blocks and parentless gave_up blocks (human judgment / triage).",
       "notes": "Created 2026-12-29 via hermes cron CLI (job 4fdd028a6814), no-agent script mode, silent when balanced. Canonical script: stable/team-cron-registry/scripts/reclaim_blocked.py; profile scripts dir holds a 2-line exec stager. Write path proven against a scratch DB copy (injected blocked+dependency+done-parent task reclaimed to ready; idempotent on re-run)."
     },
     {
@@ -216,6 +216,19 @@
       "purpose": "Worker crash-loop detector + bounded auto-reclaim: scans kanban.db for blocked tasks in crash loop (2+ failed runs with identical error signature), classifies signatures (compression/endpoint/timeout/crash), remediates infra failures via task comment + status reset, blocks endpoint reclaims when probe is down, opens [HEALTH] escalation card once per (profile, signature) when budget (3/24h) exhausted. Self-breaks to prevent spin.",
       "notes": "Created 2026-12-30 via hermes cron CLI. Canonical script: stable/team-cron-registry/scripts/self_heal.py. Evidence written to team-health/evidence/self-heal.jsonl and breaker.log. Exit codes: 0=green/no candidates, 1=yellow/reclaimed, 2=red/held or escalated.",
       "script_reference": "self_heal.py"
+    },
+    {
+      "name": "profile-config-clobber-watchdog",
+      "schedule": "0 */6 * * *",
+      "timezone": "America/Los_Angeles",
+      "placement": "all-members",
+      "skills": [
+        "team-health"
+      ],
+      "deliver": "local",
+      "purpose": "WATCHDOG t_b2fdd0fb: Profile config clobber detection + auto-restore. Scans each live profile's config.yaml for stub-size files, dead-host base_urls, missing model specs. Auto-restores from last-known-good snapshot in ~/.hermes/team-health/snapshots/ and raises alert card on kanban board. Exit codes: 0=healthy, 1=warnings, 2=critical+restored.",
+      "script_path": "team-health/scripts/check_profile_config_clobber.py",
+      "notes": "Registered 2027-01-01 (t_b2fdd0fb). Detects QA fixture stubbing pattern where a config was overwritten with dead-host stub. Auto-restores from snapshot, writes evidence JSON to team-health/evidence/, and files kanban alert card if restoration needed."
     }
   ]
 }

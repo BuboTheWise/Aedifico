@@ -588,7 +588,13 @@ def collect_unassigned(db: Path, task_id: str | None) -> list[dict]:
     out = []
     for r in rows:
         if (r["assignee"] is None or r["assignee"].strip() == "") and r["status"] in ASSIGNABLE_STATUSES:
-            out.append({"id": r["id"], "title": r["title"], "status": r["status"]})
+            out.append({
+                "id": r["id"],
+                "title": r["title"],
+                "status": r["status"],
+                # Card itself doesn't have a member owner - this is for the routing decision
+                # The assigned profile becomes the "member" after run_assignment decides
+            })
     return out
 
 
@@ -933,7 +939,7 @@ def run_assignment(
             task_id=card["id"],
             member=entry.get("member"),
             complexity_class=card["complexity_class"],
-            power_class=power_classes.get(card["member"]) or "unknown",  # fallback
+            power_class=power_classes.get(entry.get("member") or "") or "unknown",  # Use entry's member, not card's (cards have no member)
             scope=args.scope,
             evidence_dir=args.evidence_dir,
             applied=applied if not args.dry_run else False,
