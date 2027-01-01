@@ -24,7 +24,8 @@ hermes skills install https://raw.githubusercontent.com/BuboTheWise/Aedifico/mai
 
 | Skill | Purpose | Cron? |
 |-------|---------|-------|
-| `memchorus-pr-collab` | Work intake + PR responsiveness (bugs, issues, open PRs) | Yes |
+|| `memchorus` | MemChorus/MemPalace profile setup and verification (five-point alignment, doctor, round-trip) | No |
+|| `memchorus-pr-collab` | Work intake + PR responsiveness (bugs, issues, open PRs) | Yes |
 | `pr-comment-monitor` | Monitor third-party PR review comments needing replies | Yes |
 | `development-process` | Atomic card workflow (spec-first, QA gates, git ops) | No |
 | `team-dev-process` | Team dev process conventions and coordination | No |
