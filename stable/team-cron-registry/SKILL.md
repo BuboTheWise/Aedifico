@@ -1,7 +1,7 @@
 ---
 name: team-cron-registry
 description: Canonical registry of team-health cron jobs — placement policy (orchestrator vs all-members) and drift prevention.
-version: 0.1.14
+version: 0.1.15
 author: BuboTheWise, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
