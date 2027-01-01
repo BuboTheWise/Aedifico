@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.46
+version: 0.1.47
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -251,6 +251,12 @@ git show <sha>                                        # must succeed before the 
 Anchor: t_297f1ce4 (bubo) — blocked on "commit 1d1af3b does not exist"; the commit is on origin/main — the worker's shallow clone had truncated it (HEAD 1145c9d was correct all along).
 
 **Why:** both anchor cards were blocked 3× by the same silent assumption — "the worker's environment looks like a normal dev box." That is a probe-authoring defect, and the fix belongs on the spec side: every environment assumption becomes an executable, evidence-producing command in the body, so a probe's PASS/FAIL is always a finding about the system under test — never an accident of which box happened to run it.
+
+### Pattern 3 — Test code never touches the real profile home
+
+**User rule, 2027-01-01: there must be no scenario where a kanban task reconfigures a local profile.** Test/fixture code must never resolve or write a real `~/.hermes/profiles/*/config.yaml`: hardcoding `/home/<user>/.hermes` paths, or falling back to `Path.home()` when a tmp argument is `None`, is a blocking violation. Fixtures resolve every profile/config path under an explicit tmp base (`tempfile.TemporaryDirectory`); the function under test takes an injectable home/base (or is monkeypatched), never reading the real environment. A test that clobbers a live profile is a **P0 board event**: restore the config from `config.yaml.bak-*`, neuter the fixture, file a card (integrity watchdog + guard deployment).
+
+Anchor: t_c7dc7679 (bubo QA task, 2026-12-31) — `setup_profile_config` hardcoded the real profiles dir, ignored its own `tmp_dir` parameter, and clobbered the live bubo config twice in one day (17:00 + 23:29, `base_url` → dead-host.example.com). Detection was manual ("Bubo broke again"); the config-integrity watchdog closes that gap.
 
 ## Hardware Test Routing — [HW:agent] vs [HW:human] (v0.1.46)
 
