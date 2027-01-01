@@ -1,0 +1,9 @@
+{
+  "task": "t_5e77304d",
+  "check": "path-hygiene",
+  "scan_directory": "/home/stefan/.hermes/kanban/workspaces/t_5e77304d",
+  "timestamp": "20270101T151213Z",
+  "exit_code": 1,
+  "stdout": "FAIL: Found 1 path-hygiene violation(s)\n\n[ERROR] /home/stefan/.hermes/kanban/workspaces/t_5e77304d/test_violation_fixture.py:8\n  Rule: hardcoded-path (/home/[^/]*/\\.hermes)\n  Context:\nHERMES_HOME = \"/home/stefan/.hermes\"\nTEST_OUTPUT_DIR = f\"{HERMES_HOME}/profiles/scratch\"\n\n",
+  "status": "fail"
+}
