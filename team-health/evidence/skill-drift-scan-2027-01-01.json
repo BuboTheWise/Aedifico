@@ -1,0 +1,819 @@
+{
+  "generated_at": "2027-01-01T11:26:59+00:00",
+  "tool": "skill-drift-watchdog",
+  "canonical_tree": "stable",
+  "profiles_scanned": [
+    ".deleted",
+    "aedifico-ph2-src",
+    "bubo",
+    "cthugha",
+    "default",
+    "glaux",
+    "grok",
+    "nyarlathotep",
+    "otus"
+  ],
+  "summary": {
+    "skills_in_canonical": 12,
+    "drift_entries": 88,
+    "profiles_scanned": 9,
+    "profiles_with_drift": 9,
+    "profiles_clean": 0,
+    "profile_only_skills": 400
+  },
+  "drifts": [
+    {
+      "profile": ".deleted",
+      "skill": "capability-router",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.3.0",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'capability-router' not installed on profile"
+    },
+    {
+      "profile": ".deleted",
+      "skill": "daily-project-sweep",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.3.4",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'daily-project-sweep' not installed on profile"
+    },
+    {
+      "profile": ".deleted",
+      "skill": "development-process",
+      "kind": "version_mismatch",
+      "canonical_version": "0.5.11",
+      "installed_version": "0.5.5",
+      "direction": "upgrade",
+      "detail": "canonical 0.5.11 vs installed 0.5.5 (upgrade)"
+    },
+    {
+      "profile": ".deleted",
+      "skill": "memchorus-maintenance",
+      "kind": "version_mismatch",
+      "canonical_version": "0.1.1",
+      "installed_version": "0.1.0",
+      "direction": "upgrade",
+      "detail": "canonical 0.1.1 vs installed 0.1.0 (upgrade)"
+    },
+    {
+      "profile": ".deleted",
+      "skill": "memchorus-pr-collab",
+      "kind": "content_drift",
+      "canonical_version": "1.2.0",
+      "installed_version": "1.2.0",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": ".deleted",
+      "skill": "mentorship",
+      "kind": "version_mismatch",
+      "canonical_version": "1.3",
+      "installed_version": "1.2",
+      "direction": "upgrade",
+      "detail": "canonical 1.3 vs installed 1.2 (upgrade)"
+    },
+    {
+      "profile": ".deleted",
+      "skill": "pr-comment-monitor",
+      "kind": "content_drift",
+      "canonical_version": "0.1.1",
+      "installed_version": "0.1.1",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": ".deleted",
+      "skill": "pre-flight-check",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.2.0",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'pre-flight-check' not installed on profile"
+    },
+    {
+      "profile": ".deleted",
+      "skill": "sdlc-review",
+      "kind": "version_mismatch",
+      "canonical_version": "1.1.3",
+      "installed_version": "1.1.1",
+      "direction": "upgrade",
+      "detail": "canonical 1.1.3 vs installed 1.1.1 (upgrade)"
+    },
+    {
+      "profile": ".deleted",
+      "skill": "team-cron-registry",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.1.14",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'team-cron-registry' not installed on profile"
+    },
+    {
+      "profile": ".deleted",
+      "skill": "team-dev-process",
+      "kind": "version_mismatch",
+      "canonical_version": "0.1.47",
+      "installed_version": "0.1.18",
+      "direction": "upgrade",
+      "detail": "canonical 0.1.47 vs installed 0.1.18 (upgrade)"
+    },
+    {
+      "profile": ".deleted",
+      "skill": "team-town-hall",
+      "kind": "content_drift",
+      "canonical_version": "0.1.0",
+      "installed_version": "0.1.0",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "aedifico-ph2-src",
+      "skill": "capability-router",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.3.0",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'capability-router' not installed on profile"
+    },
+    {
+      "profile": "aedifico-ph2-src",
+      "skill": "daily-project-sweep",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.3.4",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'daily-project-sweep' not installed on profile"
+    },
+    {
+      "profile": "aedifico-ph2-src",
+      "skill": "development-process",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.5.11",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'development-process' not installed on profile"
+    },
+    {
+      "profile": "aedifico-ph2-src",
+      "skill": "memchorus-maintenance",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.1.1",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'memchorus-maintenance' not installed on profile"
+    },
+    {
+      "profile": "aedifico-ph2-src",
+      "skill": "memchorus-pr-collab",
+      "kind": "absent_in_profile",
+      "canonical_version": "1.2.0",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'memchorus-pr-collab' not installed on profile"
+    },
+    {
+      "profile": "aedifico-ph2-src",
+      "skill": "mentorship",
+      "kind": "absent_in_profile",
+      "canonical_version": "1.3",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'mentorship' not installed on profile"
+    },
+    {
+      "profile": "aedifico-ph2-src",
+      "skill": "pr-comment-monitor",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.1.1",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'pr-comment-monitor' not installed on profile"
+    },
+    {
+      "profile": "aedifico-ph2-src",
+      "skill": "pre-flight-check",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.2.0",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'pre-flight-check' not installed on profile"
+    },
+    {
+      "profile": "aedifico-ph2-src",
+      "skill": "sdlc-review",
+      "kind": "absent_in_profile",
+      "canonical_version": "1.1.3",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'sdlc-review' not installed on profile"
+    },
+    {
+      "profile": "aedifico-ph2-src",
+      "skill": "team-cron-registry",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.1.14",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'team-cron-registry' not installed on profile"
+    },
+    {
+      "profile": "aedifico-ph2-src",
+      "skill": "team-dev-process",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.1.47",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'team-dev-process' not installed on profile"
+    },
+    {
+      "profile": "aedifico-ph2-src",
+      "skill": "team-town-hall",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.1.0",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'team-town-hall' not installed on profile"
+    },
+    {
+      "profile": "bubo",
+      "skill": "capability-router",
+      "kind": "version_mismatch",
+      "canonical_version": "0.3.0",
+      "installed_version": "0.2.1",
+      "direction": "upgrade",
+      "detail": "canonical 0.3.0 vs installed 0.2.1 (upgrade)"
+    },
+    {
+      "profile": "bubo",
+      "skill": "daily-project-sweep",
+      "kind": "content_drift",
+      "canonical_version": "0.3.4",
+      "installed_version": "0.3.4",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "bubo",
+      "skill": "development-process",
+      "kind": "version_mismatch",
+      "canonical_version": "0.5.11",
+      "installed_version": "0.5.12",
+      "direction": "downgrade",
+      "detail": "canonical 0.5.11 vs installed 0.5.12 (downgrade)"
+    },
+    {
+      "profile": "bubo",
+      "skill": "memchorus-maintenance",
+      "kind": "content_drift",
+      "canonical_version": "0.1.1",
+      "installed_version": "0.1.1",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "bubo",
+      "skill": "memchorus-pr-collab",
+      "kind": "content_drift",
+      "canonical_version": "1.2.0",
+      "installed_version": "1.2.0",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "bubo",
+      "skill": "mentorship",
+      "kind": "content_drift",
+      "canonical_version": "1.3",
+      "installed_version": "1.3",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "bubo",
+      "skill": "pr-comment-monitor",
+      "kind": "content_drift",
+      "canonical_version": "0.1.1",
+      "installed_version": "0.1.1",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "bubo",
+      "skill": "pre-flight-check",
+      "kind": "content_drift",
+      "canonical_version": "0.2.0",
+      "installed_version": "0.2.0",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "bubo",
+      "skill": "sdlc-review",
+      "kind": "version_mismatch",
+      "canonical_version": "1.1.3",
+      "installed_version": "1.1.2",
+      "direction": "upgrade",
+      "detail": "canonical 1.1.3 vs installed 1.1.2 (upgrade)"
+    },
+    {
+      "profile": "bubo",
+      "skill": "team-cron-registry",
+      "kind": "version_mismatch",
+      "canonical_version": "0.1.14",
+      "installed_version": "0.1.11",
+      "direction": "upgrade",
+      "detail": "canonical 0.1.14 vs installed 0.1.11 (upgrade)"
+    },
+    {
+      "profile": "bubo",
+      "skill": "team-dev-process",
+      "kind": "version_mismatch",
+      "canonical_version": "0.1.47",
+      "installed_version": "0.1.46",
+      "direction": "upgrade",
+      "detail": "canonical 0.1.47 vs installed 0.1.46 (upgrade)"
+    },
+    {
+      "profile": "bubo",
+      "skill": "team-town-hall",
+      "kind": "content_drift",
+      "canonical_version": "0.1.0",
+      "installed_version": "0.1.0",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "cthugha",
+      "skill": "capability-router",
+      "kind": "content_drift",
+      "canonical_version": "0.3.0",
+      "installed_version": "0.3.0",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "cthugha",
+      "skill": "development-process",
+      "kind": "version_mismatch",
+      "canonical_version": "0.5.11",
+      "installed_version": "0.5.12",
+      "direction": "downgrade",
+      "detail": "canonical 0.5.11 vs installed 0.5.12 (downgrade)"
+    },
+    {
+      "profile": "cthugha",
+      "skill": "memchorus-pr-collab",
+      "kind": "content_drift",
+      "canonical_version": "1.2.0",
+      "installed_version": "1.2.0",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "cthugha",
+      "skill": "pre-flight-check",
+      "kind": "content_drift",
+      "canonical_version": "0.2.0",
+      "installed_version": "0.2.0",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "cthugha",
+      "skill": "team-cron-registry",
+      "kind": "version_mismatch",
+      "canonical_version": "0.1.14",
+      "installed_version": "0.1.2+self-heal",
+      "direction": "upgrade",
+      "detail": "canonical 0.1.14 vs installed 0.1.2+self-heal (upgrade)"
+    },
+    {
+      "profile": "cthugha",
+      "skill": "team-dev-process",
+      "kind": "version_mismatch",
+      "canonical_version": "0.1.47",
+      "installed_version": "0.1.46",
+      "direction": "upgrade",
+      "detail": "canonical 0.1.47 vs installed 0.1.46 (upgrade)"
+    },
+    {
+      "profile": "default",
+      "skill": "capability-router",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.3.0",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'capability-router' not installed on profile"
+    },
+    {
+      "profile": "default",
+      "skill": "daily-project-sweep",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.3.4",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'daily-project-sweep' not installed on profile"
+    },
+    {
+      "profile": "default",
+      "skill": "development-process",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.5.11",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'development-process' not installed on profile"
+    },
+    {
+      "profile": "default",
+      "skill": "memchorus-maintenance",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.1.1",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'memchorus-maintenance' not installed on profile"
+    },
+    {
+      "profile": "default",
+      "skill": "memchorus-pr-collab",
+      "kind": "absent_in_profile",
+      "canonical_version": "1.2.0",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'memchorus-pr-collab' not installed on profile"
+    },
+    {
+      "profile": "default",
+      "skill": "mentorship",
+      "kind": "absent_in_profile",
+      "canonical_version": "1.3",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'mentorship' not installed on profile"
+    },
+    {
+      "profile": "default",
+      "skill": "pr-comment-monitor",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.1.1",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'pr-comment-monitor' not installed on profile"
+    },
+    {
+      "profile": "default",
+      "skill": "pre-flight-check",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.2.0",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'pre-flight-check' not installed on profile"
+    },
+    {
+      "profile": "default",
+      "skill": "sdlc-review",
+      "kind": "absent_in_profile",
+      "canonical_version": "1.1.3",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'sdlc-review' not installed on profile"
+    },
+    {
+      "profile": "default",
+      "skill": "team-cron-registry",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.1.14",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'team-cron-registry' not installed on profile"
+    },
+    {
+      "profile": "default",
+      "skill": "team-dev-process",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.1.47",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'team-dev-process' not installed on profile"
+    },
+    {
+      "profile": "default",
+      "skill": "team-town-hall",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.1.0",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'team-town-hall' not installed on profile"
+    },
+    {
+      "profile": "glaux",
+      "skill": "development-process",
+      "kind": "version_mismatch",
+      "canonical_version": "0.5.11",
+      "installed_version": "0.5.12",
+      "direction": "downgrade",
+      "detail": "canonical 0.5.11 vs installed 0.5.12 (downgrade)"
+    },
+    {
+      "profile": "glaux",
+      "skill": "memchorus-pr-collab",
+      "kind": "content_drift",
+      "canonical_version": "1.2.0",
+      "installed_version": "1.2.0",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "glaux",
+      "skill": "mentorship",
+      "kind": "content_drift",
+      "canonical_version": "1.3",
+      "installed_version": "1.3",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "glaux",
+      "skill": "pr-comment-monitor",
+      "kind": "content_drift",
+      "canonical_version": "0.1.1",
+      "installed_version": "0.1.1",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "glaux",
+      "skill": "team-cron-registry",
+      "kind": "version_mismatch",
+      "canonical_version": "0.1.14",
+      "installed_version": "0.1.2+self-heal",
+      "direction": "upgrade",
+      "detail": "canonical 0.1.14 vs installed 0.1.2+self-heal (upgrade)"
+    },
+    {
+      "profile": "glaux",
+      "skill": "team-dev-process",
+      "kind": "version_mismatch",
+      "canonical_version": "0.1.47",
+      "installed_version": "0.1.46",
+      "direction": "upgrade",
+      "detail": "canonical 0.1.47 vs installed 0.1.46 (upgrade)"
+    },
+    {
+      "profile": "grok",
+      "skill": "capability-router",
+      "kind": "version_mismatch",
+      "canonical_version": "0.3.0",
+      "installed_version": "0.2.1",
+      "direction": "upgrade",
+      "detail": "canonical 0.3.0 vs installed 0.2.1 (upgrade)"
+    },
+    {
+      "profile": "grok",
+      "skill": "daily-project-sweep",
+      "kind": "content_drift",
+      "canonical_version": "0.3.4",
+      "installed_version": "0.3.4",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "grok",
+      "skill": "development-process",
+      "kind": "version_mismatch",
+      "canonical_version": "0.5.11",
+      "installed_version": "0.5.12",
+      "direction": "downgrade",
+      "detail": "canonical 0.5.11 vs installed 0.5.12 (downgrade)"
+    },
+    {
+      "profile": "grok",
+      "skill": "memchorus-maintenance",
+      "kind": "content_drift",
+      "canonical_version": "0.1.1",
+      "installed_version": "0.1.1",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "grok",
+      "skill": "memchorus-pr-collab",
+      "kind": "content_drift",
+      "canonical_version": "1.2.0",
+      "installed_version": "1.2.0",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "grok",
+      "skill": "mentorship",
+      "kind": "content_drift",
+      "canonical_version": "1.3",
+      "installed_version": "1.3",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "grok",
+      "skill": "pr-comment-monitor",
+      "kind": "content_drift",
+      "canonical_version": "0.1.1",
+      "installed_version": "0.1.1",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "grok",
+      "skill": "pre-flight-check",
+      "kind": "content_drift",
+      "canonical_version": "0.2.0",
+      "installed_version": "0.2.0",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "grok",
+      "skill": "sdlc-review",
+      "kind": "version_mismatch",
+      "canonical_version": "1.1.3",
+      "installed_version": "1.1.2",
+      "direction": "upgrade",
+      "detail": "canonical 1.1.3 vs installed 1.1.2 (upgrade)"
+    },
+    {
+      "profile": "grok",
+      "skill": "team-cron-registry",
+      "kind": "version_mismatch",
+      "canonical_version": "0.1.14",
+      "installed_version": "0.1.11",
+      "direction": "upgrade",
+      "detail": "canonical 0.1.14 vs installed 0.1.11 (upgrade)"
+    },
+    {
+      "profile": "grok",
+      "skill": "team-dev-process",
+      "kind": "version_mismatch",
+      "canonical_version": "0.1.47",
+      "installed_version": "0.1.46",
+      "direction": "upgrade",
+      "detail": "canonical 0.1.47 vs installed 0.1.46 (upgrade)"
+    },
+    {
+      "profile": "grok",
+      "skill": "team-town-hall",
+      "kind": "content_drift",
+      "canonical_version": "0.1.0",
+      "installed_version": "0.1.0",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "nyarlathotep",
+      "skill": "capability-router",
+      "kind": "content_drift",
+      "canonical_version": "0.3.0",
+      "installed_version": "0.3.0",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "nyarlathotep",
+      "skill": "memchorus-pr-collab",
+      "kind": "content_drift",
+      "canonical_version": "1.2.0",
+      "installed_version": "1.2.0",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "nyarlathotep",
+      "skill": "team-cron-registry",
+      "kind": "content_drift",
+      "canonical_version": "0.1.14",
+      "installed_version": "0.1.14",
+      "direction": null,
+      "detail": "version strings equal but file contents differ"
+    },
+    {
+      "profile": "nyarlathotep",
+      "skill": "team-dev-process",
+      "kind": "version_mismatch",
+      "canonical_version": "0.1.47",
+      "installed_version": "0.1.46",
+      "direction": "upgrade",
+      "detail": "canonical 0.1.47 vs installed 0.1.46 (upgrade)"
+    },
+    {
+      "profile": "otus",
+      "skill": "capability-router",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.3.0",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'capability-router' not installed on profile"
+    },
+    {
+      "profile": "otus",
+      "skill": "daily-project-sweep",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.3.4",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'daily-project-sweep' not installed on profile"
+    },
+    {
+      "profile": "otus",
+      "skill": "development-process",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.5.11",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'development-process' not installed on profile"
+    },
+    {
+      "profile": "otus",
+      "skill": "memchorus-maintenance",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.1.1",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'memchorus-maintenance' not installed on profile"
+    },
+    {
+      "profile": "otus",
+      "skill": "memchorus-pr-collab",
+      "kind": "absent_in_profile",
+      "canonical_version": "1.2.0",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'memchorus-pr-collab' not installed on profile"
+    },
+    {
+      "profile": "otus",
+      "skill": "mentorship",
+      "kind": "absent_in_profile",
+      "canonical_version": "1.3",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'mentorship' not installed on profile"
+    },
+    {
+      "profile": "otus",
+      "skill": "pr-comment-monitor",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.1.1",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'pr-comment-monitor' not installed on profile"
+    },
+    {
+      "profile": "otus",
+      "skill": "pre-flight-check",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.2.0",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'pre-flight-check' not installed on profile"
+    },
+    {
+      "profile": "otus",
+      "skill": "sdlc-review",
+      "kind": "absent_in_profile",
+      "canonical_version": "1.1.3",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'sdlc-review' not installed on profile"
+    },
+    {
+      "profile": "otus",
+      "skill": "team-cron-registry",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.1.14",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'team-cron-registry' not installed on profile"
+    },
+    {
+      "profile": "otus",
+      "skill": "team-dev-process",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.1.47",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'team-dev-process' not installed on profile"
+    },
+    {
+      "profile": "otus",
+      "skill": "team-town-hall",
+      "kind": "absent_in_profile",
+      "canonical_version": "0.1.0",
+      "installed_version": null,
+      "direction": null,
+      "detail": "'team-town-hall' not installed on profile"
+    }
+  ],
+  "errors": []
+}
