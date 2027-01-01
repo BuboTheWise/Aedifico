@@ -1,0 +1,6 @@
+{
+  "node-1": "<first-worker-profile>",
+  "gpu-host": "<large-model-worker-profile>",
+  "node-2": "<second-worker-profile>",
+  "orchestrator-host": "<orchestrator-profile>"
+}
