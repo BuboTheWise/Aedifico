@@ -21,6 +21,11 @@ from pathlib import Path
 from typing import List, Optional
 
 SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import hw_qa_evidence  # noqa: E402
+
 VERIFY = SCRIPT_DIR / "verify_landing.py"
 REPO_RE = re.compile(r"(?im)^repo:\s+(\S+/\S+)\s*$")
 ISSUE_RE = re.compile(r"(?im)^issue:\s+([0-9]+)\s*$")
@@ -62,6 +67,27 @@ def main(argv: Optional[List[str]] = None) -> int:
     for task_id, body in rows:
         repo = field(body, REPO_RE)
         issue = field(body, ISSUE_RE)
+        if hw_qa_evidence.is_hw_qa_card(body or ""):
+            checked += 1
+            ok, reason, _evidence = hw_qa_evidence.check_hw_qa_completion(args.db, task_id)
+            if not ok:
+                bad += 1
+                print(f"FALSE_DONE {task_id} hw_qa {reason}")
+                if args.apply:
+                    subprocess.run(
+                        [hermes_bin(), "kanban", "comment", task_id,
+                         f"hw_qa false_done: {reason}"],
+                        capture_output=True, text=True, timeout=60,
+                    )
+                    subprocess.run(
+                        [hermes_bin(), "kanban", "block", task_id,
+                         "--reason", f"hw_qa false_done: {reason}",
+                         "--kind", "needs_input"],
+                        capture_output=True, text=True, timeout=60,
+                    )
+                continue
+            print(f"OK {task_id}")
+            continue
         if not repo or not issue:
             continue
         checked += 1

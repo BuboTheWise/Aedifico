@@ -23,6 +23,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 import card_gate  # noqa: E402
+import hw_qa_evidence  # noqa: E402
 
 DEFAULT_DB = Path.home() / ".hermes" / "kanban.db"
 DISPATCH_STATUSES = ("todo", "ready")
@@ -30,6 +31,23 @@ DISPATCH_STATUSES = ("todo", "ready")
 
 def default_db() -> str:
     return os.environ.get("HERMES_KANBAN_DB") or str(DEFAULT_DB)
+
+
+def load_done_hw(db: str, limit: int) -> List[Tuple[str, str, str]]:
+    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    try:
+        rows = con.execute(
+            "SELECT id, title, body FROM tasks WHERE status = 'done' "
+            "ORDER BY rowid DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+    finally:
+        con.close()
+    out = []
+    for task_id, title, body in rows:
+        if hw_qa_evidence.is_hw_qa_card(body or "", title or ""):
+            out.append((task_id, title or "", body or ""))
+    return out
 
 
 def load_candidates(db: str, limit: int) -> List[Tuple[str, str, str]]:
@@ -74,9 +92,25 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     blocked = 0
     try:
         candidates = load_candidates(args.db, args.limit)
+        done_hw = load_done_hw(args.db, args.limit)
     except sqlite3.Error as exc:
         print(f"guard_card_lint: {exc}", file=sys.stderr)
         return 2
+
+    for task_id, title, body in done_hw:
+        ok, reason, _evidence = hw_qa_evidence.check_hw_qa_completion(args.db, task_id)
+        if ok:
+            continue
+        msg = f"hw_qa completed without owner result: {reason}"
+        print(f"REOPEN {task_id} {msg}")
+        blocked += 1
+        if args.dry_run:
+            continue
+        try:
+            block_card(task_id, msg)
+        except RuntimeError as exc:
+            print(f"guard_card_lint: {task_id}: {exc}", file=sys.stderr)
+            return 1
 
     for task_id, title, body in candidates:
         if not card_gate.is_dev_card(title, body):

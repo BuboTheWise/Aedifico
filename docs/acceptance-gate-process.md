@@ -26,6 +26,12 @@ verify: verify_landing.py {
 rework: Rework card {
   shape: rectangle
 }
+hwqa: Hardware QA card {
+  shape: rectangle
+}
+owner: Owner hardware run {
+  shape: rectangle
+}
 
 implement -> qa: kanban_request_review
 qa -> landing: QA ACCEPT
@@ -33,6 +39,10 @@ qa -> rework: failing tests or no evidence
 rework -> qa: kanban_request_review
 landing -> verify: exit_check
 verify -> landing: exit 0 then complete
+hwqa -> owner: request-review
+owner -> hwqa: comment results and reopen-review
+hwqa -> landing: qa_gate ACCEPT from owner comment
+hwqa -> rework: send-back
 ```
 
 ## Steps
@@ -45,7 +55,17 @@ verify -> landing: exit 0 then complete
 4. Landing:
    - Own repo: put the change on the default branch by direct push or merged PR, then run `verify_landing.py`.
    - Third-party: confirm with `gh pr view <n> --repo OWNER/NAME` that our PR is open (or already submitted), complete, CI not red, and linked on the card. Then run `verify_landing.py --repo OWNER/NAME --repo-kind third-party`. Do not merge upstream.
-5. The orchestrator or self-heal runs `scan_false_done.py` over recently completed cards. A third-party card with an unmerged open PR is not false-done.
+5. The orchestrator or self-heal runs `scan_false_done.py` over recently completed cards. A third-party card with an unmerged open PR is not false-done. An `hw_qa` card completed without a request-review event and a later owner result comment is false-done.
+
+## Human hardware QA
+
+Some tests need hardware only the owner can reach. Those cards use `chain_step: hw_qa` and `requires_hardware: true`.
+
+1. The worker posts numbered steps and runs `hermes kanban request-review`. The card stays in `review`.
+2. The owner runs the steps, comments the results, and runs `hermes kanban reopen-review <id>` so the card returns to `ready`.
+3. The next worker reads the owner comment with `qa_gate.py --from-card` and records ACCEPT or send-back.
+
+Set `kanban.review_dispatch: false` on the dispatcher profile. Otherwise the default review lane spawns a reviewer while the card is still waiting for the owner. With that flag false, review-column cards are not respawned. `reopen-review` moves the card to `ready`, and the next dispatcher tick starts the follow-up run.
 
 ## Commands
 
@@ -55,6 +75,7 @@ python3 team-health/scripts/card_lint.py CARD.md
 python3 team-health/scripts/guard_card_lint.py --db ~/.hermes/kanban.db
 python3 team-health/scripts/qa_gate.py --handoff HANDOFF.txt --repo OWNER/NAME --issue N --parent TASK --apply --db ~/.hermes/kanban.db
 python3 team-health/scripts/qa_gate.py --handoff HANDOFF.txt --repo OWNER/NAME --issue N --parent TASK --apply --repo-kind third-party --db ~/.hermes/kanban.db
+python3 team-health/scripts/qa_gate.py --from-card TASK --repo OWNER/NAME --issue N --parent TASK --apply --db ~/.hermes/kanban.db
 python3 team-health/scripts/verify_landing.py --repo OWNER/NAME --issue N
 python3 team-health/scripts/verify_landing.py --repo OWNER/NAME --issue N --repo-kind third-party --pr N
 python3 team-health/scripts/scan_false_done.py --db ~/.hermes/kanban.db
@@ -138,7 +159,13 @@ python3 ~/Projects/Aedifico/team-health/scripts/scan_false_done.py \
 
 Add `--apply` only after reviewing the FALSE_DONE list. That path uses `hermes kanban comment` and `hermes kanban block`.
 
-5. Print the daily metrics once:
+5. Set human-only review dispatch so hardware-QA cards stay in `review` until the owner returns them:
+
+```bash
+HERMES_HOME=~/.hermes/profiles/<PROFILE> hermes config set kanban.review_dispatch false
+```
+
+6. Print the daily metrics once:
 
 ```bash
 python3 ~/Projects/Aedifico/team-health/scripts/team_metrics.py \
