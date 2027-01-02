@@ -2,24 +2,31 @@
 """qa_gate.py — QA card exit check.
 
 A QA handoff with any failing test, or with no recorded test evidence,
-is a send-back: create a rework card through ``hermes kanban``.
-QA ACCEPT creates or releases the landing card. Never writes kanban.db.
+is a send-back: create a rework card through the lint-checked create wrapper.
+QA ACCEPT releases the existing landing card when the chain already has one.
+Never writes kanban.db.
 
 Usage:
   qa_gate.py --handoff PATH --repo OWNER/NAME --issue N --parent ID
-             [--apply] [--assignee PROFILE]
+             [--apply] [--assignee PROFILE] [--db PATH]
 """
 from __future__ import annotations
 
 import argparse
 import os
 import re
-import shutil
+import sqlite3
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 from typing import List, Optional, Tuple
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import card_create  # noqa: E402
+import card_gate  # noqa: E402
 
 FAIL_RE = re.compile(
     r"\b([1-9]\d*)\s+failed\b|\bfailures?\s*[:=]\s*[1-9]|\bFAILED\b|\bexit(?:_status| code)?:\s*[1-9]",
@@ -30,15 +37,15 @@ EVIDENCE_RE = re.compile(
     re.I,
 )
 ACCEPT_RE = re.compile(r"\b(ACCEPT|APPROVED|QA ACCEPT)\b")
-
-
-def hermes_bin() -> str:
-    return os.environ.get("HERMES_BIN") or shutil.which("hermes") or "hermes"
+CHAIN_STEP_RE = re.compile(r"(?im)^chain_step:\s+(\S+)\s*$")
+REPO_RE = re.compile(r"(?im)^repo:\s+(\S+/\S+)\s*$")
+ISSUE_RE = re.compile(r"(?im)^issue:\s+([0-9]+)\s*$")
 
 
 def run_kanban(args: List[str]) -> subprocess.CompletedProcess:
     return subprocess.run(
-        [hermes_bin(), "kanban", *args], capture_output=True, text=True, timeout=60
+        [card_gate.hermes_bin(), "kanban", *args],
+        capture_output=True, text=True, timeout=60,
     )
 
 
@@ -52,18 +59,105 @@ def judge(text: str) -> Tuple[str, str]:
     return "send_back", "no QA ACCEPT verdict"
 
 
-def create_card(title: str, body: str, assignee: Optional[str]) -> str:
-    with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as fh:
-        fh.write(body)
-        path = fh.name
-    args = ["create", "--title", title, "--body-file", path]
+def default_db() -> str:
+    return os.environ.get("HERMES_KANBAN_DB") or str(Path.home() / ".hermes" / "kanban.db")
+
+
+def _table_exists(con: sqlite3.Connection, name: str) -> bool:
+    row = con.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
+    ).fetchone()
+    return bool(row)
+
+
+def find_chain_card(db: Optional[str], parent: str, repo: str, issue: int,
+                    chain_step: str) -> Optional[Tuple[str, str]]:
+    """Return (task_id, status) for an existing chain card, if the DB is readable."""
+    if not db or not Path(db).is_file():
+        return None
+    try:
+        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    except sqlite3.Error:
+        return None
+    try:
+        rows = []
+        if _table_exists(con, "task_links"):
+            rows = con.execute(
+                "SELECT t.id, t.title, t.body, t.status FROM task_links l "
+                "JOIN tasks t ON t.id = l.child_id WHERE l.parent_id = ?",
+                (parent,),
+            ).fetchall()
+        if not rows:
+            rows = con.execute(
+                "SELECT id, title, body, status FROM tasks WHERE status != 'archived'"
+            ).fetchall()
+        for task_id, title, body, status in rows:
+            body = body or ""
+            step_m = CHAIN_STEP_RE.search(body)
+            repo_m = REPO_RE.search(body)
+            issue_m = ISSUE_RE.search(body)
+            if not step_m or step_m.group(1) != chain_step:
+                continue
+            if repo_m and repo_m.group(1) != repo:
+                continue
+            if issue_m and int(issue_m.group(1)) != int(issue):
+                continue
+            if repo_m and issue_m:
+                return str(task_id), str(status or "")
+            title_l = (title or "").lower()
+            if chain_step in title_l or (chain_step == "landing" and "land" in title_l):
+                return str(task_id), str(status or "")
+        return None
+    except sqlite3.Error:
+        return None
+    finally:
+        con.close()
+
+
+def release_card(task_id: str, status: str, reason: str) -> str:
+    status = (status or "").lower()
+    if status == "done":
+        return "already_done"
+    if status in ("blocked",):
+        proc = run_kanban(["unblock", task_id, "--reason", reason])
+        if proc.returncode != 0:
+            raise RuntimeError(proc.stderr or proc.stdout or "unblock failed")
+        return "released"
+    return "existing"
+
+
+def create_card(title: str, body: str, assignee: Optional[str],
+                parent: Optional[str] = None, idem: Optional[str] = None) -> str:
+    extra: List[str] = []
     if assignee:
-        args.extend(["--assignee", assignee])
-    proc = run_kanban(args)
-    Path(path).unlink(missing_ok=True)
-    if proc.returncode != 0:
-        raise RuntimeError(proc.stderr or proc.stdout or "kanban create failed")
-    return (proc.stdout or "").strip().split()[-1]
+        extra.extend(["--assignee", assignee])
+    if parent:
+        extra.extend(["--parent", parent])
+    if idem:
+        extra.extend(["--idempotency-key", idem])
+    extra.append("--json")
+    return card_create.create_checked(title, body, extra, force_lint=True)
+
+
+def landing_body(repo: str, issue: int) -> str:
+    return (
+        f"lint: PASS — 1 coherent change, ~/Projects/Aedifico\n\n"
+        f"repo: {repo}\nissue: {issue}\nrepo_kind: own\n"
+        f"chain_step: landing\ntype: FIX\n\n"
+        f"## Acceptance\n- verify_landing.py exits 0 for issue {issue}\n\n"
+        f"### exit_check\n"
+        f"python3 team-health/scripts/verify_landing.py --repo {repo} --issue {issue}\n"
+    )
+
+
+def rework_body(repo: str, issue: int, detail: str) -> str:
+    return (
+        f"lint: PASS — 1 coherent change, ~/Projects/Aedifico\n\n"
+        f"repo: {repo}\nissue: {issue}\nrepo_kind: own\n"
+        f"chain_step: rework\ntype: FIX\n\n"
+        f"## Acceptance\n- Rework the QA send-back: {detail}\n\n"
+        f"### exit_check\nRequest review so the QA card can run again.\n"
+    )
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -74,6 +168,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--parent", required=True)
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--assignee")
+    parser.add_argument("--db", default=None)
     args = parser.parse_args(argv)
 
     text = Path(args.handoff).read_text(encoding="utf-8")
@@ -82,29 +177,42 @@ def main(argv: Optional[List[str]] = None) -> int:
     if not args.apply:
         return 0 if verdict == "accept" else 1
 
+    db = args.db or default_db()
+
     if verdict == "send_back":
-        body = (
-            f"lint: PASS — 1 coherent change, ~/Projects/Aedifico\n\n"
-            f"repo: {args.repo}\nissue: {args.issue}\nrepo_kind: own\n"
-            f"chain_step: rework\ntype: FIX\n\n"
-            f"## Acceptance\n- Rework the QA send-back: {detail}\n\n"
-            f"### exit_check\nRequest review so the QA card can run again.\n"
+        existing = find_chain_card(db, args.parent, args.repo, args.issue, "rework")
+        if existing:
+            task_id, status = existing
+            action = release_card(task_id, status, f"qa send_back: {detail}")
+            run_kanban(["comment", args.parent, f"qa send_back: {detail}"])
+            print(f"rework_card {task_id} {action}")
+            return 1
+        child = create_card(
+            f"FIX: rework #{args.issue}",
+            rework_body(args.repo, args.issue, detail),
+            args.assignee,
+            parent=args.parent,
+            idem=f"rework-{args.repo}-{args.issue}-{args.parent}",
         )
-        child = create_card(f"FIX: rework #{args.issue}", body, args.assignee)
         run_kanban(["link", args.parent, child])
         run_kanban(["comment", args.parent, f"qa send_back: {detail}"])
         print(f"rework_card {child}")
         return 1
 
-    body = (
-        f"lint: PASS — 1 coherent change, ~/Projects/Aedifico\n\n"
-        f"repo: {args.repo}\nissue: {args.issue}\nrepo_kind: own\n"
-        f"chain_step: landing\ntype: FIX\n\n"
-        f"## Acceptance\n- verify_landing.py exits 0 for issue {args.issue}\n\n"
-        f"### exit_check\n"
-        f"python3 team-health/scripts/verify_landing.py --repo {args.repo} --issue {args.issue}\n"
+    existing = find_chain_card(db, args.parent, args.repo, args.issue, "landing")
+    if existing:
+        task_id, status = existing
+        action = release_card(task_id, status, "QA ACCEPT: release landing card")
+        print(f"landing_card {task_id} {action}")
+        return 0
+
+    child = create_card(
+        f"FIX: land #{args.issue}",
+        landing_body(args.repo, args.issue),
+        args.assignee,
+        parent=args.parent,
+        idem=f"landing-{args.repo}-{args.issue}",
     )
-    child = create_card(f"FIX: land #{args.issue}", body, args.assignee)
     run_kanban(["link", args.parent, child])
     print(f"landing_card {child}")
     return 0

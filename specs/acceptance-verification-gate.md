@@ -39,7 +39,7 @@ Rework (`chain_step: rework`) returns to QA. The chain does not end at QA.
 python3 team-health/scripts/verify_landing.py --repo OWNER/NAME --issue N
 ```
 
-Own repo pass requires: a default-branch commit whose message references the issue, CI green on that commit (or no CI), and the issue closed. Direct push and merged PR both count.
+Own repo pass requires: a default-branch commit whose message references the issue, CI green on that commit (or no CI), and the issue closed. Direct push and merged PR both count. The verifier searches commits and PRs by issue reference, reads the issue timeline, and paginates default-branch history over `--since-days` (default 90). It does not stop at the last 30 commits.
 
 Third-party pass requires a complete open or merged PR that references the issue, with CI green when CI exists.
 
@@ -49,7 +49,7 @@ Third-party pass requires a complete open or merged PR that references the issue
 python3 team-health/scripts/qa_gate.py --handoff PATH --repo OWNER/NAME --issue N --parent TASK
 ```
 
-`--apply` creates the rework or landing card with `hermes kanban create` and `hermes kanban link`. No hand edits to the board database.
+`--apply` creates a missing rework or landing card through `scripts/aedifico card create` (positional title, lint-checked) and `hermes kanban link`. If the chain already has a landing card, `--apply` releases or reports that card and does not create a second one. No hand edits to the board database.
 
 ## False-done scan
 

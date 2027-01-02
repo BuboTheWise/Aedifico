@@ -7,7 +7,8 @@ Move quality gates left to card creation to prevent context-window deaths and re
 ## Anchor
 
 - Implementation: `team-health/scripts/card_lint.py`
-- Dispatcher integration: orchestrated by Hermes agent during task creation
+- Create-time enforcement: `scripts/aedifico card create` (refuses a failing development card)
+- Dispatch guard: `team-health/scripts/guard_card_lint.py` (blocks todo/ready development cards that fail lint)
 
 ## Acceptance Criteria (Required in Every Card Body)
 

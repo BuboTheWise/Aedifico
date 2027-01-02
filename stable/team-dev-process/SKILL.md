@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.48
+version: 0.1.49
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -188,6 +188,8 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 
 **Physical atomicity — the context window is part of the test (v0.1.21 — anchor: t_34b18826, 3× context death).** The test above is semantic; a card can pass it and still overflow the worker's context window — what kills small-model cards is **output volume** (diff + tests + a long execution step + report in one pass), not ambiguity. Physically atomic = the **weakest model** can execute in a single pass: one coherent change + its immediate regression tests. A long execution step (model battery, full suite) is a RUN card of its own; merge/handoff is the orchestrator's step. If the same card dies twice on context exhaustion (no blocker, no bug), that is a **decomposition defect, not a worker failure**: recover the branch work (often already committed) and re-cut the card smaller — retrying an oversized card just burns budget.
 
+**Create cards through the lint wrapper (v0.1.49).** The orchestrator and every profile MUST create development cards with `python3 $AED/scripts/aedifico card create` (or `python3 $AED/team-health/scripts/card_create.py`). The wrapper runs `card_lint.py` on the body and refuses to create a development card that fails, then calls `hermes kanban create` with a positional title and the same flags (`--body-file`, `--parent`, `--priority`, `--idempotency-key`, `--json`, …). Direct `hermes kanban create` of a development card is a process violation. A no-agent guard (`team-health/scripts/guard_card_lint.py`) scans todo/ready development cards every 30 minutes and blocks any that fail lint with `hermes kanban block --kind needs_input` plus a reason comment, so they never dispatch.
+
 **Card-lint at authoring time (v0.1.23).** Before dispatch, the author runs a mechanical lint on every card body and pastes the result as the first line of the body: (1) **change count** — enumerate the distinct coherent changes the card requires; more than one → split before it reaches the dispatcher; (2) **window budget** — clone + read + edit + test + report must fit one pass of the weakest profile's window (65,536 tokens on the current small-model fleet). The estimate counts the card body, the live issue body and any attachments the steps require the worker to read, the file regions the steps require reading, and the expected command, test, and report output; if the card's own step list contains a long-running step (full battery, full suite, multi-defect-class triage), it is two cards: a RUN for the long step and a FIX for the change; (3) **verdict line** — `lint: N coherent changes, ~M k tokens estimated` — written into the body so the dispatcher and the worker can see the author's own estimate. A card that crashes twice on context with no blocker and no bug is an authoring-lint failure, never a worker failure: the fix is a smaller re-cut, not a retry. After runs of that card class, compare the author's estimate with the context the runs actually used. If runs repeatedly use substantially more than estimated, or die on context, treat that as a signal to split cards of that class smaller.
 
 **Standing output-discipline clause (v0.1.23).** Every card body assigned to a small-window profile carries this clause verbatim: paste ≤40 lines of raw command output per evidence block (head/tail plus counts for the rest); never paste full diffs, full suites, or full logs — summarize with counts, exit status, and file paths; evidence of absence (what did NOT appear) is stated as a count, not as raw output. Volume, not ambiguity, is what kills the window: a worker that pastes everything reproduces the crash it is fixing.
@@ -356,7 +358,7 @@ The decomposition-defect loop runs **automatically, orchestrator-side** — no u
 **Re-cut shape (both anchor chains):**
 1. **One defect group per card** — the chain, not the card, is the unit of work.
 2. **Parent-chain sequentially** when consecutive cards touch the same files (parent gating enforces order; no parallel race on one file).
-3. Every body: line 1 = lint verdict line, body < 4096 bytes, mechanically checked with `team-health/scripts/card_lint.py` before dispatch — the v0.1.31 dispatcher gate now has a mechanical checker; "reject to author" is enforced by script, not memory.
+3. Every body: line 1 = lint verdict line, body < 4096 bytes, created with `scripts/aedifico card create` so `card_lint.py` runs before the card exists — the v0.1.31 dispatcher gate is enforced by the create wrapper and the 30-minute guard, not by memory.
 4. **Chain tail gates the QA card** (`kanban_link` parent=tail child=QA) — QA never promotes early.
 5. Original monolith completed as **superseded** with the full chain manifest (every new id) in its summary — audit trail preserved, crash evidence not erased.
 6. Assignee invariant: chains stay on the monolith's profile (dev pool).
@@ -486,7 +488,7 @@ The following templates are part of team-dev-process:
 
 ### Card Chain Bodies
 
-See [`templates/card-chain-bodies.md`](templates/card-chain-bodies.md) for pre-authored card body templates that encode the atomicity test, the required elements (Objective, Success Criteria, Required Testing, Verification Steps, **exit_check**), the 4KB body budget, and spec-first gate. Use these templates to author new cards without reinventing the pattern each time. The templates embody the team's collective knowledge of what makes a good atomic card on this project.
+See [`templates/card-chain-bodies.md`](templates/card-chain-bodies.md) for pre-authored card body templates that encode the atomicity test, the required elements (Objective, Success Criteria, Required Testing, Verification Steps, **exit_check**), the 4KB body budget, and spec-first gate. Use these templates to author new cards without reinventing the pattern each time. Create every development card with `scripts/aedifico card create --body-file CARD.md`. The templates embody the team's collective knowledge of what makes a good atomic card on this project.
 
 ## PR Lifecycle Completion Rule
 

@@ -1,4 +1,4 @@
-# Card Chain Bodies Template v0.1.10
+# Card Chain Bodies Template v0.1.11
 
 This template matches `team-health/scripts/card_lint.py` exactly. A body that follows the example below passes the linter. A body that omits a required line fails.
 
@@ -85,4 +85,4 @@ Complete only on exit 0.
 
 **PR review remediation chain:** triage → address → verify + reply.
 
-Every body: line 1 lint verdict, whole body < 4096 bytes, checked with `team-health/scripts/card_lint.py` before `hermes kanban create --body-file`.
+Every body: line 1 lint verdict, whole body < 4096 bytes. Create the card with `python3 scripts/aedifico card create "<title>" --body-file CARD.md` (same flags as `hermes kanban create`). The wrapper refuses a development card that fails `card_lint.py`. Do not call `hermes kanban create` directly for development cards.
