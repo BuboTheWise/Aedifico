@@ -909,14 +909,10 @@ def run_assignment(
             "source": ASSIGN_SOURCE,
         }
 
-        # Determine tag based on outcome. NOTE: the ONLY append site for
-        # routing-decisions.jsonl is the "FIX D6" block below (L497-502) — the per-branch
-        # append at L473-474 has been removed to fix double-logging (D1).
-        if entry["member"]:  # Was assigned (qualified member) or previewed (--dry-run)
-            tag = "ASSIGN" if applied else "PREVIEW"
-        elif gate_applied and not top_qualified:
+        # Determine tag based on outcome - MUST check unqualified fallback BEFORE general member checks
+        if gate_applied and not top_qualified:
             # Gate applied, unqualified members skipped - check if ALL are unqualified (fix D4)
-            all_unqualified = all(not r["qualified"] for r in ranked)  # FIX S3: bind before use
+            all_unqualified = all(not r["qualified"] for r in ranked)
             if all_unqualified:
                 # Fallback: assign to idle-pick member from unqualified pool
                 most_idle = min(ranked, key=lambda r: r["load"])
@@ -933,6 +929,8 @@ def run_assignment(
                     tag = "UNQUALIFIED_POOL_IDLE_PICK_PVIEW"
             else:
                 tag = "GATE_SKIPPED"
+        elif entry["member"]:  # Was assigned (qualified member) or previewed (--dry-run) for non-fallback cases
+            tag = "ASSIGN" if applied else "PREVIEW"
         else:
             tag = "POOL_RANKED"
 
@@ -947,12 +945,8 @@ def run_assignment(
         record_routing_decision(
             task_id=card["id"],
             member=entry.get("member"),
-            complexity_class=card["complexity_class"],
-<<<<<<< Updated upstream
-            power_class=power_classes.get(entry.get("member") or "") or "unknown",  # Use entry's member, not card's (cards have no member)
-=======
-            power_class=power_classes.get(entry.get("member", "unknown")) or "unknown",
->>>>>>> Stashed changes
+            complexity_class=card.get("complexity_class", "medium"),
+            power_class=power_classes.get(entry.get("member", "unknown")) or "unknown",  # Defensive: use entry's member, not card's
             scope=args.scope,
             evidence_dir=args.evidence_dir,
             applied=applied if not args.dry_run else False,
