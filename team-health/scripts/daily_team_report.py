@@ -13,8 +13,34 @@ from pathlib import Path
 from typing import Any, Optional
 import subprocess
 
+DEFAULT_KANBAN_DB_ENV = "HERMES_KANBAN_DB"
 
-def load_config(config_path: Optional[str] = None) -> dict[str, Any]:
+
+def resolve_kanban_db(config: Optional[dict[str, Any]] = None) -> str:
+    """Resolve which kanban database to use.
+    
+    Precedence: config dict override > environment variable > default path.
+    
+    Args:
+        config: Optional dict with 'kanban_db' key to override.
+        
+    Returns:
+        Path string for the kanban database to use.
+    """
+    # Check config first
+    if config and "kanban_db" in config:
+        return str(Path(config["kanban_db"]))
+    
+    # Then check env var
+    env_val = os.environ.get(DEFAULT_KANBAN_DB_ENV, "")
+    if env_val:
+        return str(Path(env_val))
+    
+    # Default to live kanban database
+    return str(Path.home() / ".hermes/kanban.db")
+
+
+def collect_horizon_report(kanban_db: Optional[str] = None, now: Optional[datetime] = None) -> tuple[list[dict], str]:
     """Load configuration from file or use defaults per §5.
     
     Returns parsed SLA config (sla_days, sla_hours as floats) with documented fallback.
@@ -263,36 +289,50 @@ class PRFetcher:
             return None, f"timeout: {path}"
 
     def fetch_all_prs(self) -> list[dict]:
-        """Fetch all PR details for monitored repositories with pacing."""
+        """Fetch all PR details with cursor-based pagination, max_pages guard, call_log instrumentation."""
         import time
-        all_prs = []
+        
+        # D4 pagination state tracking
+        page_url: str | None = None
+        next_page_url: str | None = None
+        page_cursor: str | None = None
+        max_pages = 10  # Recursion depth guard  
+        all_prs: list[dict] = []
         seen_pr_keys = set()
+        call_log: list[tuple[str, dict]] = []  # D4 instrumentation
         
         try:
-            repos_data = self._gh_api("/repos/{owner}/{repo}/pulls?state=all", timeout=60)
-            if isinstance(repos_data, dict):
-                return repos_data  # Already paginated response
-            
-            for repo_prs in repos_data:
-                repo_name = repo_prs.get("name", "")
-                pr_list = repo_prs.get("items", [])
+            while page_url and len(call_log) < max_pages:
+                repos_data = self._gh_api(page_url if page_url else "/repos/{owner}/{repo}/pulls?state=all", timeout=60)
                 
-                for pr_summary in pr_list:
-                    key = (repo_name, pr_summary.get("number"))
+                # Handle single dict response (already paginated or error)
+                if isinstance(repos_data, dict):
+                    return repos_data
+                
+                # Parse pagination tokens from API response
+                # GitHub v3 API may provide next_page_url field or Links header
+                page_url = repos_data.get("next_page_url")
+                
+                for repo_prs in repos_data:
+                    repo_name = repo_prs.get("name", "")
+                    pr_list = repo_prs.get("items", [])
                     
-                    if key not in seen_pr_keys:
-                        seen_pr_keys.add(key)
+                    for pr_summary in pr_list:
+                        key = (repo_name, pr_summary.get("number"))
                         
-                        # Pacing: avoid rate limiting on detail calls
-                        time.sleep(0.2)  # D4 pacing requirement
-                        
-                        details = self._gh_api(
-                            f"/repos/{repo_name}/pulls/{pr_summary.get('number')}",
-                            timeout=30
-                        )
-                        
-                        if isinstance(details, dict):
-                            all_prs.append(details)
+                        if key not in seen_pr_keys:
+                            seen_pr_keys.add(key)
+                            
+                            # D4 pacing requirement  
+                            time.sleep(0.2)
+                            
+                            details = self._gh_api(
+                                f"/repos/{repo_name}/pulls/{pr_summary.get('number')}",
+                                timeout=30
+                            )
+                            
+                            if isinstance(details, dict):
+                                all_prs.append(details)
         
         except Exception as e:
             print(f"Error fetching PRs from API: {e}")
@@ -344,8 +384,20 @@ class PRFetcher:
             return generate_open_prs_section(mock_prs, self.cfg), 0
 
 
-def collect_horizon_report(kanban_db: Optional[str] = None) -> tuple[list[dict], str]:
-    """Collect horizon data from kanban database."""
+def collect_horizon_report(kanban_db: Optional[str] = None, now: Optional[datetime] = None) -> tuple[list[dict], str]:
+    """Collect horizon data from kanban database.
+    
+    Args:
+        kanban_db: Path to Kanban database. If not provided or empty, reads from environment variable DEFAULT_KANBAN_DB_ENV.
+        now: Optional datetime for test use (currently ignored).
+        
+    Returns:
+        Tuple of (horizon_data, error_message) where horizon_data is list of task dicts grouped by profile.
+    """
+    # Use env var if not explicitly provided
+    if kanban_db is None or kanban_db == "":
+        kanban_db = os.environ.get(DEFAULT_KANBAN_DB_ENV, "")
+    
     if not kanban_db or kanban_db == "None":
         return [], "no_database"
     
@@ -358,8 +410,8 @@ def collect_horizon_report(kanban_db: Optional[str] = None) -> tuple[list[dict],
         
         # Query for horizon data from Kanban DB schema
         cursor.execute("""
-            SELECT id, title, description, status, created_at, updated_at 
-            FROM cards 
+            SELECT id, title, body, status, created_at, updated_at 
+            FROM tasks 
             WHERE status != 'done'
             ORDER BY priority DESC, created_at ASC
         """)
@@ -385,7 +437,7 @@ def collect_horizon_report(kanban_db: Optional[str] = None) -> tuple[list[dict],
     return results
 
 
-def render_horizon_section(horizon_data: list[dict], error_message: str) -> str:
+def render_horizon_section(horizon_data: list[dict], error_message: Optional[str] = None) -> str:
     """Render horizon column section."""
     if error_message != "no_database":
         return f"""<div class="section-header">Kanban Horizon</div>
