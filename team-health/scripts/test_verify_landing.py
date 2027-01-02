@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import verify_landing
+
 VERIFY = Path(__file__).resolve().parent / "verify_landing.py"
 SCAN = Path(__file__).resolve().parent / "scan_false_done.py"
 
@@ -79,3 +81,87 @@ def test_scan_flags_false_done(tmp_path):
     )
     assert proc.returncode == 1
     assert "FALSE_DONE t_bad" in proc.stdout
+
+
+def test_search_finds_commit_beyond_last_30(monkeypatch):
+    calls = []
+
+    def fake_gh(args):
+        calls.append(args)
+        joined = " ".join(args)
+        if args[:3] == ["api", "-X", "GET"] and "search/commits" in args:
+            return {
+                "items": [{
+                    "sha": "b" * 40,
+                    "commit": {"message": "land the gate (#25)\n\nolder than 30 commits"},
+                }]
+            }
+        if "compare/" in joined:
+            return {"status": "ahead"}
+        if args[:2] == ["pr", "list"]:
+            return []
+        if "timeline" in joined:
+            return []
+        if "/commits?" in joined:
+            return []
+        raise AssertionError(args)
+
+    monkeypatch.setattr(verify_landing, "gh_json", fake_gh)
+    found = verify_landing.find_landing_commit("BuboTheWise/Aedifico", 25, "main")
+    assert found is not None
+    assert found["sha"] == "b" * 40
+    assert any("search/commits" in " ".join(c) for c in calls)
+
+
+def test_paginate_finds_issue_commit_on_later_page(monkeypatch):
+    pages = {
+        1: [{"sha": "c" * 40, "commit": {"message": "unrelated"}}] * 100,
+        2: [{"sha": "d" * 40, "commit": {"message": "fix issue 25"}}],
+    }
+
+    def fake_gh(args):
+        joined = " ".join(args)
+        if "search/commits" in joined:
+            return {"items": []}
+        if args[:2] == ["pr", "list"]:
+            return []
+        if "timeline" in joined:
+            return []
+        if "/commits?" in joined:
+            page = 1
+            if "page=2" in joined:
+                page = 2
+            return pages.get(page, [])
+        raise AssertionError(args)
+
+    monkeypatch.setattr(verify_landing, "gh_json", fake_gh)
+    found = verify_landing.find_landing_commit("BuboTheWise/Aedifico", 25, "main")
+    assert found is not None
+    assert found["sha"] == "d" * 40
+
+
+def test_merged_pr_merge_commit_counts(monkeypatch):
+    def fake_gh(args):
+        joined = " ".join(args)
+        if "search/commits" in joined:
+            return {"items": []}
+        if args[:2] == ["pr", "list"]:
+            return [{
+                "number": 9,
+                "title": "gate #25",
+                "body": "closes #25",
+                "state": "MERGED",
+                "mergedAt": "2026-12-01T00:00:00Z",
+                "mergeCommit": {"oid": "e" * 40},
+            }]
+        if "compare/" in joined:
+            return {"status": "identical"}
+        if "timeline" in joined:
+            return []
+        if "/commits?" in joined:
+            return []
+        raise AssertionError(args)
+
+    monkeypatch.setattr(verify_landing, "gh_json", fake_gh)
+    found = verify_landing.find_landing_commit("BuboTheWise/Aedifico", 25, "main")
+    assert found["sha"] == "e" * 40

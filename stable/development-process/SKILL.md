@@ -1,7 +1,7 @@
 ---
 name: development-process
 description: 'Atomic card workflow: spec-first, QA gates, git discipline, OPSEC, install-from-GitHub.'
-version: 0.5.13
+version: 0.5.14
 author: BuboTheWise, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -111,6 +111,8 @@ The live install must remain *pure upstream*: branch `main`, **zero local commit
 - The routing pipeline loses visibility into progress: children can be dispatched to different executors (specialists), parent state is opaque from the board alone.
 
 **Check before dispatch:** does this card need more than one independent deliverable? If yes → decompose, link children, leave parent blocked → do not dispatch until children exist and are routable.
+
+**Create through the lint wrapper (v0.5.14).** After decomposition, create every development card with `python3 $AED/scripts/aedifico card create "<title>" --body-file CARD.md` and the same flags as `hermes kanban create`. The wrapper runs `card_lint.py` and refuses a failing development card. Direct `hermes kanban create` of a development card is a decomposition defect.
 
 **Gate at decomposition.** The OPSEC check must be written into the card's own description for any card whose output touches a public surface — decompose the check into the card, do not rely on the worker independently loading this document. A card that ships to a public surface without that gate is a decomposition defect, not the worker's discretion.
 

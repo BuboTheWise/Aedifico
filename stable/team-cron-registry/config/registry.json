@@ -1,6 +1,6 @@
 {
-  "registry_version": "0.1.16",
-  "updated": "2027-01-01",
+  "registry_version": "0.1.17",
+  "updated": "2027-01-02",
   "note": "Canonical INTENT for team-health cron jobs. Live state is queried at runtime (cronjob_manage list per profile); this file is the documented contract the nightly sweep diffs against. OPSEC: no secrets, no absolute home paths, no palace/DB paths, roles not hostnames.",
   "placement_policy": {
     "orchestrator": "Runs on the coordinating profile only. For jobs that write shared global state: kanban board, GitHub remotes, shared evidence dirs, team-wide reports.",
@@ -229,6 +229,17 @@
       "purpose": "WATCHDOG t_b2fdd0fb: Profile config clobber detection + auto-restore. Scans each live profile's config.yaml for stub-size files, dead-host base_urls, missing model specs. Auto-restores from last-known-good snapshot in ~/.hermes/team-health/snapshots/ and raises alert card on kanban board. Exit codes: 0=healthy, 1=warnings, 2=critical+restored.",
       "script_path": "team-health/scripts/check_profile_config_clobber.py",
       "notes": "Registered 2027-01-01 (t_b2fdd0fb). Detects QA fixture stubbing pattern where a config was overwritten with dead-host stub. Auto-restores from snapshot, writes evidence JSON to team-health/evidence/, and files kanban alert card if restoration needed."
+    },
+    {
+      "name": "card-lint-guard",
+      "schedule": "*/30 * * * *",
+      "timezone": "America/Los_Angeles",
+      "placement": "orchestrator",
+      "skills": [],
+      "deliver": "local",
+      "script_reference": "guard_card_lint.py",
+      "purpose": "No-agent guard: every 30 min, find todo/ready development cards that fail card_lint.py and block them with hermes kanban block --kind needs_input plus a reason comment, so they never dispatch.",
+      "notes": "Canonical script: team-health/scripts/guard_card_lint.py. Profile scripts dir holds the stager team-health/scripts/cron/guard_card_lint.py because cron rejects scripts outside that directory. Silent when every dispatchable development card passes lint."
     }
   ]
 }

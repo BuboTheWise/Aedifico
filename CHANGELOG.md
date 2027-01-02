@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.14 — 2027-01-02
+
+**Create-time card lint, landing-search fixes, daily metrics, third-party done rule**
+- Third-party chains (`repo_kind: third-party` or `third_party`) are done when our PR is submitted, complete, CI is not red, and QA ACCEPT is recorded. Landing is an open linked PR confirmed with `--repo` readback. Unmerged upstream PRs are not false-done.
+- `scripts/aedifico card create` runs `card_lint.py` and refuses a failing development card, then calls `hermes kanban create` with a positional title and the same flags.
+- `guard_card_lint.py` is a no-agent 30-minute guard: todo/ready development cards that fail lint are blocked with `hermes kanban block --kind needs_input` plus a reason comment.
+- `qa_gate.py` creates cards with a positional title through the lint wrapper. `--apply` reuses an existing landing (or rework) card instead of creating a second one.
+- `verify_landing.py` finds issue-referencing commits via commit search, merged PRs, the issue timeline, and paginated default-branch history.
+- `team_metrics.py` reports per-profile, per-day reliability and efficiency metrics (`--days N`, `--json`).
+- `team-dev-process` 0.1.50 and `development-process` 0.5.14 require the create wrapper. Cron registry 0.1.17 adds `card-lint-guard`.
+
 ## 0.4.13 — 2027-01-02
 
 **Acceptance gate on the existing chain**

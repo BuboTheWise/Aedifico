@@ -7,10 +7,12 @@ Enforces the authoring-time gates:
   3. repo path ref (~/Projects/Aedifico)
   4. ## Acceptance section
   5. live GitHub issue reference (repo: owner/name and issue: N)
-  6. repo_kind: own|third-party
+  6. repo_kind: own|third-party|third_party
   7. chain_step: implement|qa|landing|rework
   8. exit_check present and chain-shaped
   9. own-repo cards must not treat PR submission or an open PR as done
+ 10. third-party landing cards confirm an open linked PR via --repo readback;
+     they must not wait for the maintainer to merge
 
 Usage:  card_lint.py <body-file> [<body-file> ...]
 Exit:   0 = all pass, 1 = any fail.
@@ -30,7 +32,9 @@ REPO_PATH_PATTERNS = [
 ACCEPTANCE_SECTION_RE = re.compile(r"^##\s+Acceptance", re.MULTILINE | re.IGNORECASE)
 REPO_FIELD_RE = re.compile(r"^repo:\s+\S+/\S+\s*$", re.MULTILINE)
 ISSUE_FIELD_RE = re.compile(r"^issue:\s+[0-9]+\s*$", re.MULTILINE)
-REPO_KIND_RE = re.compile(r"^repo_kind:\s+(own|third-party)\s*$", re.MULTILINE)
+REPO_KIND_RE = re.compile(
+    r"^repo_kind:\s+(own|third-party|third_party)\s*$", re.MULTILINE
+)
 CHAIN_STEP_RE = re.compile(
     r"^chain_step:\s+(implement|qa|landing|rework)\s*$", re.MULTILINE
 )
@@ -46,6 +50,23 @@ CHAIN_EXIT = {
     "landing": re.compile(r"verify_landing\.py", re.I),
     "rework": re.compile(r"qa card|kanban_request_review|chain_step:\s*qa", re.I),
 }
+THIRD_PARTY_LANDING_RE = re.compile(
+    r"verify_landing\.py.*--repo\s+\S+/\S+|--repo\s+\S+/\S+.*verify_landing\.py",
+    re.I | re.S,
+)
+THIRD_PARTY_OPEN_PR_RE = re.compile(
+    r"\b(open PR|PR is open|pr view|submitted)\b", re.I
+)
+WAIT_FOR_MERGE_RE = re.compile(
+    r"(?<!not )(?<!never )wait(?:ing)? for (?:the )?maintainer|"
+    r"awaiting (?:upstream )?merge|"
+    r"until (?:the )?(?:PR|pull request) is merged|merge and delete the branch",
+    re.I,
+)
+
+
+def normalize_repo_kind(value: str) -> str:
+    return (value or "").strip().lower().replace("_", "-")
 
 
 def lint(path: str):
@@ -109,11 +130,11 @@ def lint(path: str):
     if not kind_m:
         fails.append(
             f"{path}: card body must contain `repo_kind: own` or "
-            "`repo_kind: third-party`"
+            "`repo_kind: third-party` or `repo_kind: third_party`"
         )
         repo_kind = None
     else:
-        repo_kind = kind_m.group(1)
+        repo_kind = normalize_repo_kind(kind_m.group(1))
 
     step_m = CHAIN_STEP_RE.search(text)
     if not step_m:
@@ -137,6 +158,24 @@ def lint(path: str):
             f"{path}: own-repo card treats PR submission or an open PR as done; "
             "own repos land on the default branch after QA ACCEPT"
         )
+
+    if repo_kind == "third-party" and WAIT_FOR_MERGE_RE.search(text):
+        fails.append(
+            f"{path}: third-party card waits for the maintainer to merge; "
+            "a complete open PR with CI not red and QA ACCEPT is done"
+        )
+
+    if repo_kind == "third-party" and chain_step == "landing":
+        if not THIRD_PARTY_LANDING_RE.search(text) or "--repo" not in text:
+            fails.append(
+                f"{path}: third-party landing exit_check must run "
+                "verify_landing.py with an explicit --repo OWNER/NAME"
+            )
+        if not THIRD_PARTY_OPEN_PR_RE.search(text):
+            fails.append(
+                f"{path}: third-party landing must confirm the PR is open and "
+                "linked on the card; merge is not the done state"
+            )
 
     return fails
 

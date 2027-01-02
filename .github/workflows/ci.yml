@@ -27,7 +27,7 @@ jobs:
         run: python -m pytest test_aedicto.py test_aedifico.py test_dryrun.py test_errors.py test_board_server.py test_profile_template.py -v
 
       - name: Acceptance gate tests
-        run: python -m pytest team-health/scripts/test_card_lint.py team-health/scripts/test_verify_landing.py team-health/scripts/test_qa_gate.py -q
+        run: python -m pytest team-health/scripts/test_card_lint.py team-health/scripts/test_verify_landing.py team-health/scripts/test_qa_gate.py team-health/scripts/test_card_create.py team-health/scripts/test_team_metrics.py team-health/scripts/test_third_party_chain.py -q
 
       - name: Path-hygiene lint
         run: |

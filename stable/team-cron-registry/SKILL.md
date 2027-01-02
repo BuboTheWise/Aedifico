@@ -1,7 +1,7 @@
 ---
 name: team-cron-registry
 description: Canonical registry of team-health cron jobs — placement policy (orchestrator vs all-members) and drift prevention.
-version: 0.1.15
+version: 0.1.16
 author: BuboTheWise, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -62,6 +62,7 @@ See `config/registry.json` (canonical). Summary as of registry 0.1.12:
 | `dwr-weekly-rollup` | 09:00 Mondays | orchestrator | Dev-work-report weekly rollup (7d window) → dev team email via himalaya |
 | `edification-independent-pass` | 04:30 daily | **all-members (by design)** — live on all four team profiles | Independent reflection per profile over own history; orchestrator consolidates (two-tick protocol) |
 | `aedifico-context-crash-recut` | 05:00 daily | orchestrator | Automatic context-wall re-cut loop (user rule 2026-12-27, no user gate): cards with 2+ consecutive context-window-full deaths (no blocker, no bug) are re-cut into atomic chained cards — one defect group per card, verdict line-1, <4KB (card_lint.py), parent-chained on file overlap, tail linked to QA, monolith completed as superseded with chain manifest. Enforces the PR review-remediation class rule (3-card chain). Doctrine: team-dev-process v0.1.41 |
+| `card-lint-guard` | every 30 min | orchestrator | No-agent guard: todo/ready development cards that fail `card_lint.py` are blocked with `hermes kanban block --kind needs_input` plus a reason comment so they never dispatch |
 
 ### Placement history — edification-independent-pass (resolved v0.1.6)
 
@@ -87,6 +88,9 @@ The registry JSON is read by the `daily-project-sweep` cron job (step: cron regi
 - Cron first-call prompt = system + tool schemas + memory + FULL bodies of every skill in the job's skill list. Profile context is pinned (65K for orchestrator-host); a skill rewrite can push the assembled prompt over and kill every run with "Prompt used X of 65536 ... no room". Keep cron job skill lists minimal (one skill); trim with `hermes cron edit <id> --remove-skill <name>` when a job starts failing on context overflow.
 
 ## Changelog
+
+### v0.1.16 (2027-01-02)
+- Registered `card-lint-guard` (`*/30 * * * *`, orchestrator, no-agent, deliver local). Canonical script `team-health/scripts/guard_card_lint.py`; profile scripts dir holds the stager. Registry 0.1.17.
 
 ### v0.1.15 (2026-12-31)
 - Added missing post-v0.1.14 CHANGELOG entries: `blocked-task-reclaimer` registration (v0.1.14 24b75ac), `fleet-probe-overnight` canonical sync (d227805), and `blocked-task-reclaimer` entry (24b75ac).

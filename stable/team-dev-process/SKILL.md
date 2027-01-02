@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.48
+version: 0.1.50
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -139,7 +139,7 @@ Every outcome has a path. There is no silent middle.
 
 This policy governs **our own projects**. Third-party / upstream repos stay PR-based:
 
-- **External / third-party repos** (e.g. the `domiscd`, `tdevries60` PR-comment flows) keep the PR lifecycle: open PR, green CI, request review, wait for the maintainer. *PR Lifecycle Completion Rule* applies there unchanged.
+- **External / third-party repos** (`repo_kind: third-party` or `third_party`) are done once our PR is submitted, complete, CI is not red, and QA ACCEPT is recorded. We never merge or close anything upstream, and we never wait for the maintainer to merge. The daily PR Comment Monitor (`stable/pr-comment-monitor`) checks open PRs and comments every morning and cuts a new card if a response is needed.
 - **The test for which path applies is: do we control the repo and its default branch?** Yes → land on the default branch after QA ACCEPT (direct push or merged PR). No → PR, and do not merge. Never assume the branch name — verify per repo with `gh repo view <owner>/<repo> --json defaultBranchRef`.
 
 **Why:** autonomy is earned by a process that cannot be silently broken. A QA verdict with durable evidence is a checkable fact; a human click is an assumption. Giving the verdict authority — while keeping revert (not force-push) as the only recovery and keeping a real block path for doubt — lets the team ship its own work end-to-end without a consent bottleneck, and without ever having to guess its way across a bad result.
@@ -160,7 +160,7 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 - States as labels: `ready → in-progress → qa → review → done`.
 - **Claim protocol:** a card enters `in-progress` only when an agent acks it (acknowledgment of understanding, before implementation). One owner at a time; named owner always.
 - Flow: creator writes the card → executor implements → creator (or partner) reviews → proof pasted → merge. This is what makes "load a bunch of work and collaborate independently" safe.
-- **Merge approval (autonomous):** a PR that has passed its QA gate — a higher-tier QA card returned an **APPROVED** verdict with the evidence pasted on the card — is **implicitly approved to merge**. The repo operator lands the work on the default branch (own repos: direct push per the Autonomous Dev Cycle; third-party: merge and delete the branch); no further user sign-off. The process *is* the trust. A **QA RETURN continues the development cycle**: rework card → re-QA → re-merge — failed work goes back to dev, it never parks on a human approval. A parked open PR is for work that is deliberately incomplete, not work awaiting a signature. The one merge-adjacent operation that still needs an explicit user decision is a **force-push rewriting history** (presented with evidence + backup bundle, one decision per repo) — merging itself is not on that list.
+- **Merge approval (autonomous):** a PR that has passed its QA gate — a higher-tier QA card returned an **APPROVED** verdict with the evidence pasted on the card — is **implicitly approved to merge**. The repo operator lands own-repo work on the default branch (direct push or merged PR) after QA ACCEPT. Third-party work stops at a submitted, complete, linked open PR; we do not merge upstream. The process *is* the trust. A **QA RETURN continues the development cycle**: rework card → re-QA → re-merge — failed work goes back to dev, it never parks on a human approval. A parked open PR is for work that is deliberately incomplete, not work awaiting a signature. The one merge-adjacent operation that still needs an explicit user decision is a **force-push rewriting history** (presented with evidence + backup bundle, one decision per repo) — merging itself is not on that list.
 
 ## Task Routing Discipline
 
@@ -187,6 +187,8 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 **Atomicity test (checkable):** a card is atomic only if the **weakest model on the team** can complete it verbatim from its four elements — Objective, Success Criteria, Required Testing, Verification Steps — with **zero unstated context or judgment calls**. If it needs a tradeoff decision, it is not atomic: split it, or write the decision explicitly into the card. Test phrasing: "could the smallest model do this card from the text alone?"
 
 **Physical atomicity — the context window is part of the test (v0.1.21 — anchor: t_34b18826, 3× context death).** The test above is semantic; a card can pass it and still overflow the worker's context window — what kills small-model cards is **output volume** (diff + tests + a long execution step + report in one pass), not ambiguity. Physically atomic = the **weakest model** can execute in a single pass: one coherent change + its immediate regression tests. A long execution step (model battery, full suite) is a RUN card of its own; merge/handoff is the orchestrator's step. If the same card dies twice on context exhaustion (no blocker, no bug), that is a **decomposition defect, not a worker failure**: recover the branch work (often already committed) and re-cut the card smaller — retrying an oversized card just burns budget.
+
+**Create cards through the lint wrapper (v0.1.49).** The orchestrator and every profile MUST create development cards with `python3 $AED/scripts/aedifico card create` (or `python3 $AED/team-health/scripts/card_create.py`). The wrapper runs `card_lint.py` on the body and refuses to create a development card that fails, then calls `hermes kanban create` with a positional title and the same flags (`--body-file`, `--parent`, `--priority`, `--idempotency-key`, `--json`, …). Direct `hermes kanban create` of a development card is a process violation. A no-agent guard (`team-health/scripts/guard_card_lint.py`) scans todo/ready development cards every 30 minutes and blocks any that fail lint with `hermes kanban block --kind needs_input` plus a reason comment, so they never dispatch.
 
 **Card-lint at authoring time (v0.1.23).** Before dispatch, the author runs a mechanical lint on every card body and pastes the result as the first line of the body: (1) **change count** — enumerate the distinct coherent changes the card requires; more than one → split before it reaches the dispatcher; (2) **window budget** — clone + read + edit + test + report must fit one pass of the weakest profile's window (65,536 tokens on the current small-model fleet). The estimate counts the card body, the live issue body and any attachments the steps require the worker to read, the file regions the steps require reading, and the expected command, test, and report output; if the card's own step list contains a long-running step (full battery, full suite, multi-defect-class triage), it is two cards: a RUN for the long step and a FIX for the change; (3) **verdict line** — `lint: N coherent changes, ~M k tokens estimated` — written into the body so the dispatcher and the worker can see the author's own estimate. A card that crashes twice on context with no blocker and no bug is an authoring-lint failure, never a worker failure: the fix is a smaller re-cut, not a retry. After runs of that card class, compare the author's estimate with the context the runs actually used. If runs repeatedly use substantially more than estimated, or die on context, treat that as a signal to split cards of that class smaller.
 
@@ -356,7 +358,7 @@ The decomposition-defect loop runs **automatically, orchestrator-side** — no u
 **Re-cut shape (both anchor chains):**
 1. **One defect group per card** — the chain, not the card, is the unit of work.
 2. **Parent-chain sequentially** when consecutive cards touch the same files (parent gating enforces order; no parallel race on one file).
-3. Every body: line 1 = lint verdict line, body < 4096 bytes, mechanically checked with `team-health/scripts/card_lint.py` before dispatch — the v0.1.31 dispatcher gate now has a mechanical checker; "reject to author" is enforced by script, not memory.
+3. Every body: line 1 = lint verdict line, body < 4096 bytes, created with `scripts/aedifico card create` so `card_lint.py` runs before the card exists — the v0.1.31 dispatcher gate is enforced by the create wrapper and the 30-minute guard, not by memory.
 4. **Chain tail gates the QA card** (`kanban_link` parent=tail child=QA) — QA never promotes early.
 5. Original monolith completed as **superseded** with the full chain manifest (every new id) in its summary — audit trail preserved, crash evidence not erased.
 6. Assignee invariant: chains stay on the monolith's profile (dev pool).
@@ -384,7 +386,7 @@ Stale `session_turn_leases` rows with dead holder PIDs accumulate in profile sta
 ## Branch Hygiene
 
 - **Commit on a named branch, never on a detached HEAD.** `git checkout origin/<branch>` or checking out a SHA detaches HEAD; the commit then lands outside every branch, and `git push origin <branch>` pushes the STALE branch ref and reports "Everything up-to-date" (exit 0) while origin stays stale — a silent success. Before committing: `git status -sb` must show `## <branch>...origin/<branch>`, never `HEAD detached`. After pushing: confirm no ahead count. "Everything up-to-date" right after creating a commit is a red flag, not success.
-- Own-repo development cards end only after QA ACCEPT and a landing that `verify_landing.py` confirms on the default branch. An open PR is not done on an own repo. For an **upstream third-party repo**, a complete open PR with green CI remains the done state; we do not wait for the maintainer to merge.
+- Own-repo development cards end only after QA ACCEPT and a landing that `verify_landing.py` confirms on the default branch. An open PR is not done on an own repo. For `repo_kind: third-party` or `third_party`, landing means API readback with an explicit `--repo` that our PR is open (or already submitted), complete, CI not red, and linked on the card. An unmerged upstream PR is not false-done. The morning PR Comment Monitor handles later review comments by cutting new cards.
 - No uncommitted working-tree changes at end of a session; no orphaned local branches that exist in no issue or PR.
 - **Clone from origin; never `git init`.** Workers must obtain the repo via `git clone https://github.com/BuboTheWise/Aedifico.git` (or add origin as a remote to an existing checkout). An initialized scratch repo becomes an orphan root: every branch cut from it has an unrelated history to main, git refuses to merge it ("refusing to merge unrelated histories"), and QA'd work silently strands on the branch. Hit 2026-12-09: four QA'd loop branches stranded until content-integration recovery.
 - **origin must be the GitHub remote, never a local path.** A clone taken from a local shared checkout (`~/Projects/X`) sets `origin` to that local path, so `git push origin main` advances only the local copy while GitHub stays red. Before trusting a "pushed" completion, run `git remote get-url origin`; if it is not the GitHub URL, re-point or push explicitly to the GitHub remote. Coordinator QA always re-verifies with `git ls-remote https://github.com/BuboTheWise/<repo>.git <branch>`. Hit 2026-12-13: Polygraph fix worker cloned the shared checkout as origin.
@@ -486,20 +488,18 @@ The following templates are part of team-dev-process:
 
 ### Card Chain Bodies
 
-See [`templates/card-chain-bodies.md`](templates/card-chain-bodies.md) for pre-authored card body templates that encode the atomicity test, the required elements (Objective, Success Criteria, Required Testing, Verification Steps, **exit_check**), the 4KB body budget, and spec-first gate. Use these templates to author new cards without reinventing the pattern each time. The templates embody the team's collective knowledge of what makes a good atomic card on this project.
+See [`templates/card-chain-bodies.md`](templates/card-chain-bodies.md) for pre-authored card body templates that encode the atomicity test, the required elements (Objective, Success Criteria, Required Testing, Verification Steps, **exit_check**), the 4KB body budget, and spec-first gate. Use these templates to author new cards without reinventing the pattern each time. Create every development card with `scripts/aedifico card create --body-file CARD.md`. The templates embody the team's collective knowledge of what makes a good atomic card on this project.
 
 ## PR Lifecycle Completion Rule
 
-> **Scope:** this section governs third-party repos where a PR is the merge vehicle. For own repos under the Autonomous Dev Cycle the equivalent completion proof is: QA ACCEPT → code on the default branch → linked issue closed → remote branch count = 1. Never open a PR against an own repo to satisfy this section.
+> **Scope:** this section governs third-party / upstream repos. For own repos the completion proof is: QA ACCEPT → code on the default branch → linked issue closed → remote branch count = 1.
 
-**A PR that opens a linked issue is NOT done until the PR is reviewed AND merged.** Opening a PR without closing it (or formally parking it as incomplete) is workflow leakage — the same failure mode we observed on MemChorus issues #349 and #356 where fixes were applied but GitHub state was left stale.
+**A third-party chain is DONE once our PR is submitted, complete, CI is not red, and QA ACCEPT is recorded.** We never attempt to merge or close anything upstream, and we never wait for the maintainer to merge. An open linked PR is the landing proof. Later review comments are handled by the daily PR Comment Monitor, which cuts a new card when a response is needed.
 
-- **Every PR must end in one of two states:**
-  - Merged to target branch with linked issue auto-closed by GitHub merge action
-  - Explicitly parked as incomplete (card moved to blocked/triage with clear blocker description)
-- **Never commit code locally and leave the PR open without a review request.** A PR that sits open without `--request-review` is functionally invisible — no one knows it exists. Always request review before pushing, and track PR status via board inspection, not memory.
-- **PR closure is part of task completion, not post-hoc cleanup.** The card's `done` state requires the merged PR + auto-closed issue as proof. If you cannot merge (upstream repo), at minimum request review and document who/what blocks the review — park on a clear blocker, do not leave it floating.
-- **Board inspection includes PR status, not just issue status.** A task with an open linked PR is incomplete. A task with a merged linked PR is complete only if the linked issue also closed. The board must reflect both states accurately.
+- **Landing readback:** `gh pr view <n> --repo <owner>/<repo> --json state,isDraft,statusCheckRollup,url` (explicit `--repo`). Confirm the PR is linked on the card (`pr: N` or the PR URL).
+- **Never merge or close upstream.** Those are privileges we do not hold.
+- **Do not flag a third-party card false-done because the PR is unmerged.**
+- **Never commit code locally and leave the PR incomplete.** The submitted PR must be complete and linked before the landing card closes.
 
 **Why:** This rule closes the gap between "code fixed locally" and "issue resolved on GitHub." Previous leakage: fixes existed in code but were never reviewed, never merged, and issues stayed open — creating a false sense of completion while the actual state diverged from reality. Every PR is a promise that requires closure.
 

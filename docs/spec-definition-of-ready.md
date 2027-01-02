@@ -7,7 +7,8 @@ Move quality gates left to card creation to prevent context-window deaths and re
 ## Anchor
 
 - Implementation: `team-health/scripts/card_lint.py`
-- Dispatcher integration: orchestrated by Hermes agent during task creation
+- Create-time enforcement: `scripts/aedifico card create` (refuses a failing development card)
+- Dispatch guard: `team-health/scripts/guard_card_lint.py` (blocks todo/ready development cards that fail lint)
 
 ## Acceptance Criteria (Required in Every Card Body)
 
@@ -24,8 +25,9 @@ Every new Kanban card body must include all of the following:
 
 4. **Acceptance Criteria**: Card body contains clearly labeled "## Acceptance" section with machine-verifiable criteria
 5. **GitHub issue**: `repo: owner/name` and `issue: N`
-6. **Chain**: `repo_kind: own|third-party` and `chain_step: implement|qa|landing|rework`
+6. **Chain**: `repo_kind: own|third-party|third_party` and `chain_step: implement|qa|landing|rework`
 7. **Own-repo exit rule**: must not treat PR submission or an open PR as done
+8. **Third-party exit rule**: done when our PR is submitted, complete, CI not red, and QA ACCEPT is recorded. Landing confirms the PR is open and linked with `--repo` readback. Do not wait for the maintainer to merge.
 
 ## Machine-Verifiable Rules
 
