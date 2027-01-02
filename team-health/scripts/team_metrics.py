@@ -28,7 +28,7 @@ VERIFY = SCRIPT_DIR / "verify_landing.py"
 CHAIN_STEP_RE = re.compile(r"(?im)^chain_step:\s+(\S+)\s*$")
 REPO_RE = re.compile(r"(?im)^repo:\s+(\S+/\S+)\s*$")
 ISSUE_RE = re.compile(r"(?im)^issue:\s+([0-9]+)\s*$")
-KIND_RE = re.compile(r"(?im)^repo_kind:\s+(own|third-party)\s*$")
+KIND_RE = re.compile(r"(?im)^repo_kind:\s+(own|third-party|third_party)\s*$")
 ACCEPT_RE = re.compile(r"\b(QA ACCEPT|ACCEPT|APPROVED)\b")
 SEND_BACK_RE = re.compile(r"\b(send[-_ ]back|QA FAIL|rework)\b", re.I)
 REJECT_RE = re.compile(r"\breject(ed|ion)?\b", re.I)
@@ -152,7 +152,7 @@ def landing_ok(task: sqlite3.Row, fixture_dir: Optional[str], use_github: bool,
     cmd = [
         sys.executable, str(VERIFY),
         "--repo", repo, "--issue", issue,
-        "--repo-kind", field(body or "", KIND_RE, "own"),
+        "--repo-kind", field(body or "", KIND_RE, "own").replace("_", "-"),
         "--json",
     ]
     if fixture_dir:

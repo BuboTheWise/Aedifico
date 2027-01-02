@@ -4,6 +4,8 @@ This keeps Aedifico's existing card chain and adds GitHub checks at QA and landi
 
 Owner decisions: PRs are optional on own repos. The same profile may QA its own work if QA is a separate task. The chain must work on one node.
 
+**Third-party (`repo_kind: third-party` or `third_party`):** a chain is DONE once our PR is submitted, complete, CI is not red, and QA ACCEPT is recorded. We never merge or close anything upstream, and we never wait for the maintainer to merge. Landing confirms the PR is open and linked on the card with `gh pr view --repo OWNER/NAME`. `scan_false_done.py` does not flag a third-party card because its PR is unmerged. The daily PR Comment Monitor (`stable/pr-comment-monitor`) checks open PRs and comments every morning and cuts a new card if a response is needed.
+
 ## Diagram
 
 ```d2
@@ -40,8 +42,10 @@ verify -> landing: exit 0 then complete
 3. QA runs the tests. `qa_gate.py` reads the handoff.
    - Failures or missing evidence: send-back, create a rework card, link it, QA again.
    - ACCEPT: create or release the landing card.
-4. Landing puts the change on the default branch by direct push or merged PR, then runs `verify_landing.py`.
-5. The orchestrator or self-heal runs `scan_false_done.py` over recently completed cards.
+4. Landing:
+   - Own repo: put the change on the default branch by direct push or merged PR, then run `verify_landing.py`.
+   - Third-party: confirm with `gh pr view <n> --repo OWNER/NAME` that our PR is open (or already submitted), complete, CI not red, and linked on the card. Then run `verify_landing.py --repo OWNER/NAME --repo-kind third-party`. Do not merge upstream.
+5. The orchestrator or self-heal runs `scan_false_done.py` over recently completed cards. A third-party card with an unmerged open PR is not false-done.
 
 ## Commands
 
@@ -50,7 +54,9 @@ python3 scripts/aedifico card create "FIX: <title>" --body-file CARD.md --parent
 python3 team-health/scripts/card_lint.py CARD.md
 python3 team-health/scripts/guard_card_lint.py --db ~/.hermes/kanban.db
 python3 team-health/scripts/qa_gate.py --handoff HANDOFF.txt --repo OWNER/NAME --issue N --parent TASK --apply --db ~/.hermes/kanban.db
+python3 team-health/scripts/qa_gate.py --handoff HANDOFF.txt --repo OWNER/NAME --issue N --parent TASK --apply --repo-kind third-party --db ~/.hermes/kanban.db
 python3 team-health/scripts/verify_landing.py --repo OWNER/NAME --issue N
+python3 team-health/scripts/verify_landing.py --repo OWNER/NAME --issue N --repo-kind third-party --pr N
 python3 team-health/scripts/scan_false_done.py --db ~/.hermes/kanban.db
 python3 team-health/scripts/team_metrics.py --db ~/.hermes/kanban.db --days 7
 python3 team-health/scripts/team_metrics.py --db ~/.hermes/kanban.db --days 1 --json

@@ -16,6 +16,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import List, Optional
 
@@ -23,7 +24,8 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 VERIFY = SCRIPT_DIR / "verify_landing.py"
 REPO_RE = re.compile(r"(?im)^repo:\s+(\S+/\S+)\s*$")
 ISSUE_RE = re.compile(r"(?im)^issue:\s+([0-9]+)\s*$")
-KIND_RE = re.compile(r"(?im)^repo_kind:\s+(own|third-party)\s*$")
+KIND_RE = re.compile(r"(?im)^repo_kind:\s+(own|third-party|third_party)\s*$")
+PR_RE = re.compile(r"(?im)^pr:\s+([0-9]+)\s*$")
 
 
 def hermes_bin() -> str:
@@ -33,6 +35,10 @@ def hermes_bin() -> str:
 def field(body: str, regex: re.Pattern, default: str = "") -> str:
     m = regex.search(body or "")
     return m.group(1) if m else default
+
+
+def normalize_repo_kind(value: str) -> str:
+    return (value or "own").strip().lower().replace("_", "-")
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -59,16 +65,31 @@ def main(argv: Optional[List[str]] = None) -> int:
         if not repo or not issue:
             continue
         checked += 1
+        kind = normalize_repo_kind(field(body, KIND_RE, "own"))
         cmd = [
             sys.executable, str(VERIFY),
             "--repo", repo, "--issue", issue,
-            "--repo-kind", field(body, KIND_RE, "own"),
+            "--repo-kind", kind,
         ]
+        pr = field(body, PR_RE)
+        if pr:
+            cmd.extend(["--pr", pr])
+        body_path = None
+        if kind == "third-party":
+            handle = tempfile.NamedTemporaryFile(
+                "w", suffix=".md", delete=False, encoding="utf-8"
+            )
+            handle.write(body or "")
+            handle.close()
+            body_path = handle.name
+            cmd.extend(["--card-body", body_path])
         if args.fixture_dir:
             fixture = Path(args.fixture_dir) / f"{task_id}.json"
             if fixture.is_file():
                 cmd.extend(["--fixture", str(fixture)])
         proc = subprocess.run(cmd, capture_output=True, text=True)
+        if body_path:
+            Path(body_path).unlink(missing_ok=True)
         if proc.returncode == 0:
             print(f"OK {task_id}")
             continue

@@ -25,8 +25,9 @@ Every new Kanban card body must include all of the following:
 
 4. **Acceptance Criteria**: Card body contains clearly labeled "## Acceptance" section with machine-verifiable criteria
 5. **GitHub issue**: `repo: owner/name` and `issue: N`
-6. **Chain**: `repo_kind: own|third-party` and `chain_step: implement|qa|landing|rework`
+6. **Chain**: `repo_kind: own|third-party|third_party` and `chain_step: implement|qa|landing|rework`
 7. **Own-repo exit rule**: must not treat PR submission or an open PR as done
+8. **Third-party exit rule**: done when our PR is submitted, complete, CI not red, and QA ACCEPT is recorded. Landing confirms the PR is open and linked with `--repo` readback. Do not wait for the maintainer to merge.
 
 ## Machine-Verifiable Rules
 

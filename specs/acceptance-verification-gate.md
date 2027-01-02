@@ -41,7 +41,7 @@ python3 team-health/scripts/verify_landing.py --repo OWNER/NAME --issue N
 
 Own repo pass requires: a default-branch commit whose message references the issue, CI green on that commit (or no CI), and the issue closed. Direct push and merged PR both count. The verifier searches commits and PRs by issue reference, reads the issue timeline, and paginates default-branch history over `--since-days` (default 90). It does not stop at the last 30 commits.
 
-Third-party pass requires a complete open or merged PR that references the issue, with CI green when CI exists.
+Third-party pass requires our PR to be submitted, complete, CI not red, and linked on the card. The PR may stay open. Merge is not required. `scan_false_done.py` must not flag a third-party card because the PR is unmerged.
 
 ## QA gate
 

@@ -9,6 +9,7 @@ Never writes kanban.db.
 Usage:
   qa_gate.py --handoff PATH --repo OWNER/NAME --issue N --parent ID
              [--apply] [--assignee PROFILE] [--db PATH]
+             [--repo-kind own|third-party|third_party]
 """
 from __future__ import annotations
 
@@ -139,7 +140,22 @@ def create_card(title: str, body: str, assignee: Optional[str],
     return card_create.create_checked(title, body, extra, force_lint=True)
 
 
-def landing_body(repo: str, issue: int) -> str:
+def landing_body(repo: str, issue: int, repo_kind: str = "own") -> str:
+    kind = card_gate.normalize_repo_kind(repo_kind)
+    if kind == "third-party":
+        return (
+            f"lint: PASS — 1 coherent change, ~/Projects/Aedifico\n\n"
+            f"repo: {repo}\nissue: {issue}\nrepo_kind: third-party\n"
+            f"chain_step: landing\ntype: FIX\n\n"
+            f"## Acceptance\n"
+            f"- Our PR for issue {issue} is submitted, complete, CI not red, and linked on this card\n"
+            f"- Confirm with API readback: gh pr view --repo {repo}\n"
+            f"- Never merge or close anything upstream. Maintainer merge is not a gate.\n\n"
+            f"### exit_check\n"
+            f"python3 team-health/scripts/verify_landing.py --repo {repo} --issue {issue} "
+            f"--repo-kind third-party\n"
+            f"Complete only when the open PR is linked on the card and verify_landing.py exits 0.\n"
+        )
     return (
         f"lint: PASS — 1 coherent change, ~/Projects/Aedifico\n\n"
         f"repo: {repo}\nissue: {issue}\nrepo_kind: own\n"
@@ -150,10 +166,11 @@ def landing_body(repo: str, issue: int) -> str:
     )
 
 
-def rework_body(repo: str, issue: int, detail: str) -> str:
+def rework_body(repo: str, issue: int, detail: str, repo_kind: str = "own") -> str:
+    kind = card_gate.normalize_repo_kind(repo_kind) or "own"
     return (
         f"lint: PASS — 1 coherent change, ~/Projects/Aedifico\n\n"
-        f"repo: {repo}\nissue: {issue}\nrepo_kind: own\n"
+        f"repo: {repo}\nissue: {issue}\nrepo_kind: {kind}\n"
         f"chain_step: rework\ntype: FIX\n\n"
         f"## Acceptance\n- Rework the QA send-back: {detail}\n\n"
         f"### exit_check\nRequest review so the QA card can run again.\n"
@@ -169,7 +186,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--assignee")
     parser.add_argument("--db", default=None)
+    parser.add_argument(
+        "--repo-kind", default="own", choices=("own", "third-party", "third_party")
+    )
     args = parser.parse_args(argv)
+    repo_kind = card_gate.normalize_repo_kind(args.repo_kind)
 
     text = Path(args.handoff).read_text(encoding="utf-8")
     verdict, detail = judge(text)
@@ -189,7 +210,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             return 1
         child = create_card(
             f"FIX: rework #{args.issue}",
-            rework_body(args.repo, args.issue, detail),
+            rework_body(args.repo, args.issue, detail, repo_kind),
             args.assignee,
             parent=args.parent,
             idem=f"rework-{args.repo}-{args.issue}-{args.parent}",
@@ -208,7 +229,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     child = create_card(
         f"FIX: land #{args.issue}",
-        landing_body(args.repo, args.issue),
+        landing_body(args.repo, args.issue, repo_kind),
         args.assignee,
         parent=args.parent,
         idem=f"landing-{args.repo}-{args.issue}",

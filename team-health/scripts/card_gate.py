@@ -16,6 +16,7 @@ DEV_TITLE_RE = re.compile(
     re.IGNORECASE,
 )
 HEALTH_TITLE_RE = re.compile(r"^\[(HEALTH|WATCHDOG|TRIAGE)\]", re.IGNORECASE)
+KIND_RE = re.compile(r"(?im)^repo_kind:\s+(own|third-party|third_party)\s*$")
 CHAIN_STEP_RE = re.compile(r"(?im)^chain_step:\s*\S+")
 TYPE_RE = re.compile(r"(?im)^type:\s*(FIX|RUN|spec)\b")
 REPO_RE = re.compile(r"(?im)^repo:\s+\S+/\S+\s*$")
@@ -26,6 +27,14 @@ EXIT_CHECK_RE = re.compile(r"exit_check", re.IGNORECASE)
 
 def hermes_bin() -> str:
     return os.environ.get("HERMES_BIN") or shutil.which("hermes") or "hermes"
+
+
+def normalize_repo_kind(value: str) -> str:
+    """Accept repo_kind third_party or third-party; return the canonical hyphen form."""
+    text = (value or "").strip().lower().replace("_", "-")
+    if text in ("third-party", "own"):
+        return text
+    return text
 
 
 def is_dev_card(title: str, body: str) -> bool:
