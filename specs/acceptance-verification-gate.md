@@ -2,235 +2,69 @@
 
 **Type:** spec
 **Date:** 2027-01-02
-**Status:** proposed
-**Target:** `team-health/scripts/verify_done.py` (new), `team-health/scripts/pr_body.py` (new), `team-health/scripts/card_lint.py`, `team-health/scripts/self_heal.py`, `stable/team-cron-registry/scripts/reclaim_blocked.py`, `stable/team-dev-process/SKILL.md`, `stable/development-process/SKILL.md`
-**Anchor:** 36 Opsis/Melos kanban cards marked done while nothing from that wave merged to main. Open PRs claimed ready-for-merge with failing tests. Stub backends returned success without rendering. RUN cards recorded PASS with no named artifact. Cards lacked issue links. Titles used spec codes (`ENG-1`, `HW-4`) that mapped to no issue.
+**Status:** approved for implementation
+**Target:** `team-health/scripts/card_lint.py`, `verify_landing.py`, `qa_gate.py`, `scan_false_done.py`, `stable/team-dev-process/SKILL.md`, `stable/development-process/SKILL.md`
+
+## Owner decisions (2027-01-02)
+
+- PRs are not mandated. Direct push to the default branch after QA ACCEPT, or a PR, are both fine when real QA happened.
+- Self-QA is fine: the same profile may QA its own work when QA is its own separate kanban task.
+- The process must work on a single node. Any profile can do any step.
+- Keep Aedifico's existing chain. Do not re-architect it.
+
+## Root cause
+
+On 2026-12-30 a batch of Opsis cards carried the exit rule `PR submitted = done; no merge gate`. That rule applies only to third-party upstream repos. `card_lint.py` passed most of those cards. QA cards reported failing tests and still completed. No landing or rework card followed. Cards with crashed runs were later closed by runs that delivered no commit. The card template did not match the linter.
 
 ## Objective
 
-A kanban card may move to `done` only when the linked GitHub issue's Success Criteria and Verification Steps are met by real artifacts on GitHub. The baseline definition of done is a normal GitHub loop, not a board-only claim:
+Keep the existing chain: implement, separate QA task, landing, verify. Add mechanical checks so a card cannot treat an open PR as done on an own repo, QA cannot pass with failures, and landing is valid only when GitHub shows the work on the default branch.
 
-1. One GitHub issue.
-2. One branch for that issue.
-3. One pull request whose body references the issue (`Closes #<n>` or `Fixes #<n>`).
-4. CI green on the PR head commit (or, when the repo has no CI, the issue's Required Testing command exits 0 on that head).
-5. One QA review on the PR, by a different profile than the implementer, checking the live issue's Success Criteria and Verification Steps.
-6. Merge to the default branch.
-7. The issue closes because the merged PR referenced it.
-8. Only then may the kanban card close.
+## Chain
 
-A worker's own statement that the work is done is not evidence. A cheap deterministic script checks the GitHub artifacts when a card tries to close. On failure it prints a specific reason and the card is sent back. It does not close.
+1. **Implement** (`chain_step: implement`) — one coherent change. Exit requests review for the QA card.
+2. **QA** (`chain_step: qa`) — separate kanban task, fresh context. Same profile allowed. Runs tests. Any failing test, or no recorded test evidence, is a send-back that creates a rework card. ACCEPT creates or releases the landing card.
+3. **Landing** (`chain_step: landing`) — direct push or merged PR. Exit runs `verify_landing.py`.
+4. **Verify** — `verify_landing.py` checks GitHub. `scan_false_done.py` re-checks recently completed cards.
 
-This spec is the governing definition of done for development cards on repositories the team controls. It supersedes, for those repositories, the direct-push-to-main vehicle in `stable/team-dev-process/SKILL.md` (Autonomous Dev Cycle, "No PRs for our own projects"). Existing rules that still apply unchanged: spec-first, card atomicity, card-lint, CI-is-QA, executed-QA, live issue bodies as canonical, path hygiene, and the third-party rule that we never merge a repo we do not control.
+Rework (`chain_step: rework`) returns to QA. The chain does not end at QA.
 
-## Scope
+## Linter
 
-**In scope**
+`card_lint.py` requires: lint verdict, 4KB budget, `~/Projects/Aedifico`, `## Acceptance`, `repo:`, `issue:`, `repo_kind:`, `chain_step:`, and a matching `exit_check`. Own-repo cards that say `PR submitted = done` or `no merge gate` fail.
 
-- Every development card of type `RUN`, `FIX`, or `spec:` that implements a GitHub issue.
-- Own repositories (the team controls the default branch): full loop through merge and issue close.
-- Third-party repositories: the existing upstream rule stands. Done means a complete open PR that references the issue, with CI green on the head (or the executed suite green when CI cannot run). The card does not wait for the upstream maintainer to merge, and we do not merge or close on that repo.
+## Landing verifier
 
-**Out of scope**
-
-- `[HEALTH]` evidence cards, `[HW:human]` test-plan cards (see RUN rules), and cards whose type is not `RUN`/`FIX`/`spec:`.
-- Changing how the dispatcher assigns work, except the close gate and the send-back budget this spec names.
-- Extra human approval gates. QA on the PR is the review. No second signature.
-
-## 1. Card identity
-
-Every `RUN`, `FIX`, and `spec:` card body carries these fields, each on its own line:
-
-```
-repo: <owner>/<name>
-issue: <n>
-type: RUN|FIX|spec:
-implementer_profile: <profile>
+```bash
+python3 team-health/scripts/verify_landing.py --repo OWNER/NAME --issue N
 ```
 
-Rules:
+Own repo pass requires: a default-branch commit whose message references the issue, CI green on that commit (or no CI), and the issue closed. Direct push and merged PR both count.
 
-- `repo` and `issue` name the GitHub issue the card implements. One card, one issue.
-- The live issue body (`gh issue view <n> --repo <owner>/<name>`) is the source of truth for Success Criteria, Required Testing, and Verification Steps. The card cites the issue; it does not paste a stale copy as the spec.
-- Titles use the issue number (`FIX: … (#105)`). Spec codes such as `ENG-1` or `HW-4` are allowed only in addition to the issue number, never instead of it.
-- A card missing `repo:` or `issue:` fails `card_lint.py` and is not dispatched.
-- Shared QA cards and process cards that implement no product issue are not development cards. They do not close a product issue.
+Third-party pass requires a complete open or merged PR that references the issue, with CI green when CI exists.
 
-## 2. Pull request description
+## QA gate
 
-The PR body is generated by `pr_body.py`. It is not handwritten.
-
-Required generated content:
-
-- First line: `Closes #<n>` (own repo) or `Refs #<n>` (third-party repo we must not auto-close).
-- The issue title and URL.
-- An issue table with columns `Issue | Title | State`, built from the GitHub API for every issue the PR claims to close. One row per issue. The table is produced by the script from API data.
-- The Required Testing command from the live issue, the exit status of that command on the PR head, and the head SHA.
-- For a `RUN` card: the artifact path named by the issue and the SHA-256 of that file as it exists on the PR head (or `MISSING`).
-
-Forbidden while any required test is failing, CI is red, or a required RUN artifact is missing:
-
-- the words `ready`, `ready for merge`, `ready to merge`, `no regressions`, or `LGTM` as a merge claim.
-
-`pr_body.py` exits non-zero and writes no "ready" language when the test exit status is not 0. A PR whose body was edited by hand after generation fails the close verifier if the generated markers (`Closes #`/`Refs #`, the issue table header, `test_exit:`) are missing.
-
-## 3. QA review
-
-QA is one pass on the PR, in a fresh context, by a profile other than `implementer_profile`.
-
-The team uses one GitHub account for `gh` operations, so the verifier cannot tell implementer from QA by GitHub login. The QA verdict is a PR review (or, if reviews are unavailable, a PR comment) whose body contains these lines exactly:
-
-```
-qa_profile: <profile>
-implementer_profile: <profile>
-verdict: ACCEPT|RETURN
-head_sha: <40-char sha>
-test_command: <command from the issue>
-test_exit: <integer>
+```bash
+python3 team-health/scripts/qa_gate.py --handoff PATH --repo OWNER/NAME --issue N --parent TASK
 ```
 
-Rules:
+`--apply` creates the rework or landing card with `hermes kanban create` and `hermes kanban link`. No hand edits to the board database.
 
-- `qa_profile` and `implementer_profile` must differ. Same profile is a reject (`qa_not_independent`).
-- `head_sha` must equal the PR head at review time, and after merge must equal the merged head (or be an ancestor of the merge commit that GitHub still reports as the PR head).
-- `verdict: ACCEPT` is valid only when `test_exit` is 0 and CI on that SHA is success (or the repo has no CI).
-- The QA reviewer fetches the live issue and checks Success Criteria and Verification Steps. The structured lines above are what the script checks. Prose on the kanban card is not a substitute.
-- One QA pass is the baseline. A `RETURN` sends the card back to the implementer (see section 6). There is no second QA tier.
+## False-done scan
 
-`[HW:human]` cards still complete when the authored test plan is the deliverable, as `team-dev-process` already states. That completion is not a hardware PASS. A later card that claims a hardware PASS must carry the artifact named by the RUN issue.
-
-## 4. RUN and smoke cards
-
-A `RUN` card's issue names the artifact that proves the run (path, and any required content such as a rendered clip or song).
-
-| Result | When |
-|---|---|
-| `PASS` | The named artifact exists on the merged head (own repo) or on the PR head (third-party), its SHA-256 is recorded in the PR body, and the issue's Verification Steps that can be checked without judgment match. |
-| `NOT-VERIFIED` | The run was attempted but the named artifact is missing, the hash does not match, or the log records PASS without the artifact. |
-| `BLOCKED` | The hardware or input the issue requires is unavailable. |
-
-`PASS` without the named artifact is a verifier reject (`run_artifact_missing`). A stub that returns success without producing the artifact is `NOT-VERIFIED`, never `PASS`. Exec-host output is not vendor-GPU evidence; that existing hardware-routing rule is unchanged.
-
-A `RUN` card that only authors a `[HW:human]` test plan records `BLOCKED` or `plan-delivered`, never `PASS`.
-
-## 5. Deterministic verifier
-
-Script: `team-health/scripts/verify_done.py`
-
-```
-python3 team-health/scripts/verify_done.py \
-  --repo <owner>/<name> --issue <n> --card-type RUN|FIX|spec: \
-  --implementer-profile <profile> [--pr <n>] [--json]
+```bash
+python3 team-health/scripts/scan_false_done.py --db ~/.hermes/kanban.db
 ```
 
-The script uses `gh` (or the GitHub API) and local hashing only. It does not call a model. It reads GitHub; it does not merge, close, or comment.
+Read-only board scan. `--apply` comments and blocks through `hermes kanban`.
 
-Exit codes:
+## Out of scope
 
-- `0` — all required artifacts present; the card may close.
-- `1` — reject; stdout names exactly one primary reason code and a one-line fix.
-- `2` — could not run (bad args, `gh` auth, network). Treat as `NOT-VERIFIED`. Do not close.
-
-Own-repo checks, in order (stop at the first failure):
-
-1. `card_identity` — `repo` and `issue` resolve to an existing issue.
-2. `pr_missing` — a PR exists that references the issue (`Closes #<n>` / `Fixes #<n>` in title or body). If several match, use `--pr` or the most recently merged matching PR.
-3. `pr_body_not_generated` — body contains the generated markers from section 2.
-4. `pr_ready_claim_while_red` — body claims ready/no-regressions while CI or `test_exit` is not success/0.
-5. `ci_not_green` — combined status / check-runs on the PR head are success. If the repo has no CI workflows, skip this check and require `test_exit: 0` in the QA verdict.
-6. `qa_missing` — a QA verdict block from section 3 exists on the PR.
-7. `qa_not_independent` — `qa_profile` differs from `implementer_profile`.
-8. `qa_head_mismatch` — QA `head_sha` matches the PR head.
-9. `qa_not_accept` — verdict is `ACCEPT` and `test_exit` is 0.
-10. `pr_not_merged` — PR `merged` is true and base is the default branch (own repo).
-11. `issue_not_closed` — issue `state` is `CLOSED`. Prefer GitHub's auto-close from the merged PR.
-12. `run_artifact_missing` / `run_artifact_hash_mismatch` — `RUN` cards only.
-13. `opsec_leak` — section 7.
-
-Third-party checks stop after a complete open PR: identity, generated body, CI or executed-suite green, QA ACCEPT, OPSEC. They do not require merge or issue close.
-
-`--json` prints `{ok, reason, detail, repo, issue, pr, head_sha}`.
-
-The close path (dispatcher, orchestrator, or worker `kanban_complete` wrapper) runs this script before a development card becomes `done`. Exit 0 is required. Exit 1 or 2 leaves the card not-done.
-
-## 6. Send-back, self-heal, and reclaim
-
-A verifier reject is a work-content failure, not a crash.
-
-On reject:
-
-1. Leave the card not-done.
-2. Comment the verifier reason code and detail on the card.
-3. Return the card to the implementer (`kanban_request_changes` or equivalent send-back). Do not open a new self-heal card for the same reject.
-
-Budget:
-
-- At most **two** send-backs per card for verifier rejects.
-- The first reject is send-back 1. The second reject is send-back 2.
-- A third reject blocks the card with `block_kind=needs_input` and reason `verify_done budget exhausted: <reason>`. No further automatic send-back.
-
-Self-heal and reclaim:
-
-- `self_heal.py` never reclaims a card whose latest block or send-back reason starts with `verify_done` or whose `block_kind` is `needs_input` or `capability`. A verification reject is a judgment/content hold, not `compression` / `endpoint` / `timeout` / `crash`.
-- `reclaim_blocked.py` never unblocks a card whose latest block reason starts with `verify_done`.
-- Verifier rejects do not increment crash-loop signatures and do not consume the self-heal reclaim budget.
-- Do not spawn a `[HEALTH]` card for a single verifier reject. Budget exhaustion (`needs_input`) is the escalation.
-
-This keeps false-done from turning into crash-loop churn: the card goes back with a named missing artifact, twice, then stops.
-
-## 7. OPSEC on public repos
-
-Before a card may close, and before any push to a public repository, the verifier (or `pr_body.py` when generating) scans the PR diff, the PR body, and any RUN artifact that will be committed.
-
-Reject (`opsec_leak`) if any of these appear in that public surface:
-
-- absolute home paths matching `/home/<name>/` where `<name>` is a real username (the placeholder `/home/<user>` is allowed)
-- personal email addresses other than the repository operator identity already used for commits
-- hostnames that are not generic role aliases (`node-1`, `gpu-host`, `orchestrator-host`)
-- personal names
-
-Use `~/` or repo-relative paths. Existing path-hygiene CI remains in force; this check covers the PR surface the close gate sees.
-
-## 8. Skill updates (implementation, after this spec merges)
-
-After this spec is on `main`, implementation cards update:
-
-- `stable/team-dev-process/SKILL.md` — own-repo done path is the GitHub loop in this spec; card identity fields; close gate; send-back budget.
-- `stable/development-process/SKILL.md` — QA for this gate is a different profile from the implementer; done requires `verify_done.py` exit 0.
-- `docs/spec-definition-of-ready.md` and `card_lint.py` — require `repo:` and `issue:`.
-
-Do not add further process rules beyond this spec.
-
-## Success criteria
-
-1. This file exists on the default branch and states the eight-step loop, card identity, generated PR body, independent QA verdict format, RUN artifact rule, verifier exit codes, send-back budget, self-heal exclusion, and OPSEC scan.
-2. Implementation issues filed against this spec are atomic: each is completable from Objective, Success Criteria, Required Testing, and Verification Steps.
-3. After implementation, a card cannot reach `done` unless `verify_done.py` exits 0 against live GitHub state.
-
-## Required Testing
-
-Doc-only for this spec card:
-
-- `test -f specs/acceptance-verification-gate.md`
-- `grep -cE 'verify_done.py|Closes #|qa_profile:|NOT-VERIFIED|opsec_leak|send-back' specs/acceptance-verification-gate.md`
-
-## Verification Steps
-
-Paste the PR URL, the head SHA, and the output of the Required Testing commands.
-
-## Implementation order
-
-1. This spec merges.
-2. Card identity lint (`repo:` / `issue:`).
-3. `pr_body.py`.
-4. `verify_done.py` GitHub-loop checks (identity through issue closed).
-5. RUN artifact checks in `verify_done.py`.
-6. OPSEC check in `verify_done.py`.
-7. Close-path wiring and two-send-back budget.
-8. `self_heal.py` and `reclaim_blocked.py` exclusions.
-9. Skill text updates.
-10. RUN replay of the false-done fixture (unlinked PR, failing tests, PASS with no artifact) confirming reject.
+- Mandating PRs on own repos
+- Requiring a different QA profile
+- Editing Hermes upstream or `~/.hermes/hermes-agent`
 
 ## OPSEC
 
-No personal names, usernames, hostnames, home paths, or personal emails in this spec. Use `/home/<user>` and role aliases.
+No personal names, usernames, hostnames, home paths, or personal emails. Use `/home/<user>`.

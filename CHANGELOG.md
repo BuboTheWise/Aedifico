@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.13 — 2027-01-02
+
+**Acceptance gate on the existing chain**
+- `card_lint.py` requires a GitHub issue, chain step, and rejects own-repo "PR submitted = done".
+- `verify_landing.py`, `qa_gate.py`, and `scan_false_done.py` check landing and QA evidence.
+- `team-dev-process` 0.1.48 and `development-process` 0.5.13 record the 2027-01-02 owner decisions and remove contradictory done rules.
+- Process doc: `docs/acceptance-gate-process.md`.
+
 ## 0.4.12 — 2026-12-29
 
 **Blocked-task reclaimer watchdog (board self-healing: no more satisfied-dependency stalls)**

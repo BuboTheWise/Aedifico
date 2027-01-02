@@ -1,40 +1,51 @@
 #!/usr/bin/env python3
-"""card_lint.py — mechanical card-body lint (team-dev-process v0.1.42).
+"""card_lint.py — mechanical card-body lint.
 
-Enforces the authoring-time gates that were previously doctrine-only:
-  1. verdict/summary line-1 discipline — line 1 matches `lint: [PASS —] N coherent change(s) ...` (v0.1.23/31)
-  2. byte budget   — body < 4096 bytes UTF-8 (v0.1.32)
-  3. repo path ref — body includes reference to ~/Projects/Aedifico or matches generic user path r"/home/[a-z][a-z0-9_-]*/Projects/Aedifico"
-  4. acceptance criteria present — body contains "## Acceptance" section
-
-The v0.1.31 dispatcher gate ("rejects to the author any card missing the
-verdict line") is doctrine; this script is its mechanical enforcement.
-Card authors run it before `hermes kanban create --body-file`; the
-orchestrator lints every body it authors.
+Enforces the authoring-time gates:
+  1. verdict/summary line-1 discipline
+  2. byte budget < 4096
+  3. repo path ref (~/Projects/Aedifico)
+  4. ## Acceptance section
+  5. live GitHub issue reference (repo: owner/name and issue: N)
+  6. repo_kind: own|third-party
+  7. chain_step: implement|qa|landing|rework
+  8. exit_check present and chain-shaped
+  9. own-repo cards must not treat PR submission or an open PR as done
 
 Usage:  card_lint.py <body-file> [<body-file> ...]
-Exit:   0 = all pass, 1 = any fail. Each failure names the rule and the fix.
+Exit:   0 = all pass, 1 = any fail.
 """
 import re
 import sys
 
 BUDGET = 4096
-# Accepts both canonical verdict-line forms:
-#   v0.1.31: "lint: 1 coherent change, ~18 k tokens estimated, ..."
-#   today:    "lint: PASS — 1 coherent change group (D1+D7), body <4KB, ..."
 VERDICT_RE = re.compile(
     r"^lint:\s*(?:PASS\s*(?:[—–-]\s*)?)?(\d+)\s+coherent changes?(?:\s+group)?\b",
     re.IGNORECASE,
 )
-
-# Repository path patterns to detect in card body (agnostic form for any user)
 REPO_PATH_PATTERNS = [
     r"~/Projects/Aedifico",
     r"/home/[a-z][a-z0-9_-]*/Projects/Aedifico",
 ]
-
-# Acceptance criteria section pattern (just check for the heading exists)
 ACCEPTANCE_SECTION_RE = re.compile(r"^##\s+Acceptance", re.MULTILINE | re.IGNORECASE)
+REPO_FIELD_RE = re.compile(r"^repo:\s+\S+/\S+\s*$", re.MULTILINE)
+ISSUE_FIELD_RE = re.compile(r"^issue:\s+[0-9]+\s*$", re.MULTILINE)
+REPO_KIND_RE = re.compile(r"^repo_kind:\s+(own|third-party)\s*$", re.MULTILINE)
+CHAIN_STEP_RE = re.compile(
+    r"^chain_step:\s+(implement|qa|landing|rework)\s*$", re.MULTILINE
+)
+EXIT_CHECK_RE = re.compile(r"exit_check", re.IGNORECASE)
+OWN_REPO_DONE_RE = re.compile(
+    r"PR submitted\s*=\s*done|no merge gate|open PR as done|"
+    r"PR submission is complete|submitted PR is done",
+    re.IGNORECASE,
+)
+CHAIN_EXIT = {
+    "implement": re.compile(r"qa card|kanban_request_review|chain_step:\s*qa", re.I),
+    "qa": re.compile(r"landing|rework|send-back|send_back", re.I),
+    "landing": re.compile(r"verify_landing\.py", re.I),
+    "rework": re.compile(r"qa card|kanban_request_review|chain_step:\s*qa", re.I),
+}
 
 
 def lint(path: str):
@@ -46,51 +57,86 @@ def lint(path: str):
     except OSError as e:
         return [f"{path}: unreadable ({e})"]
 
-    # Rule 1: Byte budget check
     nbytes = len(raw)
     if nbytes >= BUDGET:
         fails.append(
             f"{path}: body {nbytes} B >= {BUDGET} B budget — "
             "split the card or move bulk to an attachment (v0.1.32)"
         )
+        return fails
 
-    # Decode for string checks (early exit if byte budget already failed)
-    if not fails:
-        text = raw.decode("utf-8", errors="replace")
-        
-        # Rule 2: Verdict line on line 1
-        first = text.split("\n", 1)[0].strip()
-        m = VERDICT_RE.match(first)
-        if not m:
+    text = raw.decode("utf-8", errors="replace")
+
+    first = text.split("\n", 1)[0].strip()
+    m = VERDICT_RE.match(first)
+    if not m:
+        fails.append(
+            f"{path}: line 1 is not a lint verdict line "
+            "(expected `lint: [PASS —] N coherent change(s) [group] ...`) — v0.1.23/31"
+        )
+    else:
+        n_changes = int(m.group(1))
+        if n_changes > 1:
             fails.append(
-                f"{path}: line 1 is not a lint verdict line "
-                "(expected `lint: [PASS —] N coherent change(s) [group] ...`) — v0.1.23/31"
+                f"{path}: verdict declares {n_changes} coherent changes — "
+                "split into one-change cards before dispatch (v0.1.23)"
             )
-        else:
-            n_changes = int(m.group(1))
-            if n_changes > 1:
-                fails.append(
-                    f"{path}: verdict declares {n_changes} coherent changes — "
-                    "split into one-change cards before dispatch (v0.1.23)"
-                )
 
-        # Rule 3: Repository path reference (only check if byte budget passed)
-        if not fails:
-            found_repo_path = any(re.search(p, text) for p in REPO_PATH_PATTERNS)
-            if not found_repo_path:
-                fails.append(
-                    f"{path}: card body must include repository path reference "
-                    "(~/Projects/Aedifico or matches pattern r'/home/[a-z][a-z0-9_-]*/Projects/Aedifico')"
-                )
+    if not any(re.search(p, text) for p in REPO_PATH_PATTERNS):
+        fails.append(
+            f"{path}: card body must include repository path reference "
+            "(~/Projects/Aedifico or matches pattern r'/home/[a-z][a-z0-9_-]*/Projects/Aedifico')"
+        )
 
-        # Rule 4: Acceptance criteria section (only check if byte budget passed)
-        if not fails:
-            matches = ACCEPTANCE_SECTION_RE.findall(text)
-            if not matches:
-                fails.append(
-                    f"{path}: card body must contain '## Acceptance' section "
-                    "with machine-verifiable acceptance criteria"
-                )
+    if not ACCEPTANCE_SECTION_RE.search(text):
+        fails.append(
+            f"{path}: card body must contain '## Acceptance' section "
+            "with machine-verifiable acceptance criteria"
+        )
+
+    if not REPO_FIELD_RE.search(text):
+        fails.append(
+            f"{path}: card body must contain a `repo: owner/name` line "
+            "(live GitHub issue reference)"
+        )
+    if not ISSUE_FIELD_RE.search(text):
+        fails.append(
+            f"{path}: card body must contain an `issue: N` line "
+            "(live GitHub issue reference)"
+        )
+
+    kind_m = REPO_KIND_RE.search(text)
+    if not kind_m:
+        fails.append(
+            f"{path}: card body must contain `repo_kind: own` or "
+            "`repo_kind: third-party`"
+        )
+        repo_kind = None
+    else:
+        repo_kind = kind_m.group(1)
+
+    step_m = CHAIN_STEP_RE.search(text)
+    if not step_m:
+        fails.append(
+            f"{path}: card body must contain `chain_step: implement|qa|landing|rework`"
+        )
+        chain_step = None
+    else:
+        chain_step = step_m.group(1)
+
+    if not EXIT_CHECK_RE.search(text):
+        fails.append(f"{path}: card body must contain an exit_check field")
+    elif chain_step and not CHAIN_EXIT[chain_step].search(text):
+        fails.append(
+            f"{path}: exit_check does not match chain_step {chain_step} "
+            "(implement/rework → QA; qa → landing or rework; landing → verify_landing.py)"
+        )
+
+    if repo_kind == "own" and OWN_REPO_DONE_RE.search(text):
+        fails.append(
+            f"{path}: own-repo card treats PR submission or an open PR as done; "
+            "own repos land on the default branch after QA ACCEPT"
+        )
 
     return fails
 

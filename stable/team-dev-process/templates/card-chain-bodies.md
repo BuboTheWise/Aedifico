@@ -1,63 +1,88 @@
-# Card Chain Bodies Template v0.1.9
+# Card Chain Bodies Template v0.1.10
 
-This template encodes the atomic card pattern used across all Hermes profile cards on this project. It ensures every card meets the [development-process](../../development-process/SKILL.md) and [team-dev-process](../SKILL.md) standards without reinventing the wheel.
+This template matches `team-health/scripts/card_lint.py` exactly. A body that follows the example below passes the linter. A body that omits a required line fails.
 
-## Pattern
+## Required lines (linter)
 
-Every atomic card should contain these elements:
+Every development card body must contain all of the following:
 
-1. **Objective** — What work is being done? (single sentence, verifiable from a diff or command output)
-2. **Success Criteria** — How do we know it's done? (checkable condition)
-3. **Required Testing** — How will the team verify it works? (tests to run, where and when)
-4. **Verification Steps** — What must be pasted on the card before closing? (real output from tools)
-5. **exit_check** — required: the card must end in exactly one terminal board call — `kanban_complete` (with structured handoff), `kanban_block` (with reason), or `kanban_request_review`. A worker exiting without a terminal call leaves the card in limbo (no state transition, no downstream release) — the #1 churn source on the board (30-day audit FM3: rc=1-no-terminal-call, 58.1h/72 tasks; QA gap §8.3). The auto-block watchdog (idle → block) is dispatcher-side and tracked upstream separately — a safety net, not a substitute for the worker's own terminal call.
+1. Line 1: `lint: PASS — 1 coherent change ...` (or `lint: 1 coherent change ...`)
+2. A repository path reference: `~/Projects/Aedifico`
+3. `repo: owner/name`
+4. `issue: N`
+5. `repo_kind: own` or `repo_kind: third-party`
+6. `chain_step: implement` or `qa` or `landing` or `rework`
+7. A `## Acceptance` section
+8. An `exit_check` whose next step matches `chain_step`:
+   - `implement` or `rework` → names the QA card or `kanban_request_review`
+   - `qa` → names landing or rework / send-back
+   - `landing` → names `verify_landing.py`
+9. Body under 4096 bytes
+10. Own-repo cards must not say `PR submitted = done`, `no merge gate`, or treat an open PR as done
 
-**Body budget (QA gap §8.1):** the whole card body must stay **under 4KB (4096 bytes)**. Long specs, full diffs, and extended context go to **attachments or child cards — never inline**. A card whose body exceeds 4KB is a decomposition defect — split it or move the bulk to an attachment before dispatch. The team-health DWR measures per-card `body_bytes` so the 30-day audit can mechanically verify "average card body < 4KB" (see [development-process](../../development-process/SKILL.md), v0.5.9).
+## Standard chain
+
+```
+implement → qa → landing → verify_landing.py
+                 ↘ rework → qa
+```
+
+QA is a separate kanban task. The same profile may run QA. Direct push to the default branch or a merged PR are both valid landings on an own repo, after QA ACCEPT. Third-party cards set `repo_kind: third-party`; an open PR with green CI remains their done state.
 
 ## Example Card Body
 
 ```markdown
+lint: PASS — 1 coherent change, body <4KB, ~/Projects/Aedifico
+
+repo: BuboTheWise/Aedifico
+issue: 25
+repo_kind: own
+chain_step: implement
+type: FIX
+
 ### Objective
 
 <single sentence describing the exact change>
 
-### Success Criteria
+## Acceptance
 
-<checkable condition: git status clean, test green, or verified behavior>
+- <one checkable condition>
 
 ### Required Testing
 
 - Run `<test-command>` in `<working-directory>`
-- Check that output contains `<expected-output-pattern>`
-- Verify no regressions in adjacent code paths by running `<adjacent-test-command>`
 
 ### Verification Steps
 
-Paste on the card before closing:
-
-```bash
-$ git status --porcelain
-<empty output>
-
-$ <test-command>
-<actual output showing success>
-```
+Paste the test command and its exit status on the card before closing.
 
 ### exit_check (required)
 
-Card ends in exactly one terminal board call — `kanban_complete` (with structured handoff) / `kanban_block` (with reason) / `kanban_request_review`. No terminal call = the card is not done and the card is not closed.
+End with `kanban_request_review` so the separate QA card can run. Do not close the chain here.
 ```
 
-## Chain shapes (v0.1.9 — team-dev-process v0.1.41)
+## QA card exit_check
 
-Two recurring chains, both recovered same-day from 2× context-wall deaths (anchors t_60c08272, t_f83ceda9, 2026-12-27):
+```markdown
+chain_step: qa
+### exit_check (required)
+If any test failed or no test evidence was recorded, send-back and create a rework card.
+If QA ACCEPT, create or release the landing card.
+```
 
-**Defect-group chain** (REWORK wave: N defects from one QA report): one card per defect group, parent-chained sequentially when cards touch the same files; chain tail gates the QA card. Card i's body names only its defect group + its verdict line; cross-cutting context lives in the chain manifest on the superseded monolith's completion summary, not in each body.
+## Landing card exit_check
 
-**PR review remediation chain** (external CHANGES_REQUESTED + open questions): (1) triage — read-only, review items → enumerated checklist (fix / decline+reason / needs-user); (2) address the checklist on a branch; (3) verify + reply — API readback evidence, reply to each reviewer. Never one monolith: fetch+fix+test+push+reply in a single pass is the exact shape that dies 2× on context.
+```markdown
+chain_step: landing
+### exit_check (required)
+Run `python3 team-health/scripts/verify_landing.py --repo <owner>/<name> --issue <n>`.
+Complete only on exit 0.
+```
 
-Every body in every chain: line 1 = `lint: N coherent change(s), ~M k tokens ...` verdict, whole body < 4096 bytes, checked with `team-health/scripts/card_lint.py` before `hermes kanban create --body-file`.
+## Chain shapes
 
-## Template Usage
+**Defect-group chain:** one card per defect group, parent-chained when cards touch the same files; chain tail gates the QA card.
 
-Copy this structure into your new card. Replace each section's content with what applies to your specific task. Keep it minimal — every word should serve verification or clarity — and keep the whole body under 4KB (see body budget above).
+**PR review remediation chain:** triage → address → verify + reply.
+
+Every body: line 1 lint verdict, whole body < 4096 bytes, checked with `team-health/scripts/card_lint.py` before `hermes kanban create --body-file`.

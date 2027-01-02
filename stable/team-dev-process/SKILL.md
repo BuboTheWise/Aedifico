@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.47
+version: 0.1.48
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -93,7 +93,7 @@ A card whose completion **mutates external GitHub state** — closing or opening
 
 A **QA ACCEPT** authorizes a **direct merge/push to `main`** on our own projects.
 
-- **No PRs for our own projects.** The PR is a third-party vehicle, not an internal approval artifact. A QA'd change ships by direct push to `main`.
+- **Own repos: direct push or PR, after QA ACCEPT.** PRs are not mandated. A QA'd change may land by direct push to the default branch or by a merged PR. Either path is valid when real QA happened.
 - **No human consent gate, no second signature.** The QA verdict is the signature. A "merge needs a human to click" step is a process bug, not a safety feature.
 - **Anyone who has seen the ACCEPT may push.** Push authority is not tied to a single role; it is tied to having seen the ACCEPT in the QA card's comment. The repo operator is no longer a bottleneck — the verdict is the gate.
 
@@ -140,7 +140,7 @@ Every outcome has a path. There is no silent middle.
 This policy governs **our own projects**. Third-party / upstream repos stay PR-based:
 
 - **External / third-party repos** (e.g. the `domiscd`, `tdevries60` PR-comment flows) keep the PR lifecycle: open PR, green CI, request review, wait for the maintainer. *PR Lifecycle Completion Rule* applies there unchanged.
-- **The test for which path applies is: do we control the repo and its default branch?** Yes → direct push under this policy. No → PR. Never assume the branch name — verify per repo with `gh repo view BuboTheWise/<repo> --json defaultBranchRef`. Known defaults: Aedifico=`main`, Pithos=`main`, Polygraph=`main`, MemChorus=`master`.
+- **The test for which path applies is: do we control the repo and its default branch?** Yes → land on the default branch after QA ACCEPT (direct push or merged PR). No → PR, and do not merge. Never assume the branch name — verify per repo with `gh repo view <owner>/<repo> --json defaultBranchRef`.
 
 **Why:** autonomy is earned by a process that cannot be silently broken. A QA verdict with durable evidence is a checkable fact; a human click is an assumption. Giving the verdict authority — while keeping revert (not force-push) as the only recovery and keeping a real block path for doubt — lets the team ship its own work end-to-end without a consent bottleneck, and without ever having to guess its way across a bad result.
 
@@ -204,7 +204,9 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 
 **Spec-first gate:** any new feature or behavior change starts as a `spec:` card that merges on its own. Dev cards cite their spec card. See [development-process](../../development-process/SKILL.md) for detailed development standard, quality gates, and git discipline. "Read the current specs" is one step short of "specs updated and merged before dev starts" — the latter is the gate.
 
-**QA is discrete:** QA / stress / verification is its own card, run as a separate new task in a fresh context (same agent allowed, per Roles) — never concurrent with, or rolled into, the implementation. "Done" requires pasted real output covering the claimed scope — a full test suite green where the project defines one, never a single test on a non-deterministic model.
+**QA is discrete:** QA / stress / verification is its own card, run as a separate new task in a fresh context (same agent allowed, per Roles) — never concurrent with, or rolled into, the implementation. "Done" requires pasted real output covering the claimed scope — a full test suite green where the project defines one, never a single test on a non-deterministic model. A QA handoff with any failing test, or with no recorded test evidence, is a send-back: `qa_gate.py` creates a rework card. QA ACCEPT creates or releases the landing card. The chain does not end at QA.
+
+**Owner decisions (2027-01-02):** PRs are not mandated on own repos. Self-QA is allowed when QA is its own task. Any profile may do any step, including on a single node.
 
 **Delivery cards need quantitative acceptance gates (v0.1.39 — anchor: Pithos #128 1/2 REWORK t_63956af4, 2026-12-25).** A worker assigned a "merge → origin/main" delivery can pass its own qualitative verification ("all required components present") while replacing origin's file wholesale with a stale-base attachment — silently regressing already-merged fixes. The anchor worker replaced origin's bin/pithos with an old attachment: #130's wiring marker counts fell (BASE_PACKAGES 7→1, pithos_b1_checks 1→0, _run_phase_oneb 2→0) and the worker's grep check confirmed only fragments it had re-added. Rule: every FIX/delivery card whose output must land on origin carries a quantitative marker-count gate in the body — for each protected symbol, `grep -c` count in the new file ≥ count in origin, plus compile and functional checks; the orchestrator re-verifies against origin independently before accepting the completion. "All components present" is never accepted as evidence.
 
@@ -382,7 +384,7 @@ Stale `session_turn_leases` rows with dead holder PIDs accumulate in profile sta
 ## Branch Hygiene
 
 - **Commit on a named branch, never on a detached HEAD.** `git checkout origin/<branch>` or checking out a SHA detaches HEAD; the commit then lands outside every branch, and `git push origin <branch>` pushes the STALE branch ref and reports "Everything up-to-date" (exit 0) while origin stays stale — a silent success. Before committing: `git status -sb` must show `## <branch>...origin/<branch>`, never `HEAD detached`. After pushing: confirm no ahead count. "Everything up-to-date" right after creating a commit is a red flag, not success.
-- Every card ends in exactly one of: **merged to main**, or **parked as a named, tracked open PR**. For an **upstream third-party repo** (one we do not control), a **complete open PR with green CI is the card's done state** — we do **not** wait for the maintainer to merge and never block the card on "awaiting merge" (see [development-process](../../development-process/SKILL.md) v0.5.3, *Upstream PR submission is complete*).
+- Own-repo development cards end only after QA ACCEPT and a landing that `verify_landing.py` confirms on the default branch. An open PR is not done on an own repo. For an **upstream third-party repo**, a complete open PR with green CI remains the done state; we do not wait for the maintainer to merge.
 - No uncommitted working-tree changes at end of a session; no orphaned local branches that exist in no issue or PR.
 - **Clone from origin; never `git init`.** Workers must obtain the repo via `git clone https://github.com/BuboTheWise/Aedifico.git` (or add origin as a remote to an existing checkout). An initialized scratch repo becomes an orphan root: every branch cut from it has an unrelated history to main, git refuses to merge it ("refusing to merge unrelated histories"), and QA'd work silently strands on the branch. Hit 2026-12-09: four QA'd loop branches stranded until content-integration recovery.
 - **origin must be the GitHub remote, never a local path.** A clone taken from a local shared checkout (`~/Projects/X`) sets `origin` to that local path, so `git push origin main` advances only the local copy while GitHub stays red. Before trusting a "pushed" completion, run `git remote get-url origin`; if it is not the GitHub URL, re-point or push explicitly to the GitHub remote. Coordinator QA always re-verifies with `git ls-remote https://github.com/BuboTheWise/<repo>.git <branch>`. Hit 2026-12-13: Polygraph fix worker cloned the shared checkout as origin.

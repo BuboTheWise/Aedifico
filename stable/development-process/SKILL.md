@@ -1,7 +1,7 @@
 ---
 name: development-process
 description: 'Atomic card workflow: spec-first, QA gates, git discipline, OPSEC, install-from-GitHub.'
-version: 0.5.12
+version: 0.5.13
 author: BuboTheWise, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -220,7 +220,7 @@ Completion: operational context confirmed (service healthy + correct identity, h
 - Every rule and claim carries its own checkable verification, doable from the text alone.
 - **Upstream-facing cards carry a recorded duplicate-check verdict (v0.2.6)** — no verdict, no dispatch.
 - **Upstream PR submission is complete (v0.5.3).** For cards that ship to an upstream third-party repo, a **named, tracked open PR with green CI is the card's complete state** — we do **not** wait for the upstream maintainer to merge and do **not** leave the card blocked on that assumption. (Our own repos still merge as normal; this gate applies to repos we do not control.) And we **never even attempt that merge ourselves** (v0.5.5) — a **security boundary**, not an etiquette matter: on a third-party repo the only mutations we are *authorized* to make are PR + comments; merge/close/label/admin are privileges we don't hold, and attempting them (success or 403) is an out-of-scope write in their audit trail.
-- A card ends in exactly one of: **merged to main**, **an upstream third-party PR that is complete (open + green CI)**, or **parked as a named, tracked open PR**. No orphaned local branches that exist in no card or PR.
+- An own-repo development card ends only when `verify_landing.py` exits 0: the change is on the default branch (direct push or merged PR), CI is green, and the issue is closed. An open own-repo PR is not done. A third-party card may end as a complete open PR with green CI.
 
 ## Git Discipline
 
@@ -388,7 +388,7 @@ Mechanical rules (the "no exceptions" hard gates, the bot-to-bot cap, install-so
 - [ ] Executed-QA gate satisfied: the QA verdict pastes an executed check of the changed path — command (or test-run name) + output excerpt, and the check fails on the pre-fix code
 - [ ] Canonical interpreter named and pinned: QA records `python --version` (or equivalent) matching the project spec's named canonical interpreter, plus a smoke of any changed stdlib/library call under it
 - [ ] Code location verified per Rule One (dual-location: code in the git repo, docs in the vault)
-- [ ] Card state is merged-or-park: branch merged, or a named open PR tracking it
+- [ ] Own repo: `verify_landing.py` exited 0. Third-party: complete open PR with green CI.
 - [ ] OPSEC history purge satisfied (only if this card resolved an OPSEC/PII leak): the leaked token is scrubbed at HEAD, purged from all history via `git filter-repo` (dry-run → backup → apply → force-push), verified zero on origin and across all history, and the leak + resolution (repo, token, commit range, filter-repo command) is recorded on the card or PR
 
 ## Taste-Gate Process Rule + Exemplar Feedback Convention (v0.5.12)
