@@ -26,6 +26,9 @@ jobs:
       - name: Run test suite
         run: python -m pytest test_aedicto.py test_aedifico.py test_dryrun.py test_errors.py test_board_server.py test_profile_template.py -v
 
+      - name: Acceptance gate tests
+        run: python -m pytest team-health/scripts/test_card_lint.py team-health/scripts/test_verify_landing.py team-health/scripts/test_qa_gate.py -q
+
       - name: Path-hygiene lint
         run: |
           python team-health/scripts/check_path_hygiene.py .
