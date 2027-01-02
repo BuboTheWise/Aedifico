@@ -1,7 +1,7 @@
 ---
 name: team-dev-process
 description: "Use for team dev tasks: atomic cards, spec-first, QA gate."
-version: 0.1.50
+version: 0.1.51
 author: BuboTheWise, Hermes Agent
 metadata:
   hermes:
@@ -180,6 +180,7 @@ This policy governs **our own projects**. Third-party / upstream repos stay PR-b
 - `RUN` — execute the existing code, report findings (pass/fail/breakage) as findings. **No edits.**
 - `FIX` — named changes to named files, nothing else.
 - `spec:` — spec/requirements change; must merge before dev cards that depend on it.
+- `hw_qa` — human hardware QA. The worker writes numbered steps, requests review, and does not complete the card. The owner runs the steps and comments the results.
 - **Unclear = RUN.** This is the rule that prevents scope drift on small models.
 
 **Maximum viable atomicity is the prevention; re-cut is the fallback (user-confirmed principle, 2026-12-25).** Every card is decomposed to maximum viable atomicity at authoring time — that decomposition is the PRIMARY control that prevents context crashes, not a recovery measure. Re-cutting after a context death is the pragmatic fallback for when prevention failed, and every re-cut is evidence the authoring-time atomicity was under-applied: tighten the card class so the next card of that kind is born atomic. Do not treat re-cut-as-fallback as the design; treat it as the audit that tells you the decomposition rule needs sharpening. Anchor: Pithos #128/#130 (node-2 64K fleet, 2026-12-24) — original cards crashed at 65,041 and 65,506 of 65,536; atomic re-cuts recovered both and the phase-chain flowed without orchestrator intervention.
@@ -270,23 +271,24 @@ Anchor: t_c7dc7679 (bubo QA task, 2026-12-31) — `setup_profile_config` hardcod
 
 Tests whose evidence does not depend on a specific vendor GPU — CPU work, the exec host's own GPU (Intel vulkan), generic x86 behavior — are **`[HW:agent]`**: any dev profile runs them on the shared exec host, and the output is **valid evidence** for that scope.
 
-### Rule 2 — `[HW:human]`: vendor-GPU / vendor-board tests are test plans, not agent runs
+### Rule 2 — `[HW:human]` / `hw_qa`: owner runs the hardware steps (v0.1.51)
 
-Anything requiring a BC-250 (AMD), the 3090 (NVIDIA/cuda), or other vendor-board behavior — GPU rendering/inference on that hardware, BIOS/firmware operations on a physical unit, reading state off a vendor board — is **`[HW:human]`**. The agent **authors the test plan** instead of executing it; the card body must carry all four parts:
+Anything requiring a BC-250 GPU render, a Vulkan trial, a USB installer boot test, the 3090, or other vendor-board behavior is a **human hardware-QA card**. Mark it `chain_step: hw_qa` and `requires_hardware: true`. The v0.1.46 exception that let an agent close the card after delivering only a test plan is withdrawn.
 
-1. **Exact commands** — full sequence, in order, with working dir and branch.
-2. **Prerequisites** — unit state, firmware/BIOS, files/branches that must exist, prior cards that must land.
-3. **Expected output** — what PASS looks like per step (strings, exit codes, checksums).
-4. **Results paste-back section** — a marked block the human fills with actual output + go/no-go verdict.
+1. The worker prepares exact numbered QA steps: commands, what to look for, pass/fail criteria, and where to paste output. The worker posts those steps on the card, then moves it to the review column with `hermes kanban request-review`. The worker does **not** complete or block the card.
+2. The owner runs the steps, comments the results on the card, and moves the card back to ready with `hermes kanban reopen-review <id>`.
+3. The next worker run reads the owner result comment and records the QA verdict with `qa_gate.py --from-card`. ACCEPT continues the chain to landing. A send-back creates a rework card.
 
-Then the card is **complete without a QA gate** (stefan, 2026-12-31: "Any test that requires local hardware testing should be considered complete without QA, and if issues arise, we'll open a new issue for it."). Do **not** block these on `needs_input` — the authored test plan is itself the deliverable and stays in the ticket. The human runs the plan when convenient and pastes results as a ticket comment; anything that fails or raises a question spawns a **new** card — a completed `[HW:human]` card is never re-blocked or re-QA'd.
+An `hw_qa` card completed without a request-review event and a later owner result comment is false-done. `scan_false_done.py` and `guard_card_lint.py` flag or reopen that violation.
+
+Dispatcher note: with the default `kanban.review_dispatch: true`, the dispatcher claims `review` cards and spawns a reviewer. Human hardware QA needs `kanban.review_dispatch: false` so review-column cards stay parked. The respawn guard has a review lane; it does not start a new implementer run while the card stays in `review`. After the owner runs `reopen-review`, the card returns to `ready` and the dispatcher starts the next run.
 
 ### Rule 3 — Evidence is host-scoped
 
 - **Verification logs record backend + exec host** alongside every result.
 - **An agent-local pass never stands as cuda/rocm (or any vendor-GPU) evidence.** A green run on the exec host proves the exec host's backend only (Intel vulkan/CPU). Acceptance that demands vendor-GPU evidence cannot be closed by an `[HW:agent]` run — it needs an `[HW:human]` plan, verdict, and paste-back.
 
-**Card form:** every hardware card is tagged `[HW:agent]` or `[HW:human]` in its title and on the first body line. An `[HW:human]` card missing any of the four test-plan parts fails atomicity (see atomicity test) and goes back to the author.
+**Card form:** every hardware card is tagged `[HW:agent]` or `[HW:human]` in its title and on the first body line. An `[HW:human]` card also carries `chain_step: hw_qa` and `requires_hardware: true`. A card missing numbered steps, pass/fail criteria, or a request-review exit fails lint and goes back to the author.
 
 **Why:** the 2026-12-31 melos audit chain burned cards on hardware no agent could reach (ENG-11: no reachable NVIDIA host → NO-GO) and risked the inverse failure — passing exec-host tests and reading them as vendor evidence. Routing each test at authoring time removes both failure modes: the agent queue holds only work the exec host can execute, and every vendor-GPU claim has a plan, a paste-back, and a recorded verdict.
 

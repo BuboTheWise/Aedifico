@@ -1,4 +1,4 @@
-# Card Chain Bodies Template v0.1.12
+# Card Chain Bodies Template v0.1.13
 
 This template matches `team-health/scripts/card_lint.py` exactly. A body that follows the example below passes the linter. A body that omits a required line fails.
 
@@ -11,12 +11,14 @@ Every development card body must contain all of the following:
 3. `repo: owner/name`
 4. `issue: N`
 5. `repo_kind: own` or `repo_kind: third-party` (alias: `third_party`)
-6. `chain_step: implement` or `qa` or `landing` or `rework`
+6. `chain_step: implement` or `qa` or `landing` or `rework` or `hw_qa`
+6b. Hardware cards that need the owner set `requires_hardware: true` and `chain_step: hw_qa`
 7. A `## Acceptance` section
 8. An `exit_check` whose next step matches `chain_step`:
    - `implement` or `rework` → names the QA card or `kanban_request_review`
    - `qa` → names landing or rework / send-back
    - `landing` → names `verify_landing.py`
+   - `hw_qa` → names `request-review` and does not complete the card
 9. Body under 4096 bytes
 10. Own-repo cards must not say `PR submitted = done`, `no merge gate`, or treat an open PR as done
 11. Third-party landing cards must name `verify_landing.py --repo OWNER/NAME` and confirm the PR is open and linked. They must not wait for the maintainer to merge.
@@ -26,6 +28,8 @@ Every development card body must contain all of the following:
 ```
 implement → qa → landing → verify_landing.py
                  ↘ rework → qa
+
+hardware: hw_qa → request-review → owner comment → reopen-review → qa_gate → landing
 ```
 
 QA is a separate kanban task. The same profile may run QA. Direct push to the default branch or a merged PR are both valid landings on an own repo, after QA ACCEPT.
@@ -95,6 +99,34 @@ Run `gh pr view <n> --repo <owner>/<name> --json state,isDraft,url`.
 Run `python3 team-health/scripts/verify_landing.py --repo <owner>/<name> --issue <n> --repo-kind third-party --pr <n>`.
 Complete only when the PR is open (or already submitted), linked on this card, CI is not red, and verify_landing.py exits 0.
 Never merge or close anything upstream.
+```
+
+## Hardware QA card
+
+```markdown
+lint: PASS — 1 coherent change, body <4KB, ~/Projects/Aedifico
+
+repo: BuboTheWise/Aedifico
+issue: 25
+repo_kind: own
+chain_step: hw_qa
+requires_hardware: true
+type: RUN
+
+## Acceptance
+- Owner records pass/fail for each numbered step
+
+### QA steps
+1. Exact command, working directory, and branch
+2. What to look for
+3. Pass/fail criteria
+4. Paste output in a card comment
+
+### exit_check (required)
+Post the numbered steps on the card, then `hermes kanban request-review`.
+Do not complete or block. The owner comments results and runs
+`hermes kanban reopen-review`. The next run records the verdict with
+`qa_gate.py --from-card`.
 ```
 
 ## Chain shapes

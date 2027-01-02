@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.15 — 2027-01-02
+
+**Human hardware-QA cards**
+- `chain_step: hw_qa` and `requires_hardware: true` are official card fields. The worker posts numbered steps and requests review. The owner comments results and reopens the card to ready. `qa_gate.py --from-card` reads that comment.
+- Completing an `hw_qa` card without a request-review event and a later owner comment is false-done.
+- `team-dev-process` 0.1.51 replaces the v0.1.46 plan-only close exception.
+
 ## 0.4.14 — 2027-01-02
 
 **Create-time card lint, landing-search fixes, daily metrics, third-party done rule**

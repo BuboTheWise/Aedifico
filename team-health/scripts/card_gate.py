@@ -43,7 +43,7 @@ def is_dev_card(title: str, body: str) -> bool:
     body = body or ""
     if HEALTH_TITLE_RE.search(title):
         return False
-    if DEV_TITLE_RE.search(title):
+    if DEV_TITLE_RE.search(title) or title.startswith("[HW:human]") or title.startswith("[HW:agent]"):
         return True
     if CHAIN_STEP_RE.search(body) or TYPE_RE.search(body):
         return True

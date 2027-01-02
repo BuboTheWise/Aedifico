@@ -10,6 +10,8 @@ Usage:
   qa_gate.py --handoff PATH --repo OWNER/NAME --issue N --parent ID
              [--apply] [--assignee PROFILE] [--db PATH]
              [--repo-kind own|third-party|third_party]
+  qa_gate.py --from-card TASK --repo OWNER/NAME --issue N --parent ID
+             --db PATH [--apply] [--repo-kind ...]
 """
 from __future__ import annotations
 
@@ -28,6 +30,7 @@ if str(SCRIPT_DIR) not in sys.path:
 
 import card_create  # noqa: E402
 import card_gate  # noqa: E402
+import hw_qa_evidence  # noqa: E402
 
 FAIL_RE = re.compile(
     r"\b([1-9]\d*)\s+failed\b|\bfailures?\s*[:=]\s*[1-9]|\bFAILED\b|\bexit(?:_status| code)?:\s*[1-9]",
@@ -179,7 +182,8 @@ def rework_body(repo: str, issue: int, detail: str, repo_kind: str = "own") -> s
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--handoff", required=True)
+    parser.add_argument("--handoff")
+    parser.add_argument("--from-card")
     parser.add_argument("--repo", required=True)
     parser.add_argument("--issue", required=True, type=int)
     parser.add_argument("--parent", required=True)
@@ -192,7 +196,18 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = parser.parse_args(argv)
     repo_kind = card_gate.normalize_repo_kind(args.repo_kind)
 
-    text = Path(args.handoff).read_text(encoding="utf-8")
+    if args.from_card:
+        db = args.db or default_db()
+        ok, reason, evidence = hw_qa_evidence.check_hw_qa_completion(db, args.from_card)
+        if not ok:
+            print(f"send_back: {reason}")
+            return 1
+        text = evidence
+    elif args.handoff:
+        text = Path(args.handoff).read_text(encoding="utf-8")
+    else:
+        print("qa_gate: --handoff or --from-card is required")
+        return 2
     verdict, detail = judge(text)
     print(f"{verdict}: {detail}")
     if not args.apply:
