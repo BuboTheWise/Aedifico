@@ -1,7 +1,7 @@
 ---
 name: memchorus-maintenance
 description: 'Standard procedure for reinstalling MemChorus, QA testing, and verifying memory injection.'
-version: 0.1.1
+version: 0.1.2
 author: BuboTheWise
 license: MIT
 platforms: [linux, macos, windows]
@@ -78,3 +78,4 @@ This is the critical step to ensure agents are starting every session with the r
 - **Phantom profiles in doctor**: stale nested husk dirs under `<profile>/profiles/` (double-nesting bug, issue #267) get listed by `palace_store.all_profiles()` and show as `chroma_db_integrity` absent entries. `find` for data files first; empty husks → `rm -rf` the husk dir. (alice/bob husks under node-1 removed 2026-12-23.)
 - **Gateway restart is external-only now**: the terminal safety hook blocks any restart/stop of hermes-gateway from inside the gateway process tree, INCLUDING the `systemd-run --user --on-active` trick above. Run `hermes gateway restart` from a separate shell outside the gateway; until then the live gateway keeps its cached failed memchorus import (recall injection dead) even though doctor disk checks are green.
 - **`MEMPALACE_PALACE_PATH` for doctor must be the palace DIRECTORY** (`<profile>/.mempalace/palace`), not the chroma.sqlite3 file — passing the file false-reds `data_directory`/`chroma_db_integrity`.
+- **mcp-venv version-mix corruption (2026-12-30)**: a partial or interrupted install leaves newer `.py` files under an older dist-info (observed: 3.13.0 `mcp_server/tools_write.py` with a dangling bare `except` under a 3.12.0 dist-info) → `SyntaxError` at import → every `mempalace-mcp` spawn dies in under a second; Hermes parks the server after the 15s respawn window and every mempalace tool call fails. A long-lived coprocess started BEFORE the corruption keeps serving stale in-memory code, masking it (one profile's MCP stayed healthy while another profile's respawns kept dying). Diagnose by running the real binary with `</dev/null` — the import-time traceback appears immediately, faster and cleaner than the "no fresh session came back within 15s" symptom. Repair: force-reinstall the WHOLE package from the repo clone (`<mcp-venv>/bin/pip install --force-reinstall --no-deps ~/Projects/mempalace`; `--no-deps` is fine when the venv already holds the deps), re-probe (clean "MemPalace MCP Server starting..." + EOF = healthy), then retry the MCP tools. Lesson: treat site-packages as whole-package units — per-file surgery into a venv's site-packages is how the mix got made.
