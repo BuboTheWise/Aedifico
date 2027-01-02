@@ -1,21 +1,35 @@
 {
-  "profile": "orchestrator-host",
+  "profile": "nyarlathotep",
   "scope": "github-third-party-prs",
   "check": "pr-comment-status",
   "result": {
-    "status": "green",
-    "details": "0 open third-party PR(s) scanned across 2 repo(s); 0 delinquent"
+    "status": "yellow",
+    "details": "1 open third-party PR(s) scanned across 2 repo(s); 1 delinquent"
   },
-  "time": "2026-12-27T16:15:29.288762+00:00",
+  "time": "2027-01-01T16:21:16.951760+00:00",
   "metrics": {
     "repos": [
       "MemPalace/mempalace",
       "NousResearch/hermes-agent"
     ],
-    "open_prs": 0,
-    "delinquent": 0,
+    "open_prs": 1,
+    "delinquent": 1,
     "stale_over_red_age": 0,
     "api_errors": 0
   },
-  "prs": []
+  "prs": [
+    {
+      "repo": "NousResearch/hermes-agent",
+      "pr": 181511,
+      "title": "[FIX error_surface] compression-defer: own retryable error c",
+      "url": "https://github.com/NousResearch/hermes-agent/pull/181511",
+      "pr_age_days": 0.1,
+      "total_comments": 1,
+      "last_third_party": "2027-01-01T14:40:25+00:00",
+      "last_ours": null,
+      "delinquent": true,
+      "pending_age_hours": 1.7,
+      "errors": []
+    }
+  ]
 }

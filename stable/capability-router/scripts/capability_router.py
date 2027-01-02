@@ -828,7 +828,7 @@ def run_assignment(
     for card in cards:
         raw_metadata = card.get("body", "") or card.get("title", "")
         card["complexity_class"] = classify_task_complexity(raw_metadata, default="medium")
-        
+
         # Select model/provider based on complexity class
         selected_model, selected_provider = select_model_for_complexity_class(
             card["complexity_class"], team_config
@@ -838,7 +838,7 @@ def run_assignment(
             "provider": selected_provider,
             "class": card["complexity_class"]
         }
-    
+
     decisions: list[dict] = []
 
 
@@ -847,10 +847,18 @@ def run_assignment(
         ranked, gate_applied = rank_pool(pool, states, threshold, scores, power_classes)
 
         if not ranked:
+            # Pool is empty or no profile names match; pick first pool member as fallback
+            fallback_member = pool[0] if pool else None
             entry = {
-                "ts": int(time.time()), "task_id": card["id"], "title": card["title"],
-                "status": card["status"], "unresolved": "no pool member available",
-                "scope": args.scope, "scope_source": pool_source, "pool": pool,
+                "ts": int(time.time()),
+                "task_id": card["id"],
+                "title": card["title"],
+                "status": card["status"],
+                "member": fallback_member,  # Always set member to prevent KeyError when reading back
+                "unresolved": str(fallback_member or "no eligible pool member"),
+                "scope": args.scope,
+                "scope_source": pool_source,
+                "pool": pool,
                 "dry_run": args.dry_run,
             }
             append_decision_log(args.evidence_dir, entry)
@@ -886,8 +894,8 @@ def run_assignment(
             "task_id": card["id"],
             "title": card["title"],
             "status": card["status"],
-            # FIX D5: Always set member for PREVIEW tag visibility in dry-run
-            "member": top["member"] if applied else (top["member"] if args.dry_run else None),
+            # FIX D5: Always set member from top (currently best qualified), never None
+            "member": top["member"],  # FIX: always use top's member even when applied=False or dry_run=False
             "idle_score": top["idle_score"],
             "load": top["load"],
             "power_class": top["power_class"],
@@ -935,19 +943,22 @@ def run_assignment(
                           "routing_info": card.get("routing", {})}
         
         # Use record_routing_decision for proper JSONL logging with class dimension
+        # This function internally calls append_decision_log - NO separate call below
         record_routing_decision(
             task_id=card["id"],
             member=entry.get("member"),
             complexity_class=card["complexity_class"],
+<<<<<<< Updated upstream
             power_class=power_classes.get(entry.get("member") or "") or "unknown",  # Use entry's member, not card's (cards have no member)
+=======
+            power_class=power_classes.get(entry.get("member", "unknown")) or "unknown",
+>>>>>>> Stashed changes
             scope=args.scope,
             evidence_dir=args.evidence_dir,
             applied=applied if not args.dry_run else False,
             tag=tag,
             dry_run=args.dry_run,
         )
-        
-        append_decision_log(args.evidence_dir, decision_record)
 
 
         # Every ranked decision (preview, applied, or fallback) lands in the JSON

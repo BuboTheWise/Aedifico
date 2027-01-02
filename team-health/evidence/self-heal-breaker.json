@@ -1,0 +1,15 @@
+{
+  "escalations": [],
+  "reclaims": [
+    {
+      "at": 1798823952,
+      "attempt": 1,
+      "profile": "cthugha",
+      "signature": "compression",
+      "task_id": "t_14320673",
+      "ts": "2027-01-01T17:19:12Z"
+    }
+  ],
+  "updated": "2027-01-01T17:19:12Z",
+  "version": 1
+}

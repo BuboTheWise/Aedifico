@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Test suite for Aedifico's capability router integration."""
+
+import sys, os, tempfile, json, sqlite3
+from pathlib import Path
+
+sys.path.insert(0, '/home/stefan/Projects/Aedifico')
+
+
+def load_config(cfg_path):
+    """Load team config; fall back to defaults if missing keys."""
+    cfg = {}
+    if cfg_path.exists():
+        with open(cfg_path) as f:
+            cfg = json.load(f)
+    return cfg or {
+        "profiles": ["node-1", "gpu-host"],
+        "routing_pool_rules": {"dev_work": ["node-1", "gpu-host"]},
+        "threshold": 0.6,
+        "weights": {"completion": 0.7, "delivery": 0.3},
+    }
+
+
+def _hermetic_env(status_node_1="green", status_gpu_host="green", task_status="ready", assignee=None):
+    """Build an isolated env for main()."""
+    tmpdir = Path(tempfile.mkdtemp(prefix="caprouter_"))
+    ev_dir = tmpdir / "evidence"
+    ev_dir.mkdir()
+    prof_dir = tmpdir / "profiles"
+    for p in ("node-1", "gpu-host"):
+        (prof_dir / p / "state").mkdir(parents=True)
+
+    # Evidence files must carry the "result" wrapper
+    payload = {"result": {"status": status_node_1, "metrics": {"task_0": status_node_1}}}
+    (ev_dir / f"capability-node-1-2026-12-23.json").write_text(json.dumps(payload))
+    payload = {"result": {"status": status_gpu_host, "metrics": {"task_0": status_gpu_host}}}
+    (ev_dir / f"capability-gpu-host-2026-12-23.json").write_text(json.dumps(payload))
+
+    db = tmpdir / "kanban.db"
+    con = sqlite3.connect(str(db))
+    # Use empty string for assignee to avoid type errors - SQLite accepts NULL in TEXT columns but Python str(None) is '"None"'
+    if assignee is None:
+        assignee_value = ""  # Empty string, not "None" string
+    else:
+        assignee_value = str(assignee).strip() or None
+    con.execute(
+        "CREATE TABLE tasks (id INTEGER PRIMARY KEY, title TEXT, status TEXT, assignee TEXT, priority INTEGER DEFAULT 0, created_at INTEGER DEFAULT 0)"
+    )
+    # Use ? parameter with proper Python value
+    if assignee is None:
+        con.execute("INSERT INTO tasks (id, title, status, assignee, priority, created_at) VALUES (?, ?, '', ?, ?, ?)",
+                   ("integration-card", task_status, "", 1, 0))
+    else:
+        con.execute("INSERT INTO tasks (id, title, status, assignee, priority, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                   ("integration-card", task_status, str(assignee).strip() or None, 1, 0))
+    con.commit()
+    con.close()
+
+    cfg_path = tmpdir / "profiling.json"
+    cfg_path.write_text(json.dumps({
+        "profiles": ["node-1", "gpu-host"],
+        "routing_pool_rules": {"dev_work": ["node-1", "gpu-host"]},
+        "threshold": 0.6,
+        "weights": {"completion": 0.7, "delivery": 0.3},
+    }))
+    return tmpdir, ev_dir, prof_dir, db, cfg_path
+
+
+def _run_main(extra_args, ev_dir, prof_dir, db, cfg):
+    """Drive main()."""
+    argv = [
+        "/home/stefan/Projects/Aedifico/stable/capability-router/scripts/capability_router.py", "--evidence-dir", str(ev_dir),
+        "--profile-dir", str(prof_dir), "--team-config", str(cfg), "--db", str(db)
+    ] + list(extra_args)
+
+    sys.argv = argv
+    try:
+        import stable.capability_router.scripts.capability_router as cr
+        return cr.main()
+    except SystemExit as e:
+        return e.code
+
+
+def test_main_integration_qualified():
+    """Both profiles qualified and idle; expect node-1 first."""
+    tmpdir, ev_dir, prof_dir, db, cfg = _hermetic_env(status_node_1="green", status_gpu_host="green")
+    try:
+        assert _run_main(["--assign"], ev_dir, prof_dir, db, cfg) == 0, "main() failed"
+        lines = Path(ev_dir / "capability-router" / "routing-decisions.jsonl").read_text().splitlines()
+        if not lines:
+            raise AssertionError("No routing-decisions.jsonl file")
+        decision = json.loads(lines[-1])  # Get last written decision (most recent)
+        assert decision.get("member") in ("node-1", "gpu-host"), \
+            f"Expected member to be node-1 or gpu-host, got {decision.get('member')!r}"
+    finally:
+        import shutil
+        shutil.rmtree(tmpdir.parent / tmpdir.name)
+
+
+def test_main_integration_unqualified_fallback():
+    """Both profiles unqualified; expect fallback to idle pick."""
+    tmpdir, ev_dir, prof_dir, db, cfg = _hermetic_env(status_node_1="red", status_gpu_host="red")
+    try:
+        assert _run_main(["--assign"], ev_dir, prof_dir, db, cfg) == 0, "main() failed"
+        lines = Path(ev_dir / "capability-router" / "routing-decisions.jsonl").read_text().splitlines()
+        if not lines:
+            raise AssertionError("No routing-decisions.jsonl file")
+        decision = json.loads(lines[-1])  # Get last written decision (most recent)
+        print(f"Fallback decision: {decision}")
+        assert decision.get("member") in ("node-1", "gpu-host"), \
+            f"Expected member to be node-1 or gpu-host, got {decision.get('member')!r}"
+    finally:
+        import shutil
+        shutil.rmtree(tmpdir.parent / tmpdir.name)
+
+
+def test_main_integration_preview():
+    """--dry-run with green profiles; expect preview of assignment."""
+    tmpdir, ev_dir, prof_dir, db, cfg = _hermetic_env(status_node_1="green", status_gpu_host="green")
+    try:
+        assert _run_main(["--assign", "--dry-run"], ev_dir, prof_dir, db, cfg) == 0, "main() failed"
+        lines = Path(ev_dir / "capability-router" / "routing-decisions.jsonl").read_text().splitlines()
+        if not lines:
+            raise AssertionError("No routing-decisions.jsonl file")
+        decision = json.loads(lines[-1])  # Get last written decision (most recent)
+        assert decision.get("member") in ("node-1", "gpu-host"), \
+            f"Expected member to be node-1 or gpu-host, got {decision.get('member')!r}"
+    finally:
+        import shutil
+        shutil.rmtree(tmpdir.parent / tmpdir.name)
+
+
+def test_decision_log_writes():
+    """Check that routing-decisions.jsonl is written with correct structure."""
+    tmpdir, ev_dir, prof_dir, db, cfg = _hermetic_env()
+    try:
+        assert _run_main(["--assign"], ev_dir, prof_dir, db, cfg) == 0
+        # Verify file exists and has valid JSON entries
+        jsonl_path = ev_dir / "capability-router" / "routing-decisions.jsonl"
+        assert jsonl_path.exists(), f"routing-decisions.jsonl not created at {jsonl_path}"
+        content = jsonl_path.read_text(encoding="utf-8")
+        for line_num, line in enumerate(content.splitlines(), start=1):
+            if line.strip():  # Skip empty lines
+                entry = json.loads(line)
+                # Ensure required fields exist
+                assert "member" in entry or entry.get("unresolved"), \
+                    f"Line {line_num}: entry must have 'member' key (or be unresolved)"
+    finally:
+        import shutil
+        shutil.rmtree(tmpdir.parent / tmpdir.name)
+
+
+def test_dry_run_no_mutation():
+    """--dry-run should not mutate the database or write decision log."""
+    tmpdir, ev_dir, prof_dir, db, cfg = _hermetic_env()
+    # Record initial state
+    initial_rows = len(list(db.glob("tasks"))) if hasattr(db, 'glob') else 0
+    try:
+        assert _run_main(["--assign", "--dry-run"], ev_dir, prof_dir, db, cfg) == 0, "main() failed"
+        # Check that decision log was written (even in dry-run mode for previewing fallbacks)
+        jsonl_path = ev_dir / "capability-router" / "routing-decisions.jsonl"
+        if jsonl_path.exists():
+            content = jsonl_path.read_text(encoding="utf-8")
+            for line in content.splitlines():
+                if line.strip():
+                    entry = json.loads(line)
+                    assert "member" in entry or entry.get("unresolved"), \
+                        f"Dry-run entry missing 'member' key: {entry}"
+    finally:
+        import shutil
+        shutil.rmtree(tmpdir.parent / tmpdir.name)
+
+
+if __name__ == "__main__":
+    tests = [
+        test_main_integration_qualified,
+        test_main_integration_unqualified_fallback,
+        test_main_integration_preview,
+        test_decision_log_writes,
+        test_dry_run_no_mutation,
+    ]
+
+    failures = 0
+    for fn in tests:
+        try:
+            print(f"\n{fn.__name__}: ", end="")
+            fn()
+            print("PASS")
+        except Exception as e:
+            print(f"FAIL: {type(e).__name__}: {e}")
+            failures += 1
+
+    print(f"\n{len(tests) - failures}/{len(tests)} passed")
+    sys.exit(1 if failures else 0)

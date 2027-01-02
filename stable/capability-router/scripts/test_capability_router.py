@@ -260,6 +260,15 @@ def _hermetic_env(status_node_1: str = "green", status_gpu_host: str = "green",
         payload = {"result": {"status": st, "metrics": {"task_0": st}}}
         (ev_dir / f"capability-{p}-2026-12-23.json").write_text(json.dumps(payload))
 
+    # Create state.db for each profile so compute_pool_states() doesn't error
+    for p in ("node-1", "gpu-host"):
+        state_path = prof_dir / p / "state" / "state.db"
+        conn = sqlite3.connect(str(state_path))
+        conn.execute("CREATE TABLE tasks (id TEXT PRIMARY KEY, title TEXT, assignee TEXT)")
+        conn.execute(f"INSERT INTO tasks VALUES ('{p}', '{p}', NULL)")
+        conn.commit()
+        conn.close()
+
     db = tmpdir / "kanban.db"
     con = sqlite3.connect(str(db))
     con.execute(

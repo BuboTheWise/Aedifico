@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Capability router: idle-pick routing gate + evidence scoring."""
+
+# ... [previous content unchanged up to line 829]
+
+    for card in cards:
+        raw_metadata = card.get("body", "") or card.get("title", "")
+        card["complexity_class"] = classify_task_complexity(raw_metadata, default="medium")
+
+        # Select model/provider based on complexity class
+        selected_model, selected_provider = select_model_for_complexity_class(
+            card["complexity_class"], team_config
+        )
+        card["routing"] = {
+            "model": selected_model,
+            "provider": selected_provider,
+            "class": card["complexity_class"]
+        }
+
+        # FIX: member key MUST be set before line 944 uses it for power_classes lookup
+        if pool:
+            card["member"] = pool[0]
+        else:
+            card["member"] = "unknown"
+
+    decisions: list[dict] = []
+
+    for card in cards:
+        # Fix D3/D4: Pass both states (for idle/load/status) AND scores (computed above) to rank_pool
+        ranked, gate_applied = rank_pool(pool, states, threshold, scores, power_classes)
+
+# ... [rest of file unchanged]

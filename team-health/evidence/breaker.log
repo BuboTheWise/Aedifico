@@ -11,3 +11,4 @@
 2026-12-15T09:15:49Z  oracle:memory-context:memchorus-recall: - -> normal  (consecutive=1, digest=4e5f3421a7)
 2026-12-15T09:15:51Z  default:memory-context:memchorus-recall: - -> normal  (consecutive=1, digest=02c6be0a33)
 2026-12-21T07:35:48Z  gpu-host:branch-hygiene:branch-hygiene: normal -> collapsed  (consecutive=3, digest=71927d1542)
+2027-01-01T17:19:12Z  cthugha:worker-crashloop:self-heal: - -> reclaimed  (task=t_14320673, signature=compression, attempt=1/3)

@@ -1,188 +1,185 @@
 {
- "check": "effectiveness-model-attribution",
- "generated_at": 1798388016.6829245,
- "window_days": 14.0,
- "window_start": 1797178416.6829245,
- "effectiveness": {
-  "node-1": {
-   "done": 95,
-   "first_pass_rate": 0.779,
-   "fail_transient": 19,
-   "fail_content": 9,
-   "runs_per_task": 1.37,
-   "cycle_hours_median": 1.6,
-   "fix_title_density": 0.453
+  "check": "effectiveness-model-attribution",
+  "generated_at": 1798820476.798738,
+  "window_days": 14.0,
+  "window_start": 1797610876.798738,
+  "effectiveness": {
+    "bubo": {
+      "done": 134,
+      "first_pass_rate": 0.649,
+      "fail_transient": 172,
+      "fail_content": 20,
+      "runs_per_task": 2.47,
+      "cycle_hours_median": 5.0,
+      "fix_title_density": 0.328
+    },
+    "cthugha": {
+      "done": 96,
+      "first_pass_rate": 0.729,
+      "fail_transient": 39,
+      "fail_content": 14,
+      "runs_per_task": 1.55,
+      "cycle_hours_median": 2.9,
+      "fix_title_density": 0.281
+    },
+    "glaux": {
+      "done": 76,
+      "first_pass_rate": 0.539,
+      "fail_transient": 81,
+      "fail_content": 10,
+      "runs_per_task": 2.21,
+      "cycle_hours_median": 10.7,
+      "fix_title_density": 0.289
+    },
+    "nyarlathotep": {
+      "done": 21,
+      "first_pass_rate": 0.571,
+      "fail_transient": 22,
+      "fail_content": 3,
+      "runs_per_task": 2.29,
+      "cycle_hours_median": 3.3,
+      "fix_title_density": 0.143
+    }
   },
-  "gpu-host": {
-   "done": 110,
-   "first_pass_rate": 0.718,
-   "fail_transient": 45,
-   "fail_content": 11,
-   "runs_per_task": 1.68,
-   "cycle_hours_median": 2.0,
-   "fix_title_density": 0.309
+  "profiles": {
+    "bubo": [
+      {
+        "model": "qwen3.5:9b",
+        "provider": "ollama",
+        "endpoint": "http://bubo:11434/v1",
+        "sessions": 193,
+        "api_calls": 10260,
+        "input_tokens": 112288940,
+        "output_tokens": 4587773,
+        "first_seen": 1795709698.3873498,
+        "last_seen": 1798820447.496313
+      }
+    ],
+    "cthugha": [
+      {
+        "model": "qwen38-uncensored-mtp:latest",
+        "provider": "cthugha",
+        "endpoint": "http://cthugha:11434/v1",
+        "sessions": 168,
+        "api_calls": 13573,
+        "input_tokens": 302685933,
+        "output_tokens": 29171334,
+        "first_seen": 1795852489.2405941,
+        "last_seen": 1798820455.6913407
+      }
+    ],
+    "glaux": [
+      {
+        "model": "qwen4:35b-a3b-iq2xxs",
+        "provider": "ollama",
+        "endpoint": "http://glaux:11434/v1",
+        "sessions": 181,
+        "api_calls": 4918,
+        "input_tokens": 76382146,
+        "output_tokens": 10545102,
+        "first_seen": 1797034214.6105368,
+        "last_seen": 1798666453.8190892
+      },
+      {
+        "model": "qwen3.5:9b",
+        "provider": "custom",
+        "endpoint": "http://glaux:11434/v1",
+        "sessions": 38,
+        "api_calls": 3065,
+        "input_tokens": 20162624,
+        "output_tokens": 1324158,
+        "first_seen": 1798666565.6896853,
+        "last_seen": 1798820468.7588568
+      }
+    ],
+    "grok": [
+      {
+        "model": "grok-4.3",
+        "provider": "xai",
+        "endpoint": "https://api.x.ai/v1",
+        "sessions": 1,
+        "api_calls": 452,
+        "input_tokens": 9627114,
+        "output_tokens": 150345,
+        "first_seen": 1795413363.5638204,
+        "last_seen": 1798042390.910205
+      }
+    ],
+    "nyarlathotep": [
+      {
+        "model": "qwen4:35b-a3b",
+        "provider": "custom",
+        "endpoint": "http://localhost:11434/v1",
+        "sessions": 164,
+        "api_calls": 7645,
+        "input_tokens": 90080813,
+        "output_tokens": 11878798,
+        "first_seen": 1796667506.4091039,
+        "last_seen": 1798820476.6354873
+      }
+    ],
+    "otus": [
+      {
+        "model": "qwen3.5:9b",
+        "provider": "ollama",
+        "endpoint": "http://otus:11434/v1",
+        "sessions": 5,
+        "api_calls": 44,
+        "input_tokens": 235462,
+        "output_tokens": 9490,
+        "first_seen": 1798776902.4502003,
+        "last_seen": 1798817391.905158
+      }
+    ]
   },
-  "default": {
-   "done": 1,
-   "first_pass_rate": 0.0,
-   "fail_transient": 6,
-   "fail_content": 0,
-   "runs_per_task": 8.0,
-   "cycle_hours_median": 29.5,
-   "fix_title_density": 0.0
+  "task_attribution": {
+    "cthugha": {
+      "attributed": 92,
+      "unattributed": 10,
+      "by_model": {
+        "qwen38-uncensored-mtp:latest": 82,
+        "qwen4:35b-a3b-iq2xxs": 1,
+        "qwen3.5:9b": 9
+      }
+    },
+    "bubo": {
+      "attributed": 114,
+      "unattributed": 4,
+      "by_model": {
+        "qwen3.5:9b": 113,
+        "qwen4:35b-a3b-iq2xxs": 1
+      }
+    },
+    "glaux": {
+      "attributed": 71,
+      "unattributed": 13,
+      "by_model": {
+        "qwen4:35b-a3b-iq2xxs": 37,
+        "qwen3.5:9b": 32,
+        "qwen38-uncensored-mtp:latest": 2
+      }
+    },
+    "nyarlathotep": {
+      "attributed": 20,
+      "unattributed": 2,
+      "by_model": {
+        "qwen4:35b-a3b": 17,
+        "qwen38-uncensored-mtp:latest": 2,
+        "qwen4:35b-a3b-iq2xxs": 1
+      }
+    },
+    "default": {
+      "attributed": 1,
+      "unattributed": 0,
+      "by_model": {
+        "qwen4:35b-a3b": 1
+      }
+    }
   },
-  "node-2": {
-   "done": 52,
-   "first_pass_rate": 0.442,
-   "fail_transient": 42,
-   "fail_content": 6,
-   "runs_per_task": 1.98,
-   "cycle_hours_median": 6.1,
-   "fix_title_density": 0.442
-  },
-  "grok": {
-   "done": 1,
-   "first_pass_rate": 1.0,
-   "fail_transient": 0,
-   "fail_content": 0,
-   "runs_per_task": 2.0,
-   "cycle_hours_median": 0.0,
-   "fix_title_density": 0.0
-  },
-  "orchestrator-host": {
-   "done": 31,
-   "first_pass_rate": 0.484,
-   "fail_transient": 35,
-   "fail_content": 6,
-   "runs_per_task": 2.48,
-   "cycle_hours_median": 5.6,
-   "fix_title_density": 0.161
+  "done_14d_by_assignee": {
+    "bubo": 134,
+    "cthugha": 96,
+    "glaux": 76,
+    "nyarlathotep": 21
   }
- },
- "profiles": {
-  "node-1": [
-   {
-    "model": "qwen3.5:9b",
-    "provider": "ollama",
-    "endpoint": "http://node-1:11434/v1",
-    "sessions": 149,
-    "api_calls": 7978,
-    "input_tokens": 65264031,
-    "output_tokens": 3396871,
-    "first_seen": 1795709698.3873498,
-    "last_seen": 1798387836.1040366
-   }
-  ],
-  "gpu-host": [
-   {
-    "model": "qwen38-uncensored-mtp:latest",
-    "provider": "gpu-host",
-    "endpoint": "http://gpu-host:11434/v1",
-    "sessions": 158,
-    "api_calls": 13767,
-    "input_tokens": 295178287,
-    "output_tokens": 29784602,
-    "first_seen": 1795852489.2405941,
-    "last_seen": 1798296494.081046
-   }
-  ],
-  "node-2": [
-   {
-    "model": "qwen4:35b-a3b-iq2xxs",
-    "provider": "ollama",
-    "endpoint": "http://node-2:11434/v1",
-    "sessions": 111,
-    "api_calls": 3968,
-    "input_tokens": 65722485,
-    "output_tokens": 9029390,
-    "first_seen": 1797034214.6105368,
-    "last_seen": 1798387879.5776236
-   }
-  ],
-  "grok": [
-   {
-    "model": "grok-4.3",
-    "provider": "xai",
-    "endpoint": "https://api.x.ai/v1",
-    "sessions": 2,
-    "api_calls": 456,
-    "input_tokens": 9662895,
-    "output_tokens": 151854,
-    "first_seen": 1795413363.5638204,
-    "last_seen": 1798042390.910205
-   }
-  ],
-  "orchestrator-host": [
-   {
-    "model": "qwen4:35b-a3b",
-    "provider": "custom",
-    "endpoint": "http://localhost:11434/v1",
-    "sessions": 171,
-    "api_calls": 6871,
-    "input_tokens": 83857687,
-    "output_tokens": 11354579,
-    "first_seen": 1796667506.4091039,
-    "last_seen": 1798388011.3013852
-   }
-  ]
- },
- "task_attribution": {
-  "gpu-host": {
-   "attributed": 95,
-   "unattributed": 12,
-   "by_model": {
-    "qwen38-uncensored-mtp:latest": 92,
-    "qwen4:35b-a3b": 1,
-    "qwen4:35b-a3b-iq2xxs": 1,
-    "qwen3.5:9b": 2
-   }
-  },
-  "orchestrator-host": {
-   "attributed": 29,
-   "unattributed": 2,
-   "by_model": {
-    "qwen4:35b-a3b": 25,
-    "qwen38-uncensored-mtp:latest": 3,
-    "qwen4:35b-a3b-iq2xxs": 1
-   }
-  },
-  "node-1": {
-   "attributed": 93,
-   "unattributed": 3,
-   "by_model": {
-    "qwen3.5:9b": 92,
-    "qwen38-uncensored-mtp:latest": 1,
-    "qwen4:35b-a3b": 1,
-    "qwen4:35b-a3b-iq2xxs": 1
-   }
-  },
-  "node-2": {
-   "attributed": 45,
-   "unattributed": 9,
-   "by_model": {
-    "qwen4:35b-a3b-iq2xxs": 43,
-    "qwen38-uncensored-mtp:latest": 2
-   }
-  },
-  "grok": {
-   "attributed": 1,
-   "unattributed": 0,
-   "by_model": {
-    "grok-4.3": 1
-   }
-  },
-  "default": {
-   "attributed": 0,
-   "unattributed": 1,
-   "by_model": {}
-  }
- },
- "done_14d_by_assignee": {
-  "node-1": 95,
-  "gpu-host": 110,
-  "default": 1,
-  "node-2": 52,
-  "grok": 1,
-  "orchestrator-host": 31
- }
 }
