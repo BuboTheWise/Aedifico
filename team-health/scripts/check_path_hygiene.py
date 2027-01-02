@@ -93,9 +93,12 @@ def audit_directory(dir_path: Path) -> tuple:
     all_violations = []
     scanned_files = 0
     
-    # Scan all Python and YAML/YML files
-    for ext in ['*.py', '*.yaml', '*.yml']:
-        for file_path in dir_path.glob(f"*{ext}"):
+    # Scan all Python and YAML/YML files one level below dir_path.
+    # Note: build the pattern from bare extensions — embedding "*" here
+    # would yield "**.py", which pathlib rejects on Python < 3.13+
+    # ("Invalid pattern: '**' can only be an entire path component").
+    for ext in ('py', 'yaml', 'yml'):
+        for file_path in dir_path.glob(f"*.{ext}"):
             if file_path.is_file():
                 violations = scan_file_for_violations(file_path)
                 all_violations.extend(violations)
